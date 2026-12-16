@@ -26,6 +26,7 @@ import {
   PAINT_GROUPS,
   PAINT_KEYS,
   PALETTES,
+  buildSixPartDraft,
   cleanPaint,
   clipList,
   computeCustomVideoSize,
@@ -1385,8 +1386,20 @@ function chainHtml(n) {
     : "";
 }
 
+function sixPartTarget(id) {
+  for (const target of promptTargets(id)) {
+    const pics = imagesForNode(store.current, target);
+    if (promptModeForTarget(target, pics.length) === "video_multiref") return { target, pics };
+  }
+  return null;
+}
+
 function writerButtonsHtml(n) {
-  return `<div class="writeButtons">${actionBtn("prompt-template", "模板", "layout-template", { node: n.id })}${actionBtn("write-prompt", "AI 扩写", "sparkles", { node: n.id })}</div>`;
+  const sixPart = sixPartTarget(n.id);
+  const sixPartButton = sixPart
+    ? actionBtn("six-part", "六段结构", "list-tree", { node: n.id })
+    : `<button data-action="six-part" data-node="${esc(n.id)}" title="六段结构仅用于视频多参考目标" aria-label="六段结构仅用于视频多参考目标" disabled>${icon("list-tree")}六段结构</button>`;
+  return `<div class="writeButtons">${actionBtn("prompt-template", "模板", "layout-template", { node: n.id })}${actionBtn("write-prompt", "AI 扩写", "sparkles", { node: n.id })}${sixPartButton}</div>`;
 }
 
 function referencePanelHtml(n) {
@@ -3740,6 +3753,32 @@ function writePrompt(id) {
   });
 }
 
+function sixPartPrompt(id) {
+  const n = get(id);
+  if (!n || n.k !== "text") return;
+  const sixPart = sixPartTarget(id);
+  if (!sixPart) return toast("六段结构仅用于视频多参考目标");
+  const d = modalStart(
+    "writer",
+    "六段结构化提示词",
+    `<div class="row"><small>目标：${esc(names[sixPart.target.k])} · ${sixPart.pics.length} 张参考图 · 六段草稿在本地生成，不调用模型。</small></div>
+    <textarea id="draft" rows="11" aria-label="六段结构草稿"></textarea>
+    <small id="writeState">已按当前提示词生成六段草稿，可直接修改后应用。</small>
+    <div class="row"><button id="applyDraft" class="dark">应用到节点</button></div>`,
+  );
+  const draft = d.querySelector("#draft");
+  draft.value = buildSixPartDraft(normalizePromptTags(n.text || ""), sixPart.pics.length);
+  d.querySelector("#applyDraft").addEventListener("click", () => {
+    if (!draft.value.trim()) return;
+    snapshot();
+    n.text = draft.value.trim();
+    save();
+    draw();
+    d.close();
+    toast("已写入六段结构");
+  });
+}
+
 let promptTemplateCache = null;
 let promptTemplateRun = 0;
 
@@ -6046,6 +6085,7 @@ document.addEventListener("click", (e) => {
     }
     case "review-one": return reviewOne(nodeId);
     case "prompt-template": return promptTemplate(nodeId);
+    case "six-part": return sixPartPrompt(nodeId);
     case "write-prompt": return writePrompt(nodeId);
     case "writer-model-settings": btn.closest("dialog")?.close(); preferences(); prefTab(1); return;
     case "tail-frame": return takeTailFrame(nodeId);

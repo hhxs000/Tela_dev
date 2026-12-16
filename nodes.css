@@ -367,6 +367,7 @@
   background: var(--control-fill);
 }
 #cards article .writeButtons button:hover { background: var(--selected); color: var(--key-text); }
+#cards article .writeButtons button:disabled { opacity: .55; cursor: not-allowed; }
 
 /* reference card */
 #canvasNotices:has(#importIssues:not([hidden])) {
