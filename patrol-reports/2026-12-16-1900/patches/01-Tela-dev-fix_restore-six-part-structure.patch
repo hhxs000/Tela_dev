@@ -1,0 +1,270 @@
+diff --git a/fix-restore-six-part.patch b/fix-restore-six-part.patch
+new file mode 100644
+index 0000000..acba780
+--- /dev/null
++++ b/fix-restore-six-part.patch
+@@ -0,0 +1,139 @@
++From ce5148707161ae77097e113545d15dcfe0ae1cfb Mon Sep 17 00:00:00 2001
++From: Helios <cao2574267786@163.com>
++Date: Wed, 16 Dec 2026 11:05:45 +0800
++Subject: [PATCH] fix(prompt): restore six-part structure entry
++
++---
++ js/app.js                    | 42 +++++++++++++++++++++++++++++++++++-
++ nodes.css                    |  1 +
++ tests/e2e/canvas-ui.spec.mjs | 19 ++++++++++++++--
++ 3 files changed, 59 insertions(+), 3 deletions(-)
++
++diff --git a/js/app.js b/js/app.js
++index 3eca5a6..f376dcf 100644
++--- a/js/app.js
+++++ b/js/app.js
++@@ -26,6 +26,7 @@ import {
++   PAINT_GROUPS,
++   PAINT_KEYS,
++   PALETTES,
+++  buildSixPartDraft,
++   cleanPaint,
++   clipList,
++   computeCustomVideoSize,
++@@ -1385,8 +1386,20 @@ function chainHtml(n) {
++     : "";
++ }
++ 
+++function sixPartTarget(id) {
+++  for (const target of promptTargets(id)) {
+++    const pics = imagesForNode(store.current, target);
+++    if (promptModeForTarget(target, pics.length) === "video_multiref") return { target, pics };
+++  }
+++  return null;
+++}
+++
++ function writerButtonsHtml(n) {
++-  return `<div class="writeButtons">${actionBtn("prompt-template", "模板", "layout-template", { node: n.id })}${actionBtn("write-prompt", "AI 扩写", "sparkles", { node: n.id })}</div>`;
+++  const sixPart = sixPartTarget(n.id);
+++  const sixPartButton = sixPart
+++    ? actionBtn("six-part", "六段结构", "list-tree", { node: n.id })
+++    : `<button data-action="six-part" data-node="${esc(n.id)}" title="六段结构仅用于视频多参考目标" aria-label="六段结构仅用于视频多参考目标" disabled>${icon("list-tree")}六段结构</button>`;
+++  return `<div class="writeButtons">${actionBtn("prompt-template", "模板", "layout-template", { node: n.id })}${actionBtn("write-prompt", "AI 扩写", "sparkles", { node: n.id })}${sixPartButton}</div>`;
++ }
++ 
++ function referencePanelHtml(n) {
++@@ -3740,6 +3753,32 @@ function writePrompt(id) {
++   });
++ }
++ 
+++function sixPartPrompt(id) {
+++  const n = get(id);
+++  if (!n || n.k !== "text") return;
+++  const sixPart = sixPartTarget(id);
+++  if (!sixPart) return toast("六段结构仅用于视频多参考目标");
+++  const d = modalStart(
+++    "writer",
+++    "六段结构化提示词",
+++    `<div class="row"><small>目标：${esc(names[sixPart.target.k])} · ${sixPart.pics.length} 张参考图 · 六段草稿在本地生成，不调用模型。</small></div>
+++    <textarea id="draft" rows="11" aria-label="六段结构草稿"></textarea>
+++    <small id="writeState">已按当前提示词生成六段草稿，可直接修改后应用。</small>
+++    <div class="row"><button id="applyDraft" class="dark">应用到节点</button></div>`,
+++  );
+++  const draft = d.querySelector("#draft");
+++  draft.value = buildSixPartDraft(normalizePromptTags(n.text || ""), sixPart.pics.length);
+++  d.querySelector("#applyDraft").addEventListener("click", () => {
+++    if (!draft.value.trim()) return;
+++    snapshot();
+++    n.text = draft.value.trim();
+++    save();
+++    draw();
+++    d.close();
+++    toast("已写入六段结构");
+++  });
+++}
+++
++ let promptTemplateCache = null;
++ let promptTemplateRun = 0;
++ 
++@@ -6046,6 +6085,7 @@ document.addEventListener("click", (e) => {
++     }
++     case "review-one": return reviewOne(nodeId);
++     case "prompt-template": return promptTemplate(nodeId);
+++    case "six-part": return sixPartPrompt(nodeId);
++     case "write-prompt": return writePrompt(nodeId);
++     case "writer-model-settings": btn.closest("dialog")?.close(); preferences(); prefTab(1); return;
++     case "tail-frame": return takeTailFrame(nodeId);
++diff --git a/nodes.css b/nodes.css
++index 866cb20..a855a43 100644
++--- a/nodes.css
+++++ b/nodes.css
++@@ -367,6 +367,7 @@
++   background: var(--control-fill);
++ }
++ #cards article .writeButtons button:hover { background: var(--selected); color: var(--key-text); }
+++#cards article .writeButtons button:disabled { opacity: .55; cursor: not-allowed; }
++ 
++ /* reference card */
++ #canvasNotices:has(#importIssues:not([hidden])) {
++diff --git a/tests/e2e/canvas-ui.spec.mjs b/tests/e2e/canvas-ui.spec.mjs
++index 60a54ec..9de0cd7 100644
++--- a/tests/e2e/canvas-ui.spec.mjs
+++++ b/tests/e2e/canvas-ui.spec.mjs
++@@ -751,9 +751,11 @@ export async function runCanvasUiSuite({ base, chromePath }) {
++     },
++   ];
++ 
++-  await caseRun("图片提示词只有图片模板，不再单独显示六段结构", async (page) => {
+++  await caseRun("图片目标只有图片模板并禁用六段结构入口", async (page) => {
++     const buttons = await page.locator("#cards article.promptNode .writeButtons button").allInnerTexts();
++-    eq(JSON.stringify(buttons.map((text) => text.trim())), JSON.stringify(["模板", "AI 扩写"]), "提示词节点按钮已收敛");
+++    eq(JSON.stringify(buttons.map((text) => text.trim())), JSON.stringify(["模板", "AI 扩写", "六段结构"]), "提示词节点恢复六段结构入口");
+++    eq(await page.locator('[data-action="six-part"][data-node="p1"]').isDisabled(), true, "图片目标禁用六段结构");
+++    eq(await page.locator('[data-action="six-part"][data-node="p1"]').getAttribute("title"), "六段结构仅用于视频多参考目标", "图片目标显示禁用原因");
++     await page.locator('[data-action="prompt-template"][data-node="p1"]').click();
++     await page.locator("#promptTemplates[open]").waitFor();
++     const values = await page.locator("#templatePick option").evaluateAll(
++@@ -776,6 +778,19 @@ export async function runCanvasUiSuite({ base, chromePath }) {
++     ok(appended.startsWith(text) && appended.includes("pixel-art scene"), "追加模板保留原文");
++   }, { nodes: imageTargetNodes });
++ 
+++  await caseRun("视频多参考目标可生成六段结构并写回节点", async (page) => {
+++    const sixPart = page.locator('[data-action="six-part"][data-node="p1"]');
+++    eq(await sixPart.isEnabled(), true, "视频多参考目标启用六段结构");
+++    await sixPart.click();
+++    await page.locator("#writer[open]").waitFor();
+++    const draft = await page.locator("#draft").inputValue();
+++    ok(draft.startsWith("subject_definitions:") && draft.includes("<Subject 1>"), "生成六段草稿");
+++    await page.locator("#applyDraft").click();
+++    await page.waitForFunction(() => !document.querySelector("#writer")?.open);
+++    const text = await page.evaluate(() => window.telaCanvas.getNode("p1").text);
+++    ok(text.startsWith("subject_definitions:") && text.includes("<Subject 1>"), "六段草稿已写回节点");
+++  });
+++
++   await caseRun("视频多参考目标可以使用六段结构模板", async (page) => {
++     await page.locator('[data-action="prompt-template"][data-node="p1"]').click();
++     await page.locator("#promptTemplates[open]").waitFor();
++-- 
++2.47.3
++
+diff --git a/js/app.js b/js/app.js
+index 3eca5a6..f376dcf 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -26,6 +26,7 @@ import {
+   PAINT_GROUPS,
+   PAINT_KEYS,
+   PALETTES,
++  buildSixPartDraft,
+   cleanPaint,
+   clipList,
+   computeCustomVideoSize,
+@@ -1385,8 +1386,20 @@ function chainHtml(n) {
+     : "";
+ }
+ 
++function sixPartTarget(id) {
++  for (const target of promptTargets(id)) {
++    const pics = imagesForNode(store.current, target);
++    if (promptModeForTarget(target, pics.length) === "video_multiref") return { target, pics };
++  }
++  return null;
++}
++
+ function writerButtonsHtml(n) {
+-  return `<div class="writeButtons">${actionBtn("prompt-template", "模板", "layout-template", { node: n.id })}${actionBtn("write-prompt", "AI 扩写", "sparkles", { node: n.id })}</div>`;
++  const sixPart = sixPartTarget(n.id);
++  const sixPartButton = sixPart
++    ? actionBtn("six-part", "六段结构", "list-tree", { node: n.id })
++    : `<button data-action="six-part" data-node="${esc(n.id)}" title="六段结构仅用于视频多参考目标" aria-label="六段结构仅用于视频多参考目标" disabled>${icon("list-tree")}六段结构</button>`;
++  return `<div class="writeButtons">${actionBtn("prompt-template", "模板", "layout-template", { node: n.id })}${actionBtn("write-prompt", "AI 扩写", "sparkles", { node: n.id })}${sixPartButton}</div>`;
+ }
+ 
+ function referencePanelHtml(n) {
+@@ -3740,6 +3753,32 @@ function writePrompt(id) {
+   });
+ }
+ 
++function sixPartPrompt(id) {
++  const n = get(id);
++  if (!n || n.k !== "text") return;
++  const sixPart = sixPartTarget(id);
++  if (!sixPart) return toast("六段结构仅用于视频多参考目标");
++  const d = modalStart(
++    "writer",
++    "六段结构化提示词",
++    `<div class="row"><small>目标：${esc(names[sixPart.target.k])} · ${sixPart.pics.length} 张参考图 · 六段草稿在本地生成，不调用模型。</small></div>
++    <textarea id="draft" rows="11" aria-label="六段结构草稿"></textarea>
++    <small id="writeState">已按当前提示词生成六段草稿，可直接修改后应用。</small>
++    <div class="row"><button id="applyDraft" class="dark">应用到节点</button></div>`,
++  );
++  const draft = d.querySelector("#draft");
++  draft.value = buildSixPartDraft(normalizePromptTags(n.text || ""), sixPart.pics.length);
++  d.querySelector("#applyDraft").addEventListener("click", () => {
++    if (!draft.value.trim()) return;
++    snapshot();
++    n.text = draft.value.trim();
++    save();
++    draw();
++    d.close();
++    toast("已写入六段结构");
++  });
++}
++
+ let promptTemplateCache = null;
+ let promptTemplateRun = 0;
+ 
+@@ -6046,6 +6085,7 @@ document.addEventListener("click", (e) => {
+     }
+     case "review-one": return reviewOne(nodeId);
+     case "prompt-template": return promptTemplate(nodeId);
++    case "six-part": return sixPartPrompt(nodeId);
+     case "write-prompt": return writePrompt(nodeId);
+     case "writer-model-settings": btn.closest("dialog")?.close(); preferences(); prefTab(1); return;
+     case "tail-frame": return takeTailFrame(nodeId);
+diff --git a/nodes.css b/nodes.css
+index 866cb20..a855a43 100644
+--- a/nodes.css
++++ b/nodes.css
+@@ -367,6 +367,7 @@
+   background: var(--control-fill);
+ }
+ #cards article .writeButtons button:hover { background: var(--selected); color: var(--key-text); }
++#cards article .writeButtons button:disabled { opacity: .55; cursor: not-allowed; }
+ 
+ /* reference card */
+ #canvasNotices:has(#importIssues:not([hidden])) {
+diff --git a/tests/e2e/canvas-ui.spec.mjs b/tests/e2e/canvas-ui.spec.mjs
+index 60a54ec..9de0cd7 100644
+--- a/tests/e2e/canvas-ui.spec.mjs
++++ b/tests/e2e/canvas-ui.spec.mjs
+@@ -751,9 +751,11 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+     },
+   ];
+ 
+-  await caseRun("图片提示词只有图片模板，不再单独显示六段结构", async (page) => {
++  await caseRun("图片目标只有图片模板并禁用六段结构入口", async (page) => {
+     const buttons = await page.locator("#cards article.promptNode .writeButtons button").allInnerTexts();
+-    eq(JSON.stringify(buttons.map((text) => text.trim())), JSON.stringify(["模板", "AI 扩写"]), "提示词节点按钮已收敛");
++    eq(JSON.stringify(buttons.map((text) => text.trim())), JSON.stringify(["模板", "AI 扩写", "六段结构"]), "提示词节点恢复六段结构入口");
++    eq(await page.locator('[data-action="six-part"][data-node="p1"]').isDisabled(), true, "图片目标禁用六段结构");
++    eq(await page.locator('[data-action="six-part"][data-node="p1"]').getAttribute("title"), "六段结构仅用于视频多参考目标", "图片目标显示禁用原因");
+     await page.locator('[data-action="prompt-template"][data-node="p1"]').click();
+     await page.locator("#promptTemplates[open]").waitFor();
+     const values = await page.locator("#templatePick option").evaluateAll(
+@@ -776,6 +778,19 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+     ok(appended.startsWith(text) && appended.includes("pixel-art scene"), "追加模板保留原文");
+   }, { nodes: imageTargetNodes });
+ 
++  await caseRun("视频多参考目标可生成六段结构并写回节点", async (page) => {
++    const sixPart = page.locator('[data-action="six-part"][data-node="p1"]');
++    eq(await sixPart.isEnabled(), true, "视频多参考目标启用六段结构");
++    await sixPart.click();
++    await page.locator("#writer[open]").waitFor();
++    const draft = await page.locator("#draft").inputValue();
++    ok(draft.startsWith("subject_definitions:") && draft.includes("<Subject 1>"), "生成六段草稿");
++    await page.locator("#applyDraft").click();
++    await page.waitForFunction(() => !document.querySelector("#writer")?.open);
++    const text = await page.evaluate(() => window.telaCanvas.getNode("p1").text);
++    ok(text.startsWith("subject_definitions:") && text.includes("<Subject 1>"), "六段草稿已写回节点");
++  });
++
+   await caseRun("视频多参考目标可以使用六段结构模板", async (page) => {
+     await page.locator('[data-action="prompt-template"][data-node="p1"]').click();
+     await page.locator("#promptTemplates[open]").waitFor();

@@ -1,0 +1,1471 @@
+diff --git a/.attachments/file_555kqqc7-gcd3b-c4a99048/file_555kqqc7-gcd3b_img_1208_140906_2560x1440.meta.json b/.attachments/file_555kqqc7-gcd3b-c4a99048/file_555kqqc7-gcd3b_img_1208_140906_2560x1440.meta.json
+new file mode 100644
+index 0000000..37e1d22
+--- /dev/null
++++ b/.attachments/file_555kqqc7-gcd3b-c4a99048/file_555kqqc7-gcd3b_img_1208_140906_2560x1440.meta.json
+@@ -0,0 +1,57 @@
++{
++  "kind": "image",
++  "created_at": "2026-12-08T14:11:53",
++  "checkpoint": "minimax-h3-image-int4.safetensors",
++  "lora": "none",
++  "used_h3_image_dit": true,
++  "size": "2560x1440",
++  "aspect": "16:9",
++  "megapixels": "4mp",
++  "seed": -1,
++  "prompt": "Generate a three-view character sheet of the girl from Picture 1, rendered in the soft, painterly style of Picture 2. Depict her front, side, and back views standing barefoot against a clean white background. She wears a royal blue hooded coat with gold star embroidery over a white pleated dress. Use soft, diffused lighting to create gentle shadows and emphasize the fabric's texture. Capture the natural flow of her short, pale blue hair and the delicate drape of her clothing. Frame each view clearly to showcase her silhouette and outfit details without clutter.",
++  "params": {
++    "image_submode": "standard",
++    "checkpoint": "minimax-h3-image-int4.safetensors",
++    "lora": "none",
++    "lora_strength": 0.8,
++    "lora_mode": "auto",
++    "lora2": "",
++    "lora2_strength": 1.0,
++    "image_vae": "auto",
++    "text_encoder": "",
++    "dit_quant": "auto",
++    "attn_quant": "auto",
++    "cuda_graph": "auto",
++    "prompt": "Generate a three-view character sheet of the girl from Picture 1, rendered in the soft, painterly style of Picture 2. Depict her front, side, and back views standing barefoot against a clean white background. She wears a royal blue hooded coat with gold star embroidery over a white pleated dress. Use soft, diffused lighting to create gentle shadows and emphasize the fabric's texture. Capture the natural flow of her short, pale blue hair and the delicate drape of her clothing. Frame each view clearly to showcase her silhouette and outfit details without clutter.",
++    "prompt_neg": "",
++    "keep_raw_prompt": false,
++    "aspect": "16:9",
++    "megapixels": "4mp",
++    "ref_image": "",
++    "ref_images": [
++      "E:\\small model\\Tela\\outputs\\uploads\\1208_124305_8c8e8f_1207_181121_js.png",
++      "E:\\small model\\Tela\\outputs\\uploads\\1208_134513_c70d40_50a5c06512376f59f57f6d000770e4e7.jpg"
++    ],
++    "canvas_path": "",
++    "mask_path": "",
++    "mask_invert": false,
++    "mask_grow": 0,
++    "mask_feather": 12,
++    "denoise": 0.75,
++    "diff_diffusion": "auto",
++    "facefix": false,
++    "refmods": [],
++    "gpu_limit": null,
++    "sampler": "auto",
++    "steps": 0,
++    "cfg": 1.0,
++    "shift": "",
++    "knots": "",
++    "seed": -1,
++    "out_name": "",
++    "batch_count": 1,
++    "batch_seed_mode": "random",
++    "extra_args": "",
++    "expert_override": false
++  }
++}
+\ No newline at end of file
+diff --git a/.attachments/file_7mx0ge8dmlgfmw-1a7fd369/file_7mx0ge8dmlgfmw_vid_1213_214611_5s_928x544.meta.json b/.attachments/file_7mx0ge8dmlgfmw-1a7fd369/file_7mx0ge8dmlgfmw_vid_1213_214611_5s_928x544.meta.json
+new file mode 100644
+index 0000000..197a9bd
+--- /dev/null
++++ b/.attachments/file_7mx0ge8dmlgfmw-1a7fd369/file_7mx0ge8dmlgfmw_vid_1213_214611_5s_928x544.meta.json
+@@ -0,0 +1,91 @@
++{
++  "kind": "video",
++  "created_at": "2026-12-13T21:48:20",
++  "checkpoint": "minimax-h3-ref2va-int4.safetensors",
++  "lora": "pika_h3_flex_ref2va_v1_bf16.safetensors",
++  "size": "928x544",
++  "base_size": "928x544",
++  "upscaler": "",
++  "upscaler_family": "",
++  "seconds": 5.0,
++  "frames": 124,
++  "seed": -1,
++  "prompt": "这是一个浅蓝色渐变头发少女，穿着蓝白色衣服，赤脚。少女在沙滩上走，一步一小跳，很俏皮，朝着镜头走来，最后两秒蹲下并微笑看着镜头，两手比耶。",
++  "params": {
++    "checkpoint": "auto",
++    "lora": "auto",
++    "lora_strength": 1.0,
++    "lora_mode": "auto",
++    "lora2": "",
++    "lora2_strength": 1.0,
++    "dwd_adapter": "",
++    "text_encoder": "",
++    "dit_quant": "auto",
++    "attn_quant": "auto",
++    "vae_enc_quant": "auto",
++    "vae_dec_quant": "auto",
++    "cuda_graph": "auto",
++    "ref_vlm_drop": "auto",
++    "ref_cache": "off",
++    "crf": 16,
++    "pix_fmt": "yuv420p",
++    "prompt": "这是一个浅蓝色渐变头发少女，穿着蓝白色衣服，赤脚。少女在沙滩上走，一步一小跳，很俏皮，朝着镜头走来，最后两秒蹲下并微笑看着镜头，两手比耶。",
++    "prompt_neg": "",
++    "keep_raw_prompt": false,
++    "video_submode": "multiref",
++    "ref_image": "",
++    "ref_items": [
++      "E:\\small model\\Tela\\outputs\\uploads\\canvas_a1fe557d60c0473986ed00e1b35bc7f2.png"
++    ],
++    "first_frame": "",
++    "last_frame": "",
++    "audio_file": "",
++    "canvas_path": "",
++    "mask_path": "",
++    "mask_invert": false,
++    "mask_grow": 0,
++    "mask_feather": 0,
++    "denoise": 0.85,
++    "diff_diffusion": "auto",
++    "facefix": false,
++    "refmods": [],
++    "shots": [],
++    "shots_follow_first": true,
++    "gpu_limit": null,
++    "aspect": "16:9",
++    "mp": "0.5",
++    "size": "",
++    "seconds": 5.0,
++    "sampler": "auto",
++    "steps": 0,
++    "cfg": 1.0,
++    "shift": "",
++    "knots": "",
++    "spark_mode": "auto",
++    "spark_tau": null,
++    "spark_warmup": null,
++    "spark_min_rows": null,
++    "spark_topk": null,
++    "step_cache": "off",
++    "step_cache_thresh": null,
++    "window_mode": "auto",
++    "window_frames": 141,
++    "window_overlap": 39,
++    "window_blend": "auto",
++    "window_rope": "local",
++    "audio_mode": "generate",
++    "seed": -1,
++    "out_name": "",
++    "batch_count": 1,
++    "batch_seed_mode": "random",
++    "upscaler": "off",
++    "upscaler_scale": 2.0,
++    "upscaler_quant": "int8",
++    "upscaler_detail": 1.0,
++    "upscaler_interval": 15,
++    "upscaler_color_fix": "lab",
++    "upscaler_tile": 0,
++    "extra_args": "",
++    "expert_override": false
++  }
++}
+\ No newline at end of file
+diff --git "a/docs/\345\210\206\351\225\234\344\270\216\347\264\240\346\235\220\347\273\223\346\236\204\350\256\276\350\256\241.md" "b/docs/\345\210\206\351\225\234\344\270\216\347\264\240\346\235\220\347\273\223\346\236\204\350\256\276\350\256\241.md"
+new file mode 100644
+index 0000000..34d757a
+--- /dev/null
++++ "b/docs/\345\210\206\351\225\234\344\270\216\347\264\240\346\235\220\347\273\223\346\236\204\350\256\276\350\256\241.md"
+@@ -0,0 +1,1303 @@
++# Tela Canvas 分镜与素材结构设计
++
++- 版本：v0.1 设计稿
++- 日期：2026-12-16
++- 基线：`main` / `d736af6`
++- 状态：只做设计，不改代码；本文所有“建议改动”均未实现
++- 范围：AI 创作台、分镜节点、镜头素材声明、素材库匹配、缺口生成与回流
++- 约束：Windows 本地单进程宿主、原生 ESM 前端、无新框架、无新数据库；Linux 环境无法复现的 Windows 路径链路会标注
++
++---
++
++## 0. 结论摘要
++
++这次不靠“再加一种节点”解决问题，而是把三类东西分开：
++
++1. **创作数据**：剧本、分镜、每镜用哪些素材，属于创作台与分镜表，用文本/表格表达。
++2. **素材资产**：角色、场景、道具、风格、音频、模型，属于素材库或本项目素材，用稳定 `assetKey` 引用，**不靠连线表达“拥有”**。
++3. **生成执行**：视频、图片、建模节点只表达“一次变换”，一镜一个视频节点，素材以路径快照传入。
++
++推荐结构一句话：
++
++> **创作台（唯一上游）→ 分镜节点（唯一扇出）→ 视频节点 ×N；素材库是面板，缺口生成是旁路，全部通过 `assetKey` 回填。**
++
++界面增量预算：
++
++| 类别 | 数量 | 说明 |
++| --- | --- | --- |
++| 新增节点类型 | **0** | 仍然使用现有 `story` / `shotset` / `video` / `image` / `scene` |
++| 新增特殊节点 | **0** | 不增加“素材节点”“素材集合节点”“缺口节点” |
++| 新增后端接口 | **1 组（生命周期） / 结构层 0** | 结构层复用 `/lib/*`、`/vault/*`；临时素材用 `/prod/temp` 一个路由承载 list/keep/lease，目录选择复用 `/vault` |
++| 新增页签/入口 | **1 + 1** | AI 创作台的“待生成素材”；历史按钮内的“资产”页（不新增顶栏按钮） |
++| 新增持久化区块 | **2** | 创作台 Markdown 的“素材卡”区块；临时素材清单 `.asset-lifecycle.json`（原子写入，不新增数据库） |
++| 默认移除的节点 | **每镜 1 个提示词节点** | 分镜生成的镜头默认只建视频节点；提示词进入镜头行与视频卡内联编辑 |
++| 默认移除的连线 | **每份素材 1 条** | 素材改为引用；文件节点仍可作为手动覆盖 |
++
++**素材生命周期一句话**：生成即“临时”并进入历史按钮内的资产页（建模/图像/视频）；用户勾选保留、首次接入自己的素材库并在保留时当场选具体目录后，媒体与配套 JSON 一起复制为“已保留”；未保留的在服务/应用退出时成对删除，回收区同时清空。保留未选目录、活动任务、未完成项目副本一律不删；素材库不预设目录结构。
++
++**对“接口太多、功能太杂”的直接回答**：新增独立入口为零——一个视图在创作台现有页签内，一个在历史按钮内；新增节点类型为零；同时把“每镜提示词节点 + 每素材连线 + 独立参考列”合并掉。设计目标是**净减少**界面元素，而不是把缺口换一种方式再铺一遍。
++
++---
++
++## 1. 调研结论
++
++### 1.1 调研样本
++
++选取标准：要么有公开的“素材库/元素库 + 分镜/镜头 + 生成”完整链路，要么是节点式生成工具的代表，要么能提供失败案例。
++
++| 产品/资料 | 类型 | 与本题相关的机制 | 可信度 |
++| --- | --- | --- | --- |
++| LTX Studio Elements | 官方帮助中心 + 官方博客 | 项目级素材中心；角色/物体/场景/风格等类型；在提示词里用名字标签引用；可从剧本自动提取 Element | 高（官方） |
++| Kling Element Library | 官方用户指南 | 素材库元素；多角度参考；视频最多 7 个参考角色、图片最多 10 个；首尾帧可再绑定最多 3 个元素 | 高（官方） |
++| Boords Asset Library | 官方文档 | 团队素材库 + 项目素材；文件夹一层；`@tag` 唯一命名；每条提示最多 4 个内容参考；缺失时可去 Playground 生成或上传 | 高（官方） |
++| Google Flow | 官方博客 + 产品页 | Ingredients（角色/物体/风格）；官方博客所述 Ingredients to Video 规则为每条提示最多 3 个 | 中高（官方为主） |
++| Runway Workflows | 官方产品页 | 输入节点 / 媒体模型节点 / LLM 节点；节点只做变换，素材作为输入 | 高（官方） |
++| ComfyUI + Subgraph | 官方博客/文档 + 社区 | 节点图能力强，但 30+ 节点会形成“蛛网”；子图用于把复杂流程折叠成一个超级节点；Get/Set 节点隐藏连线会降低可读性 | 高（官方机制）+ 中（社区体验） |
++| 即梦短剧工作室 | 官方产品手册 + 第三方实测 | 剧本自动识别人物/场景，生成角色卡与场景资产，再关联到分镜；角色卡可单独出图、可整组生成 | 中高（官方手册 + 媒体实测） |
++| Autodesk Flow Production Tracking（原 ShotGrid） | 官方文档 | `Asset` 与 `Shot` 是独立实体，通过链接/查询字段关联，而不是把资产信息写进镜头文本 | 高（官方） |
++| 工程文章/论文（辅助） | 预印本、工程博客 | 缺失素材要在渲染前校验；失败应按场景/镜头重试；修复一个镜头应保留未受影响的片段 | 中低（仅作旁证） |
++
++### 1.2 四件事分别怎么做
++
++| 产品 | 素材库 | 分镜/镜头 | 素材如何绑定 | 缺失怎么补 |
++| --- | --- | --- | --- | --- |
++| LTX Studio | 项目级 Elements 中心，按角色/物体/场景/风格等分类 | Storyboard 面板，按场景/镜头组织 | 在提示词里写 Element 名字标签；同一名字在多镜绑定到同一 Element | 从剧本自动提取；也可从生成结果“Save as Element” |
++| Kling | Element Library，多角度参考，1 主图 + 最多 3 张补充图 | 以生成任务/镜头为单位 | 提示词 `@元素名`；首尾帧生成时额外绑定元素 | 在素材库/生成框内创建元素；AI 可从一个主图扩多视图 |
++| Boords | 团队素材库 + 项目素材；文件夹分类 | 分镜网格；每格是一镜 | `@tag` 引用，最多 4 个内容参考；也可拖图替换画面 | “Generate in Playground”或“Upload image”直接补，并生成 tag |
++| Google Flow | 以项目组织生成 | 以场景/镜头为单位组织生成 | Ingredients 作为提示输入，最多 3 个 | 生成或上传 ingredient |
++| Runway Workflows | 媒体输入节点 | 由工作流/节点图表达 | 连线传入模型节点 | 手动上传/生成后再接入 |
++| ComfyUI | Load Image 等输入节点 | 无原生分镜，靠节点图或外部工具 | 连线；Get/Set 可隐藏连线 | 手动补节点/重跑子图 |
++| 即梦短剧工作室 | 角色卡/场景卡资产库 | 剧集画布 + 分镜 | 角色/场景卡自动关联到对应分镜 | 角色卡一键出图、整组生成 |
++| ShotGrid/Flow | Asset 实体库 | Shot 实体 | Shot 与 Asset 通过链接字段关联 | 资产任务独立创建、独立版本 |
++
++### 1.3 共性结论
++
++1. **素材是“资产实体”，不是“连线”。**
++   - LTX、Kling、Boords、Flow 都让素材在库里拥有名字/标签/类型，再在镜头里引用名字；没有一家让用户为每份素材拉一条线。
++   - 节点式工具（Runway/ComfyUI）用连线，是因为它们的输入就是一次性管线；一旦进入“多镜头复用”，连线成本会随镜头数线性增长。
++
++2. **资产定义集中一次，镜头只声明“用了谁”。**
++   - LTX 的 Element 在项目里定义一次，多个 shot 通过同名标签复用；Boords 的 `@tag` 同样如此。
++   - 这避免了“第 1 镜写了林默的外形，第 7 镜又写一遍，两处不一致”的状态分裂。
++
++3. **绑定需要“可解释的名字”，而不是只靠文件路径。**
++   - Boords 的 tag 在同一团队内唯一，冲突自动加 `-2`；Kling 用 `@元素名`；LTX 用 Element 名字。
++   - 名字是人和模型都能读的契约；路径只是落盘细节。
++
++4. **缺失素材的入口在“缺口出现的地方”，产物回填同一个资产键。**
++   - Boords 在 `@` 选择器里直接给“Generate in Playground / Upload”；即梦在角色卡上“一键出图/整组生成”；LTX 从剧本自动建 Element。
++   - 共同点：**不是为每个缺口新建一种节点/页面**，而是从资产卡或缺口清单发起一次生成，完成后仍回到同一资产。
++
++5. **容量必须显式。**
++   - Flow 每条提示最多 3 个 ingredient；Boords 最多 4 个内容参考；Kling 视频 7 个、图片 10 个、首尾帧再绑定 3 个。
++   - 这些数字不是产品小气，而是把“超预算”提前成可理解的规则，避免运行到一半才报错。
++
++6. **自动化负责“提议”，用户负责“确认”。**
++   - 所有产品都提供自动匹配/自动提取，但都保留替换、重命名、删除、重新生成。
++   - 没有看到“静默把相似素材当同一角色并直接生成”的可靠产品行为；这类黑箱在长片里代价极高。
++
++### 1.4 失败模式证据
++
++| 失败模式 | 公开证据 | 机制 |
++| --- | --- | --- |
++| 节点图爆炸 | ComfyUI 社区与评测普遍提到 30+ 节点、连线像蛛网、出错难定位；官方因此推出 Subgraph 把一组节点折叠成一个超级节点 | 每个资产/每个中间结果都变成一个节点，节点数随镜头数×素材数增长 |
++| 隐藏连线导致不可读 | ComfyUI 论坛对 Get/Set 节点的批评：把连线藏起来会让工作流变成“不连贯的乱麻” | 用隐式引用替代显式关系，但没有可检查的绑定视图 |
++| 删除素材后引用悬空 | Boords 文档明确：删除库图片后，已用该图的画面仍保留，但之后以它为参考的 AI 生成无法再解析 | 绑定只存了“当时可用”的路径/对象，没有状态与修复入口 |
++| 缺失素材到渲染时才爆 | 工程文章把“每个场景都有可用最终资产”列为渲染前校验项；缺失链接是常见故障 | 缺少 preflight，错误在昂贵阶段才出现 |
++| 一处失败导致全片重跑 | 工程文章主张按场景重试；预印本《Repair the Shot, Preserve the Story》主张只修复受影响镜头并保留未受影响的片段 | 没有以镜头/素材为粒度的依赖与缓存 |
++| 复杂度放在错误的层 | 有观点认为节点图适合专家管线，但创作意图层应由“操作层”管理，否则用户把时间花在搭管线上 | 把“素材管理/分镜管理”也做成节点，而不是面板/表格 |
++
++### 1.5 对本项目的直接启示
++
++1. 保留节点，但**只让节点表达“变换”**：创作、分镜、视频生成是变换；素材库、镜头表、缺口清单是数据视图。
++2. 分镜节点值得保留，因为它是唯一需要“扇出”的地方；但镜头本身应该是**行数据**，不是每镜再长出一个节点。
++3. 素材绑定用 `assetKey` + 名字/别名，不靠连线；连线只保留给“手动覆盖”和真正的管线输入。
++4. “待生成素材”必须是**聚合清单**，不是每缺一个就弹一个卡片；生成完成后按 `assetKey` 回填所有引用它的镜头。
++5. 所有自动匹配都要能回答“为什么是它”，并且允许一键换掉；匹配阈值、预算、失败状态都要显式。
++
++### 1.6 可信度说明
++
++- 标注“官方”的条目来自产品帮助中心/官方文档/官方博客；只描述页面能确认的行为，不推断未公开的内部实现。
++- 第三方评测与工程博客只用于观察“用户遇到什么问题”，不作为技术事实。
++- 预印本/ workshop 论文只作为设计旁证，不把论文结论当作本仓库已验证的能力。
++- 本文中的阈值（如 0.85、0.15）、节点预算、阶段拆分属于**工程经验推导**，没有公开资料直接支撑，落地时需用本项目测试校准。
++
++---
++
++## 2. 取舍建议
++
++### 2.1 现状核对
++
++先确认现有实现，避免设计与代码脱节：
++
++| 现状 | 代码位置 | 对设计的影响 |
++| --- | --- | --- |
++| `story` 是特殊节点，当前允许任何非特殊节点连入 | [board-graph.js L263-L288](file:///workspace/TelaCanvas-snltghjh/js/board-graph.js#L263-L288) | 要实现“创作台只和分镜节点连接”，主要改**输入侧**规则 |
++| `shotset` 只能由 `story` 连入，且当前关系主要靠 `owner` 字段，而不是普通连线 | [board-graph.js L266](file:///workspace/TelaCanvas-snltghjh/js/board-graph.js#L266)、[collection.js L22-L35](file:///workspace/TelaCanvas-snltghjh/js/collection.js#L22-L35) | “创作台尾节点接出”应继续用 `owner` 作为结构边，避免和 `links` 双语义 |
++| 端口按镜头 `key` 绑定，最多 12 个 | [collection.js L8-L63](file:///workspace/TelaCanvas-snltghjh/js/collection.js#L8-L63) | 端口可以保留，但不能成为批量生成的门槛 |
++| 当前拆镜会为每镜建“提示词节点 + 视频节点” | [director.js L515-L665](file:///workspace/TelaCanvas-snltghjh/js/director.js#L515-L665)、[app.js L4604-L4676](file:///workspace/TelaCanvas-snltghjh/js/app.js#L4604-L4676) | 这是节点数翻倍的主因，建议默认只建视频节点 |
++| 一键生成端口节点会再造一对“提示词 + 视频” | [app.js L5057-L5076](file:///workspace/TelaCanvas-snltghjh/js/app.js#L5057-L5076)、[app.js L1785-L1807](file:///workspace/TelaCanvas-snltghjh/js/app.js#L1785-L1807) | 一镜一节点需要同时改这里和拆镜逻辑 |
++| 每镜已有 `refs` 字段：角色卡/场景卡/首帧/尾帧 | [storyboard.js L44-L49](file:///workspace/TelaCanvas-snltghjh/js/storyboard.js#L44-L49)、[storyboard.js L143-L176](file:///workspace/TelaCanvas-snltghjh/js/storyboard.js#L143-L176) | 可扩展成通用“素材声明”，不必推倒重来 |
++| 已用 `carry` + 名字匹配来选参考图 | [consistency.js L53-L87](file:///workspace/TelaCanvas-snltghjh/js/consistency.js#L53-L87)、[director.js L484-L513](file:///workspace/TelaCanvas-snltghjh/js/director.js#L484-L513) | 这是自动匹配的原型；要补“素材库索引/置信度/歧义” |
++| 每镜参考预算 3，整卡 12 份/12 帧 | [director.js L443-L471](file:///workspace/TelaCanvas-snltghjh/js/director.js#L443-L471)、[director.js L473](file:///workspace/TelaCanvas-snltghjh/js/director.js#L473) | 预算应上移到工作流配置，并在分镜表显式显示 |
++| “待生成素材”目前是 AI 返回的自由文本 | [director.js L141-L164](file:///workspace/TelaCanvas-snltghjh/js/director.js#L141-L164)、[director.js L305-L332](file:///workspace/TelaCanvas-snltghjh/js/director.js#L305-L332) | 需要结构化成“资产键 + 用途 + 生成规格” |
++| 素材库已有目录索引与安全边界 | [server.py L317-L374](file:///workspace/TelaCanvas-snltghjh/backend/server.py#L317-L374)、[media_workspace.py L394-L413](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L394-L413)、[media_workspace.py L458-L488](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L458-L488) | 自动拉取可以复用现有 `/lib`、`/vault`，不需要新服务 |
++| 素材库面板已有控制器 | [panel-controllers.js L281](file:///workspace/TelaCanvas-snltghjh/js/panel-controllers.js#L281) | “从素材库选择”可以复用同一面板，不新造 UI |
++| 镜头键 `key` 是稳定身份，重编号不移动端口 | [storyboard.js L198-L215](file:///workspace/TelaCanvas-snltghjh/js/storyboard.js#L198-L275) | 素材绑定也应挂 `shot.key`，不挂镜号 |
++| 重新拆分按 `sbKey` 复用并只清理自己创建的节点 | [director.js L546-L554](file:///workspace/TelaCanvas-snltghjh/js/director.js#L546-L554)、[director.js L637-L656](file:///workspace/TelaCanvas-snltghjh/js/director.js#L637-L656) | 素材生成节点也应遵守同一套“稳定键 + 只清理自己”的规则 |
++| 历史面板目前只有“记录 / 回收区”，没有资产生命周期视图 | [app.js L4019-L4107](file:///workspace/TelaCanvas-snltghjh/js/app.js#L4019-L4107) | “资产页”应作为历史按钮内的第三个视图，不新增顶栏按钮 |
++| 回收区已有“媒体 + `.json` 回收站索引”结构，但关闭时不清理 | [media_workspace.py L170](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L170)、[media_workspace.py L874-L915](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L874-L915) | 可复用现有“移动到回收区”的配对方式；关闭清理要在此基础上增加“清空”，并区分索引 JSON 与产物 `.meta.json` |
++| 宿主已有退出钩子，可挂载关闭清理 | [server.py L653-L661](file:///workspace/TelaCanvas-snltghjh/backend/server.py#L653-L661) | 清理触发点应是**服务进程退出**，不是浏览器 `beforeunload` |
++| Tela Studio 产物带 `.meta.json` 参数快照；Blender 场景导出还会写 `scene_*.json` 规格 | [Tela Studio README](https://github.com/panxxpan/Tela-H3-Studio)、[media_cli.py L276-L309](file:///workspace/TelaCanvas-snltghjh/backend/media_cli.py#L276-L309) | 删除必须按“产物清单”成对处理，不能只删媒体本体，也不能盲删同名 JSON |
++
++**现状的核心矛盾**：分镜已经是“结构化行”，但素材仍主要靠“画布连线 + 名字匹配”；一旦镜头变多，连线成本和节点数都会爆炸。下一步应把资产从连线里拿出来，变成可索引、可解释、可回填的引用。
++
++### 2.2 六个关键取舍
++
++| 取舍 | 选项 A | 选项 B | 推荐 | 理由 |
++| --- | --- | --- | --- | --- |
++| 素材放哪 | 每份素材一个节点 | 素材库/项目素材面板 | **B** | 素材会被多镜复用；节点适合一次性变换，不适合长期资产 |
++| 绑定方式 | 连线 | `assetKey` 引用 + 手动覆盖 | **B，保留少量连线覆盖** | 引用可批量、可解释、可回填；连线在 32 镜×3 素材时不可维护 |
++| 镜头粒度 | 一镜 = 提示词节点 + 视频节点 + 素材节点 | 一镜 = 一个视频节点，镜头是分镜表的一行 | **B** | 现有 `text` 节点只是为了承载提示词；视频卡已支持内联提示词，没必要翻倍 |
++| 持久化 | 全部 JSON | Markdown 存创作声明，画布存绑定 | **B** | 尊重现有 `storyboard.js` 的契约；绑定是生产状态，不该塞进创作文本 |
++| 自动化 | 全自动匹配/自动生成 | 提议 + 确认，可固定 | **B** | 长片里错一个角色会污染多镜；可解释比“省一次点击”重要 |
++| 素材范围 | 全机器全局搜索 | 本项目素材 + 已接入库根 | **B** | 跨项目容易拉到同名但不同设定的素材；先在项目内闭环 |
++
++### 2.3 为什么不新增“素材节点”
++
++- **数量不可控**：32 镜×3 素材就是 96 个节点，画布会先于创作崩掉。
++- **身份会漂移**：同一角色在 10 个镜头里被拖成 10 个文件节点，改一次设定要改 10 处；素材库引用只有一份定义。
++- **状态难汇总**：缺口、歧义、过期需要聚合视图；节点图只能靠人眼找。
++- **与现有架构冲突**：`isGen`/`isSpecial`/`links` 都是为“变换管线”设计的，资产是长期实体，硬塞进去会污染连接规则。
++
++### 2.4 为什么不给每份素材开端口
++
++- 端口是“镜头扇出”的语义，不是“素材输入”的语义；一个镜头端口已经携带了该镜的素材声明。
++- 端口上限 12；素材数会超过端口数，最后还是要回到表格。
++- 端口一旦表达素材，删镜/换镜/重排会同时影响两类线，冲突处理复杂度翻倍。
++
++### 2.5 为什么保留分镜节点
++
++- 它是唯一需要“一镜多路”的地方：把行数据扇出成多个视频节点，并保持镜头键稳定。
++- 它也是“分镜表 + 缺口汇总 + 批量生成”的天然载体；如果做成纯面板，反而要在画布和面板之间来回跳。
++- 但分镜节点**只做路由和汇总**，不存素材文件、不做素材编辑；素材编辑回到创作台的素材卡/缺口入口。
++
++### 2.6 界面增量预算
++
++| 操作 | 现状 | 设计后 | 净变化 |
++| --- | --- | --- | --- |
++| 为 8 镜建视频节点 | 1 创作 + 1 分镜 + 8 提示词 + 8 视频 = 18 节点 | 1 创作 + 1 分镜 + 8 视频 = 10 节点 | **-8 节点** |
++| 为 8 镜接 3 份素材 | 每镜最多 3 条素材线，共 24 条 | 0 条素材线，分镜表/视频卡显示引用 | **-24 条线** |
++| 查看某镜素材 | 看视频节点连线 + 参考面板 | 分镜行“素材”列 + 视频卡素材条 | 1 个视图，不新增节点 |
++| 补一个缺失角色 | 新建文件/图片节点，手动连线到多镜 | 缺口清单点一次“生成”，完成后回填 | 1 个入口，多个镜头复用 |
++| 新增节点类型 | 13 种 | 13 种 | **0** |
++
++---
++
++## 3. 推荐方案
++
++### 3.1 总体结构
++
++```mermaid
++flowchart LR
++  LIB[(素材库 / 本项目素材<br/>面板，不是节点)] -. assetKey 解析 .-> STORY
++  STORY[AI 创作台 story<br/>剧本 / 素材卡 / 缺口清单] -->|owner：唯一结构边| SET[分镜 shotset<br/>镜头行 / 端口 / 绑定汇总]
++  SET -->|镜头 1| V1[视频节点 1<br/>prompt + materialRefs]
++  SET -->|镜头 2| V2[视频节点 2]
++  SET -->|镜头 N| VN[视频节点 N]
++  STORY -. 缺口生成 .-> GEN[素材生成节点<br/>image / scene / video]
++  GEN -. 完成后入库回填 .-> LIB
++  GEN -. 绑定到 assetKey .-> STORY
++```
++
++实线 = 结构关系（owner / 扇出）；虚线 = 引用、生成、回填。**没有“素材 → 镜头”的实线。**
++
++职责表：
++
++| 层 | 节点/面板 | 只负责 | 不负责 |
++| --- | --- | --- | --- |
++| 创作层 | `story` AI 创作台 | 剧本、分镜稿、素材卡、每镜素材声明、缺口清单、绑定决策 | 不直接连视频/文件/图片节点；不存素材文件 |
++| 路由层 | `shotset` 分镜 | 镜头行、端口、视频节点创建/复用、素材汇总状态 | 不定义素材、不编辑素材、不生成素材 |
++| 执行层 | `video` / `image` / `scene` | 一次生成变换；保存 `materialRefs` 快照 | 不反向修改素材定义；不成为素材事实源 |
++| 资产层 | 素材库面板 / 本项目素材索引 | 资产条目、路径、类型、别名、可用性 | 不决定某镜用不用；不自动替换绑定 |
++
++### 3.2 节点类型与连接规则
++
++**节点类型不变**：`story`、`shotset`、`video`、`image`、`scene`、`cut` 等现有类型全部保留。新增的只是数据字段与面板。
++
++连接规则（新增/收紧）：
++
++| 从 | 到 | 规则 | 说明 |
++| --- | --- | --- | --- |
++| 任意非特殊节点 | `story` | **禁止（新画布）** | 素材改为“引用”；旧画布保留只读兼容 + 迁移提示 |
++| `story` | `shotset` | **唯一结构边，允许且只允许一个** | 用 `owner` 表达，不新增 `links` 语义 |
++| `story` | `video` / `image` / `file` | **禁止** | 现有规则已基本禁止，补齐提示与迁移 |
++| `shotset` | `video` / `image` / `mie` / `swap` | **允许，一镜一个** | 通过 `sbSource` + `sbKey` 归属；端口可选 |
++| `shotset` | 素材/文件节点 | **禁止** | 素材不是分镜的上游 |
++| `file` / 生成结果 | `video` | **允许，作为手动覆盖** | 手动连线优先级最高；用于临时替换/调试 |
++| 素材生成节点 | `story` / `shotset` | **禁止** | 只用 `materialKey` 回填，不拉线 |
++| `video` | `cut` | 允许（现有） | 剪辑台仍按视频节点收集片段 |
++
++关键实现建议：
++
++- `isAllowedConnection` 中对 `targetKind === "story"` 从“非特殊即可”改为“新画布禁止”；旧画布用 `board.legacyStoryLinks` 或首次保存迁移标记保留。
++- `shotset` 不新增 `links` 到 `story`；保留 `owner` 单边，避免 `findCollection`、清理、端口绑定三套逻辑各读一处。
++- 视频节点不再把 `shotset.id` 放进 `links`；用 `sbSource`/`sbKey` 归属。`buildInput` 的 `linkedNodes` 本来就会把 `shotset` 过滤成无 `path` 节点，去掉后语义更干净。
++- 手动覆盖仍走 `video.links` 中的 `file`/结果节点；`materialRefs` 只做默认值，不覆盖手动。
++
++### 3.3 分镜节点的端口与拆分粒度
++
++**拆分粒度**
++
++- 一镜 = 一个视频节点；一个镜头需要多个版本时用现有 take 栈，不拆成多个“子镜节点”。
++- 一个镜头如果需要两种完全不同的生成（例如不同场景/不同动作），应拆成两个镜头，而不是在一个镜头下挂多个视频节点。
++- 分镜行是创作声明的唯一事实源；视频节点是执行面。改提示词、时长、画幅、素材，都应先落到行，再同步到视频节点。
++- 视频卡里可以直接改提示词，但必须回写镜头行（或明确标记为“本地覆盖”），不能出现两份都能改且互不同步。
++- 提示词节点默认不再创建。`inlinePromptSource` 已支持“没有提示词节点时读 `n.p.prompt`”的路径（[app.js L2057-L2060](file:///workspace/TelaCanvas-snltghjh/js/app.js#L2057-L2060)），所以技术上可行；保留一个“生成提示词节点”开关给需要独立编辑/复用提示词的用户。
++
++**端口**
++
++| 项 | 建议 |
++| --- | --- |
++| 输入 | 1 个 `owner` 结构边，来自创作台；不暴露为可拖拽的普通输入口 |
++| 输出 | 每镜一个可选端口，`1..12`；端口只是“手动路由的快捷方式” |
++| 批量 | 一键“为全部镜头生成视频节点”不受端口数限制；按 `shot.key` 建/复用，最多 32 镜 |
++| 端口载荷 | `{shotKey, params, materialRefs}`；端口不携带素材文件本体 |
++| 删除端口 | 只断开“端口绑定的视频节点”，不删除批量生成/手动创建的视频节点 |
++| 端口状态 | 显示“已连 / 未连接 / 空口 / 素材缺失”，不显示素材文件列表 |
++| 超过 12 镜 | 端口最多 12；其余镜头通过批量生成或单行“生成”按钮创建视频节点 |
++
++这里要修正当前的一个隐含耦合：`ports-make` 只处理端口，且端口上限 12；批量生成却应该覆盖 32 镜。设计上把“端口”降级为可选的视觉路由，把“按镜头键生成”升级为主路径。
++
++**一键生成的行为**
++
++1. 读取当前分镜行（`storyShots`）。
++2. 对每镜解析素材声明、匹配绑定、生成 `materialRefs` 快照。
++3. 按 `sbKey` 查找已有视频节点：有则更新提示词/参数/素材；无则创建。
++4. 视频节点放在分镜节点右侧的列，按镜头顺序排；`createdBy:"storyboard"`、`sbFrom:"batch"`、`sbKey`、`owner`。
++5. 不创建提示词节点；把提示词写入 `video.p.prompt`，并在视频卡内联显示。
++6. 返回汇总：`created / reused / blocked / missing / ambiguous / overBudget`，显示在分镜卡底部，不只弹 toast。
++
++### 3.4 每镜素材声明字段
++
++#### 3.4.1 分层：素材卡定义一次，镜头只写引用
++
++```text
++素材卡（创作台，全剧一份）          镜头行（每镜一份）
++AssetDef                          MaterialUse
++  key / role / name                 key
++  aliases / brief / views           usage
++  requirement / generate            requirement（可覆盖）
++                                    order / note
++```
++
++这样第 1 镜和第 7 镜都写 `角色·林默`，但林默的外形、别名、生成提示词只在素材卡里维护一次。
++
++#### 3.4.2 数据结构
++
++```ts
++/** 素材卡：持久化在创作台 Markdown 的“素材卡”区块，和角色卡/场景卡同机制 */
++type AssetDef = {
++  key: string;                 // 稳定唯一键，如 char.linmo / loc.s1 / prop.key
++  role: "角色" | "场景" | "道具" | "风格" | "音频" | "模型";
++  name: string;                // 展示名，如“林默”
++  aliases: string[];           // 匹配别名，如 ["林默", "阿默"]
++  brief: string;               // 外形/光向/材质等文本锚点
++  views: string[];             // 建议视图：正/四分之三/侧/背/特写
++  requirement: "必需" | "可选"; // 默认必需性，可被镜头覆盖
++  generate: null | {
++    kind: "image" | "model3d" | "video";
++    prompt: string;            // 生成提示词
++    refKeys: string[];         // 生成时参考的其他素材键
++  };
++};
++
++/** 镜头对素材的引用：只写“用谁、怎么用”，不复制定义 */
++type MaterialUse = {
++  key: string;                 // 对应 AssetDef.key
++  usage: "参考" | "首帧" | "尾帧" | "风格" | "音频" | "模型预览" | "视频参考";
++  requirement?: "必需" | "可选"; // 覆盖 AssetDef.requirement
++  order?: number;              // 同镜多素材的优先级，越小越前
++  note?: string;               // 本镜特殊说明，如“雨湿版本”
++};
++
++/** 镜头：在现有 Shot 上新增 materials，保留 refs 兼容 */
++type Shot = {
++  key: string;
++  number: number;
++  seconds: number;
++  aspect: string;
++  resolution: string;
++  mode: string;
++  status: "draft" | "running" | "done" | "rework";
++  prompt: string;
++  output: string;
++  materials: MaterialUse[];
++  // 兼容旧字段：角色卡/场景卡/首帧/尾帧/extra
++  refs: {
++    cast: string[];
++    scenes: string[];
++    first: string;
++    last: string;
++    extra: string[];
++  };
++};
++```
++
++```ts
++/** 素材索引条目：项目素材来自画布节点，库素材来自 /lib /vault；不新增数据库 */
++type AssetEntry = {
++  assetId: string;             // "node:<nodeId>" 或 "lib:<rootKey>/<rel>"
++  scope: "project" | "library";
++  kind: "image" | "video" | "audio" | "model" | "text";
++  name: string;
++  aliases: string[];
++  tags: string[];              // 角色/场景/道具 + 场号 + 视图等
++  path: string;
++  url: string;
++  digest?: string;             // 可选，用于检测同路径内容替换
++  mtime?: number;
++  nodeId?: string;
++  rootKey?: string;
++  rel?: string;
++};
++
++/** 绑定：创作台持有，一个 assetKey 全剧一份；不写进 Markdown */
++type Binding = {
++  assetKey: string;
++  assetId: string;
++  source: "auto" | "user" | "generated";
++  pinned: boolean;             // 用户手动指定后，自动匹配不再覆盖
++  take?: number;               // 生成节点多版本时选第几版
++  digest?: string;
++  previewAssetIds?: string[];  // 模型素材的预览图（视频只能用预览图）
++  boundAt: number;
++  rev: number;
++};
++
++/** 视频节点：执行快照，不反向成为事实源 */
++type VideoMaterialSnapshot = {
++  shotKey: string;
++  prompt: string;
++  materialRefs: Array<{
++    assetKey: string;
++    assetId: string;
++    path: string;
++    kind: "image" | "video" | "audio" | "model";
++    usage: MaterialUse["usage"];
++    order: number;
++    digest?: string;
++  }>;
++  materialRev: number;         // 与 story.assetRev 对比，判断是否需要同步
++};
++```
++
++**归属原则（单一事实源）**
++
++| 事实 | 唯一归属 | 说明 |
++| --- | --- | --- |
++| 这一镜“需要哪些素材” | 镜头行的 `materials` | 来自 Markdown，是创作声明 |
++| 素材长什么样/怎么生成 | 素材卡 `AssetDef` | 全剧一份，Markdown 区块 |
++| 这个素材键当前绑定哪个文件 | 创作台 `story.bindings` | 画布状态，不进 Markdown |
++| 这次生成实际用了哪些文件 | 视频节点 `p.materialRefs` | 执行快照，可追溯、可重放 |
++| 素材文件是否存在/路径 | 素材库/项目素材索引 | 由宿主和画布节点提供，不复制 |
++
++#### 3.4.3 Markdown 语法
++
++素材卡（放在创作台 Markdown 中，与角色卡/场景卡同级）：
++
++```markdown
++# 素材卡
++
++| 键 | 类型 | 名称 | 别名 | 锚点 | 视图 | 默认 | 生成 |
++| --- | --- | --- | --- | --- | --- | --- | --- |
++| char.linmo | 角色 | 林默 | 林默、阿默 | 黑短发、左侧眉尾旧疤、深灰长风衣、白衬衫 | 正、四分之三、侧 | 必需 | 图片：灰底三视图，冷光，写实 |
++| loc.s1 | 场景 | S1 站台·夜 | S1、站台 | 顶灯冷白、湿地面反光、铁栅栏、长椅 | 全景、中景 | 必需 | 图片：雨夜站台全景，冷白顶灯 |
++| prop.key | 道具 | 黄铜钥匙 | 钥匙 | 齿纹磨损、铜色发暗 | 特写 | 可选 | 建模：黄铜钥匙 .blend + 三视图 |
++```
++
++镜头行：
++
++```markdown
++## 镜头 1
++- 时长：5 秒
++- 画幅：16:9
++- 分辨率：0.5
++- 模式：多参合拍
++- 状态：待生成
++- 素材：角色·林默｜必需｜参考｜1；场景·S1｜必需｜参考｜2；道具·钥匙｜可选｜参考｜3
++- 键：S1
++
++【锚点】林默：黑短发、左侧眉尾旧疤、深灰长风衣；S1 站台·夜：顶灯冷白、湿地面反光。
++林默站在雨夜站台边缘，右手握紧黄铜钥匙……
++```
++
++语法规则：
++
++- 多个素材用 `；` 分隔。
++- 单个素材：`类型·名称[#序号]｜必需性｜用途｜顺序`。
++- `类型`：`角色`、`场景`、`道具`、`风格`、`音频`、`模型`；未知类型按 `道具` 处理并提示。
++- `必需性`：`必需` 或 `可选`；省略时取素材卡默认。
++- `用途`：`参考`、`首帧`、`尾帧`、`风格`、`音频`、`模型预览`、`视频参考`；省略时按类型推断（角色/场景/道具→参考，音频→音频，模型→模型预览）。
++- `顺序`：正整数，越小越靠前；省略时按出现顺序。
++- `#序号` 用于同名不同角色/同名不同资产，如 `角色·林默#2`；素材卡键相应写 `char.linmo.2` 或 `char.linmo#2`（落地时二选一，必须全链路一致）。
++- 兼容：旧 `- 参考：角色卡·林默；场景卡·S1；首帧·picture1；尾帧·picture2` 继续解析，首次编辑时迁移为 `- 素材：`；迁移不改变 `key`。
++
++**AI 生成分镜时的提示词契约**（只改提示词字符串，不改解析器）：
++
++> 每镜标题下先写 `- 素材：角色·名字；场景·场号；道具·名字`，只列本镜实际出现的素材；再写提示词。没有素材就写 `- 素材：无`。
++
++`rememberStoryboard` 的校验保持“1 起连续编号、每镜有正文、最多 8 镜”；素材声明缺失不阻塞，落盘后由 `inferMaterialsFromShot` 从角色卡/场景卡/正文补全，并在分镜表标记“自动推断”。
++
++### 3.5 素材索引与自动匹配
++
++#### 3.5.1 索引范围
++
++| 范围 | 来源 | 用途 |
++| --- | --- | --- |
++| 本项目素材 | 当前画布上有 `path` 的节点（`file`、生成结果、模型预览等） | 刚刚生成、还没入库的文件；即梦式“项目资产” |
++| 已接入素材库 | `/lib/roots` 下的已注册目录，走 `/lib/search`、`/vault/browse` | 长期复用的角色/场景/道具 |
++| 不搜索 | 未接入目录、回收区、其他项目 | 防止同名误绑和路径越权 |
++
++索引条目从现有结构推导，不新增元数据文件：
++
++- `name`：优先 `node.assetName` / 素材卡名称；否则文件名去扩展名。
++- `aliases`：素材卡别名 + 文件名 + 备注中按分隔符拆出的词。
++- `tags`：`角色/场景/道具/风格/音频/模型` + 场号 + 视图（从文件名或素材卡视图列推断）。
++- `kind`：`IMAGE_EXT_RE` / `VIDEO_EXT_RE` / 音频扩展名；模型看 `.blend` 或 `scene` 节点。
++- `assetId`：项目素材 `node:<id>`；库素材 `lib:<rootKey>/<rel>`。`rel` 使用现有 `path_key` 规则，移动后用 `/vault/moves` 修复（[server.py L379-L380](file:///workspace/TelaCanvas-snltghjh/backend/server.py#L379-L380)）。
++
++#### 3.5.2 匹配顺序
++
++对每个 `MaterialUse`：
++
++1. **手动固定**：`binding.pinned === true` 且文件存在且类型兼容 → 直接使用。
++2. **键精确**：`assetKey === AssetDef.key` 的已绑定条目 → 1.0。
++3. **别名精确**：归一化后完全相等 → 0.95。
++4. **标签精确**：角色名/场号/视图标签完全命中 → 0.90。
++5. **场景号**：`loc` 类型且场号相等 → 0.85。
++6. **名称包含**：归一化后文件名/备注包含名称 → 0.70（只作为候选，不自动绑定）。
++7. **同角色同类型**：仅角色/类型相同 → 0.40（只作为候选，绝不自动绑定）。
++
++自动绑定条件：
++
++- 最高分 ≥ **0.85**；
++- 与第二名的分差 ≥ **0.15**；
++- 类型兼容（见 3.5.4）；
++- 不超过该镜预算。
++
++否则进入 `ambiguous` 或 `missing`，在分镜行和“待生成素材”里显示候选，不静默选择。
++
++**稳定性规则**：已有绑定即便出现同分新素材也不自动替换；只有绑定变成 `stale`/`missing`，或用户点“重新匹配”，才重新竞争。避免每次保存都换脸。
++
++#### 3.5.3 同镜预算
++
++| 约束 | 建议 |
++| --- | --- |
++| 单镜参考数 | 取 `workflows.js` 的 `validateWorkflowRefs` 上限；当前默认多参考按 3 张，首尾帧固定 2 张 |
++| 整卡参考数 | 保留现有 12 份/12 帧上限（[director.js L443-L471](file:///workspace/TelaCanvas-snltghjh/js/director.js#L443-L471)） |
++| 优先级 | `必需` > `可选`；同级别按 `order`，再按 `角色 > 场景 > 道具 > 风格 > 音频` |
++| 超预算 | 状态 `over_budget`，列出“将被舍弃的素材”；运行前必须确认，绝不静默截断 |
++| 视频参考 | 按现有规则折算帧数（视频参考占 3 帧），在分镜行显示“视频参考占 3 帧” |
++| 音频 | 不占画面帧，但占 1 份素材名额；只用于剪辑/配音/字幕，不默认传给视频节点 |
++
++**与现状的差异**：`refBudget` 目前会按角色优先级静默截断（[consistency.js L79-L87](file:///workspace/TelaCanvas-snltghjh/js/consistency.js#L79-L87)）。设计建议保留自动排序，但把“截断了谁”显示出来；运行前对 `必需` 素材被截断的情况要求确认。
++
++#### 3.5.4 类型兼容
++
++| 用途 | 可用素材类型 | 说明 |
++| --- | --- | --- |
++| `参考` | 图片、视频 | 角色/场景/道具/风格 |
++| `首帧` / `尾帧` | 图片 | 视频需先抽帧；首尾帧与多参考互斥 |
++| `风格` | 图片 | 作为风格参考，不占角色语义 |
++| `音频` | 音频 | 只进配音/剪辑链路；除非引擎明确支持，不进视频节点 |
++| `模型预览` | 图片 | 3D 模型不能直接喂视频；用三视图/预览图作为参考 |
++| `视频参考` | 视频 | 按 3 帧折算；仅在 workflow 支持时允许 |
++
++#### 3.5.5 触发时机
++
++| 时机 | 行为 |
++| --- | --- |
++| 拆分/一键生成 | 解析声明 → 匹配 → 写入视频节点 `materialRefs` 快照 |
++| 编辑素材卡/镜头素材 | 只标脏（`materialRev++`），不立刻改已生成的视频节点 |
++| 视频节点预检/运行 | 刷新脏快照，校验文件、类型、预算；失败即阻止 |
++| 用户点“同步素材” | 强制重新匹配并写快照；对已有 take 的节点先确认 |
++| 轮询/渲染循环 | **不做匹配**；避免状态抖动和隐式写入 |
++
++### 3.6 缺失素材的生成入口与回流
++
++#### 3.6.1 入口位置
++
++放在 AI 创作台，作为现有页签体系里的一个入口（与“已有素材”“待生成素材”合并，不新增顶层节点）：
++
++```text
++AI 创作台
++├─ 创作方向
++├─ 角色卡 / 场景卡 / 素材卡
++├─ 剧本 / 大纲 / 分镜 / 问答
++├─ 已有素材
++└─ 待生成素材  ← 本设计的唯一新增入口
++   ├─ 汇总：12 个键，覆盖 8 镜，3 必需 / 1 歧义
++   ├─ 行：角色·林默   8 镜  必需  已匹配 3 张候选  [换一个] [生成图片]
++   ├─ 行：场景·S1     6 镜  必需  缺失            [生成图片] [从素材库选择]
++   ├─ 行：道具·钥匙   2 镜  可选  缺失            [生成建模] [忽略]
++   └─ [生成全部缺失]（按优先级，最多 8 个/批，需确认）
++```
++
++分镜表里同样显示状态徽标，点击可跳到这个入口；不复制第二套清单。
++
++#### 3.6.2 生成节点与稳定键
++
++| 缺口类型 | 生成节点 | 产物 | 回填 |
++| --- | --- | --- | --- |
++| 图片（角色/场景/道具/风格） | `image` | PNG/JPEG | 绑定到 `assetKey`，同步所有引用镜头 |
++| 建模 | `scene` | `.blend` + 三视图/预览图 | `previewAssetIds` 供视频参考；`.blend` 作为交付资产 |
++| 视频 | `video` | MP4 | 作为 `视频参考` 或镜头产物；按 3 帧折算 |
++
++节点标记：
++
++```js
++{
++  createdBy: "material",
++  materialKey: "mat:<storyId>:<assetKey>", // 稳定需求键
++  assetKey: "char.linmo",
++  assetRole: "角色",
++  assetName: "林默"
++}
++```
++
++规则与分镜节点一致：
++
++- 同一 `materialKey` 复用已有节点，不重复堆叠。
++- 重新生成只更新自己创建的节点；用户手动改过的节点不清理。
++- 批量生成分波次，默认每批最多 8 个，避免一次提交过多付费任务。
++- 生成前确认费用/服务；不自动提交云端任务（符合产品原则“可能产生费用需明确授权”）。
++
++#### 3.6.3 回流路径
++
++```text
++缺口行点击“生成图片”
++  → 创建/复用 image 节点（materialKey）
++  → 用户点运行（或确认后“生成并提交”）
++  → 任务完成，节点 path/url 就绪
++  → registerProjectAsset(node)  // 项目素材索引可见
++  → story.bindings[assetKey] = { assetId:"node:<id>", source:"generated", take:最新 }
++  → applyMaterialsToShots(story, assetKey)
++  → 所有引用该键的镜头 materialRefs 更新
++  → 分镜行/缺口行显示“已回填 N 镜；M 镜需重新生成”
++```
++
++注意：
++
++- 生成完成不等于自动替换已完成的视频；已有 take 的镜头标“素材已更新，待重新生成”，不覆盖旧产物。
++- 如果生成节点有多个 take，绑定记录 `take`；切换 take 视为素材内容变化，触发 `materialRev++`。
++- 如果生成的素材名字/别名与 `assetKey` 不一致，仍按 `materialKey` 回填，不靠文件名猜。
++- 建模的 `.blend` 本身不能直接给视频；只把预览图放进 `materialRefs`，并在分镜行注明“模型预览”。
++
++### 3.7 失败与冲突处理
++
++#### 3.7.1 素材状态机
++
++```text
++declared
++  → resolved（唯一高分匹配/手动固定/已生成）
++  → missing（无候选）
++  → ambiguous（多候选或分差不足）
++  → stale（路径不存在/移动未修复/内容哈希变化）
++  → type_mismatch（类型与用途不符）
++  → over_budget（超出单镜/整卡预算）
++  → disabled（用户忽略，仅可选素材可进入）
++```
++
++`resolved` 之外的状态都在分镜行显示徽标；`必需 + 非 resolved` 阻止运行，`可选 + 非 resolved` 允许运行但记录警告。
++
++#### 3.7.2 冲突处理表
++
++| 场景 | 检测 | 行为 | 用户恢复 |
++| --- | --- | --- | --- |
++| 必需素材缺失 | 无候选/绑定为空 | 视频节点 `blocked`，分镜行红标，运行前阻止 | 去“待生成素材”生成或从库选择 |
++| 可选素材缺失 | 同上 | 允许运行，警告徽标 | 忽略或补 |
++| 多候选歧义 | 分差 < 0.15 或同分 | 不自动绑定；列出前 3 个候选和证据 | 点选一个，自动 `pinned` |
++| 文件被移动 | `/vault/moves` 有映射 | 自动修复 `assetId/path`，保留绑定 | 无需操作 |
++| 文件被移动且无映射 | 路径不存在 | `stale`，不静默改绑 | 重新选择/重新生成 |
++| 素材被删除 | 索引不存在 | 保留绑定记录并标 `stale`，不丢弃 | 补回/替换 |
++| 同路径内容被替换 | `digest` 变化 | `stale`；已有 take 标“素材已变” | 重新生成或确认沿用旧快照 |
++| 同名不同角色 | `角色·林默` vs `道具·林默` | 槽键带角色前缀；UI 显示角色 | 用 `#2` 或素材卡键区分 |
++| 同角色多个版本 | 同键多候选 | 不自动换；显示“有更合适的素材” | 手动切换并固定 |
++| 超预算 | 需要 > workflow 上限 | 运行前阻止并列出被舍弃项 | 降级为可选/改首尾帧/减少素材 |
++| 手动连线覆盖 | 视频节点有 `file` 输入 | 手动优先；`materialRefs` 只做底稿 | 断开连线即回到自动 |
++| 重新拆分 | 同一 `sbKey` | 复用视频节点，更新快照；不重复建 | 无需操作 |
++| 镜头删除 | `sbKey` 不在新分镜 | 只清理自己创建且无 take 的视频/素材节点 | 先确认再清理 |
++| 生成失败 | 任务失败/取消 | 缺口行 `failed`，保留提示词，不绑定 | 重试/改提示词 |
++| 素材节点被删 | 索引找不到 | 绑定 `stale`；缺口行提示“重新生成” | 重新生成 |
++| 多标签页并发 | 画布 revision 不一致 | 沿用现有写入保护，拒绝旧状态覆盖 | 重试/导出 |
++| 素材已用于完成 take | `materialRev` 不一致 | 不自动重跑；标“待同步” | 手动“同步并重跑” |
++
++#### 3.7.3 关键原则
++
++1. **不静默替换**：绑定变化必须能追溯到用户操作或 `stale` 修复。
++2. **不静默截断**：超预算必须显示被舍弃项。
++3. **不删除用户产物**：素材变化不影响旧 take；清理只针对本流程创建且无产物的节点。
++4. **先校验后花钱**：所有缺失/歧义/类型/预算问题在提交生成前暴露。
++5. **可回退**：绑定、素材卡、镜头声明都走现有 `snapshot()`；撤销应恢复绑定而不是只恢复文本。
++
++### 3.8 素材生命周期与关闭清理
++
++用户补充的“关闭端口”定义为：**关闭当前运行的 Tela Canvas**。网页端指 `CanvasHost` 服务退出，未来桌面 app 指退出软件；浏览器关闭标签页、刷新页面都不触发清理。这与现有宿主退出钩子一致（[server.py L653-L661](file:///workspace/TelaCanvas-snltghjh/backend/server.py#L653-L661)），清理不能挂在 `beforeunload` 上。
++
++生命周期要解决的核心问题是：生成物默认是临时文件，只有用户明确“保留并选择素材库目录”的才进入长期资产；其余在应用关闭时连同配套 JSON 一起删除，回收区也同时清空。为了避免误删，**清理只认“产物清单”，不按扩展名扫目录**。
++
++#### 3.8.1 状态机
++
++```mermaid
++stateDiagram-v2
++  [*] --> temp: 生成完成并登记
++  temp --> keep_pending: 勾选“保留”但目录未确认
++  keep_pending --> kept: 选择目录 + 复制/校验成功
++  keep_pending --> temp: 取消保留
++  temp --> protected: 活动任务或跨项目租约
++  protected --> temp: 租约释放/任务结束
++  temp --> deleting: 关闭清理或手动删除
++  deleting --> deleted: 媒体 + 配套 JSON + 清单记录移除
++  deleting --> delete_failed: 占用/权限/路径异常
++  delete_failed --> deleting: 下次启动重试
++  kept --> kept: 关闭不清理
++  deleted --> [*]
++```
++
++| 状态 | 含义 | 关闭时行为 | 下次启动 |
++| --- | --- | --- | --- |
++| `temp` | 已登记、未保留、无租约 | 删除媒体 + 配套 JSON | 记录已移除则不再出现 |
++| `keep_pending` | 用户已勾选保留，但目录未确认/复制未完成 | **不删除**，保留原文件 | 资产页显示“待归档”，继续让用户选目录 |
++| `kept` | 已复制到素材库并校验成功 | 删除临时原件（库内副本不动） | 只显示库内资产，不再出现在临时列表 |
++| `protected` | 活动任务、复制未完成、旧数据租约 | **不删除** | 租约释放/副本校验通过后重新判定；仍受保护则继续保留 |
++| `deleting` | 正在移动/删除 | 跳过，交给下次对账 | 视为中断，重试或恢复 |
++| `delete_failed` | 占用、权限、路径异常 | 保留记录与剩余文件 | 重试；超过次数后标红并给出手动处理入口 |
++| `missing` | 媒体或已登记的侧车被手动移动/删除（`meta=null` 不算） | 清掉失效记录 | 不阻塞启动，显示“文件已丢失” |
++
++> `delete_failed` 只表示“清理删除时文件被占用/权限失败”，不是生成失败残留；生成失败/取消不登记任何临时项。
++
++关键规则：
++
++- **`kept` 是“库内副本已验证”的状态，不是“用户点了保留”的状态。** 只有媒体与配套 JSON 都复制成功并通过大小/哈希校验，才允许把临时件标记为可删除。
++- **`keep_pending` 永不自动删除。** 用户勾选保留但取消目录选择、或复制中途退出，都进入这个状态；关闭应用不替他选默认目录，也不丢文件。
++- **`protected` 优先于清理。** 只要还有活动任务、复制未完成或旧数据租约，关闭清理就跳过；如果项目副本已验证，租约可以释放，临时原件仍按 `temp` 清理。
++
++#### 3.8.2 文件与配套 JSON 的对应关系
++
++Tela Studio 的生成结果在 `outputs/` 下，并附带 `.meta.json` 参数快照（[Tela Studio README](https://github.com/panxxpan/Tela-H3-Studio)：`outputs/` alongside `.meta.json` parameter snapshots）。Tela 引擎本身支持 `--metadata embed|sidecar|none`，所以配套 JSON 不总是存在。
++
++用户提供的真实样例已经确认了命名与内容：
++
++```text
++img_1208_140906_2560x1440.png
++img_1208_140906_2560x1440.meta.json
++```
++
++规则是：**媒体去扩展名 + `.meta.json`**，与媒体同 stem；不是 `xxx.png.meta.json`，也不是随便一个 `<name>.json`。实现上等价于 `Path(media).with_suffix(".meta.json")`，不要用字符串拼接 `media + ".meta.json"`。
++
++| 产物 | 媒体本体 | 配套 JSON | 处理 |
++| --- | --- | --- | --- |
++| Tela 图像 | `<stem>.png/.jpg/.webp` | `<stem>.meta.json` | 精确同目录、同 stem；`sidecar` 模式才有；保留/删除都成对 |
++| Tela 视频 | `<stem>.mp4/.webm/.mov` | `<stem>.meta.json` | 同上；字段与样例见 3.8.3 |
++| 建模（Blender） | `scene_<hex>.blend` | `scene_<hex>.json` 场景规格 | 独立规则：`build_blender_scene` 成功时保留规格、失败时清理（[media_cli.py L276-L309](file:///workspace/TelaCanvas-snltghjh/backend/media_cli.py#L276-L309)）；不要套用 `.meta.json` 规则 |
++| Mie / SeedVR2 | 媒体结果 | 引擎会话/attempt 记录 | **不碰**引擎自己的 JSON/数据库；只删本应用登记且复制到临时产物的文件 |
++| 剪辑/混音/字幕 | 成片/音频/字幕 | `.meta.json` 或 `.srt` | 本轮只处理“生成素材”；成片清理由剪辑/回收区策略单独定义 |
++
++**两类 JSON 不能混淆**：
++
++- `<stem>.meta.json` 是**产物参数快照**，跟着媒体走；保留时一起复制，删除临时素材时一起删。
++- `回收区/<id>.json` 是**回收站索引**，记录原路径、taskId、source（[media_workspace.py L801-L812](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L801-L812)）；清空回收区时删它，不能把它当成产物 JSON。
++- 任何清理逻辑都必须先判断 JSON 的角色，再决定“跟着媒体删”还是“作为回收站索引删”。
++
++保留时如果只复制媒体、不复制 `.meta.json`，库内素材会失去参数复用能力；因此“保留”必须把配套 JSON 当成产物的一部分。
++
++`metaPath` 的确定规则（不再做多级猜测）：
++
++1. Tela 图像/视频：精确检查 `media.with_suffix(".meta.json")`；存在即配对，不存在即 `meta=null`。**不再回退**到 `<stem>.json`，也不搜索同目录其他 JSON。
++2. 建模：精确检查同 stem 的 `scene_*.json`；存在即配对，不存在即 `meta=null`。
++3. 其他引擎：不以 `.meta.json` 为契约；只使用任务回执/产物清单里显式记录的路径。
++4. 精确路径存在但 JSON 解析失败：仍按“同 stem 配套文件”处理，标记 `metaInvalid` 并记录警告；因为命名契约已经成立，不能留下“媒体删了、JSON 还在”的孤儿。解析失败不阻塞删除，但会保留在隔离区直到本轮清理成功。
++
++**禁止**：用 `glob("*.json")` 批量删除同目录 JSON；删除不属于该产物的 `libraries.json`、`vault-moves.jsonl`、任务回执、引擎会话记录。除精确 `.meta.json` 与 Blender 同 stem 规格外，不做任何“看起来像”的删除。
++
++配套 JSON 不存在不算失败：`meta=null` 时只删媒体；保留时也只复制媒体，不伪造一个空 JSON。
++
++推荐登记结构：
++
++```ts
++type TempAssetRecord = {
++  id: string;                       // tmp_<digest8>
++  kind: "model" | "image" | "video";
++  media: {
++    path: string;
++    ext: string;
++    size: number;
++    digest?: string;                // 可选，保留时用于校验
++  };
++  meta: null | {
++    path: string;
++    naming: "studio-meta" | "scene-spec";
++    verified: boolean;
++    metaInvalid?: boolean;          // 精确命名存在但 JSON 解析失败
++    sidecarKind?: string;           // "image" / "video" / ...
++    createdAt?: string;             // 侧车原始 created_at
++    size?: string;                  // 如 "2560x1440" / "928x544"
++    baseSize?: string;              // 视频 base_size
++    aspect?: string;                // 如 "16:9"
++    megapixels?: string;            // 图像 "4mp"；视频看 params.mp
++    seconds?: number;               // 视频标称时长
++    frames?: number;                // 视频帧数
++    seed?: number;                  // -1 = 随机
++    checkpoint?: string;
++    lora?: string;
++    usedH3ImageDit?: boolean;
++    videoSubmode?: string;          // multiref / fl2va / ...
++    audioMode?: string;             // generate / ...
++    upscaler?: string;              // 空或具体 upscaler
++    promptHash?: string;            // 不存完整 prompt，按需读侧车
++    refTotal?: number;              // ref_images / ref_items 数量
++    refResolved?: number;           // 当前可解析数量
++  };
++  provenanceId?: string;            // sha1(mediaDigest + created_at + prompt)，仅追溯/去重
++  job: {
++    engine: "studio" | "mie" | "seedvr2" | "blender";
++    jobId?: string;
++    taskId?: string;
++    state: "done" | "running" | "queued" | "unknown" | "failed";
++  };
++  createdAt: number;
++  state:
++    | "temp"
++    | "keep_pending"
++    | "kept"
++    | "protected"
++    | "deleting"
++    | "delete_failed"
++    | "missing";
++  keep: null | {
++    rootKey: string;                // 已接入库根，仅用于安全校验
++    targetDir: string;              // 用户当场选择的具体目录（绝对路径）
++    rel?: string;                   // 相对 rootKey 的路径，用于 assetId
++    mediaPath: string;              // 库内媒体
++    metaPath: string | null;        // 库内配套 JSON
++    refsPolicy: "read-only";        // v1 不重写 ref_images/ref_items
++    digest: string;
++    copiedAt: number;
++  };
++  leases: Array<{ boardId: string; nodeId?: string; shotKey?: string }>;
++  attempts: number;
++  lastError?: string;
++};
++```
++
++清单文件：`<canvas>/.asset-lifecycle.json`，用现有 `atomic_write_json`（[atomic_io.py L32-L42](file:///workspace/TelaCanvas-snltghjh/backend/atomic_io.py#L32-L42)）原子写入。它不是数据库，只是“临时产物清单 + 保留决定 + 租约”的单一事实源。
++
++#### 3.8.3 实测 `.meta.json` 字段与用途
++
++样例（`img_1208_140906_2560x1440.meta.json`）的关键结构：
++
++```json
++{
++  "kind": "image",
++  "created_at": "2026-12-08T14:11:53",
++  "checkpoint": "minimax-h3-image-int4.safetensors",
++  "lora": "none",
++  "used_h3_image_dit": true,
++  "size": "2560x1440",
++  "aspect": "16:9",
++  "megapixels": "4mp",
++  "seed": -1,
++  "prompt": "Generate a three-view character sheet ...",
++  "params": {
++    "image_submode": "standard",
++    "checkpoint": "minimax-h3-image-int4.safetensors",
++    "lora": "none",
++    "lora_strength": 0.8,
++    "ref_image": "",
++    "ref_images": [
++      "E:\\small model\\Tela\\outputs\\uploads\\1208_124305_8c8e8f_1207_181121_js.png",
++      "E:\\small model\\Tela\\outputs\\uploads\\1208_134513_c70d40_50a5c06512376f59f57f6d000770e4e7.jpg"
++    ],
++    "canvas_path": "",
++    "mask_path": "",
++    "denoise": 0.75,
++    "steps": 0,
++    "cfg": 1.0,
++    "sampler": "auto",
++    "batch_count": 1
++  }
++}
++```
++
++已核对：媒体实际像素为 `2560x1440`，与 `size` 一致；`aspect` 为 `16:9`；`megapixels` 是 `4mp` 档位，不是精确像素数。
++
++字段用途：
++
++| 字段 | 样例值 | 资产页展示 | 绑定/回填用途 |
++| --- | --- | --- | --- |
++| `kind` | `image` | 决定“图像/视频/建模”分类；与扩展名不一致时标黄 | 类型兼容校验；不参与 `assetKey` |
++| `created_at` | `2026-12-08T14:11:53` | 生成时间、排序 | provenance 的一部分；不是稳定身份；样例无时区，按 Studio 本机本地时间处理，不做 UTC 换算 |
++| `checkpoint` | `minimax-h3-image-int4.safetensors` | 来源模型徽标 | 复用参数时展示；不参与绑定 |
++| `lora` / `used_h3_image_dit` | `none` / `true` | 来源/模式标签 | 复用参数时展示；不参与绑定 |
++| `size` | `2560x1440` | 尺寸徽标；与镜头画幅不一致时提示 | 用于预检“素材比例与镜头画幅不一致”；不阻断 |
++| `aspect` | `16:9` | 画幅徽标 | 与镜头 `aspect` 对比；只提示，不自动改镜头 |
++| `megapixels` | `4mp` | 档位标签 | 仅展示；不要拿它反推精确像素 |
++| `seed` | `-1` | `随机`；有正数时显示数值 | **不能当身份**；仅用于“按原参数复现/重跑” |
++| `prompt` | 长提示词 | 详情抽屉、搜索 | 参与 `provenanceId` 的哈希；不是 `assetKey` |
++| `params.image_submode` | `standard` | 模式标签 | 复用参数时回填 |
++| `params.denoise` / `steps` / `cfg` / `sampler` | `0.75` / `0` / `1.0` / `auto` | 详情抽屉 | 复用参数时回填；不参与绑定 |
++| `params.ref_images` | 两个绝对路径 | “参考 2 个，可解析 0/2”徽标 | **只作 provenance，不作为 `assetKey` 绑定**；复用时单独解析 |
++| `params.ref_image` | 空 | 同上 | 兼容单参考旧字段；优先 `ref_images` |
++| `params.canvas_path` / `mask_path` | 空/绝对路径 | 详情抽屉，标注“本机路径” | 复用时按本机解析；不参与绑定 |
++
++**视频样例（已确认）**：
++
++```json
++{
++  "kind": "video",
++  "created_at": "2026-12-13T21:48:20",
++  "checkpoint": "minimax-h3-ref2va-int4.safetensors",
++  "lora": "pika_h3_flex_ref2va_v1_bf16.safetensors",
++  "size": "928x544",
++  "base_size": "928x544",
++  "upscaler": "",
++  "seconds": 5.0,
++  "frames": 124,
++  "seed": -1,
++  "prompt": "这是一个浅蓝色渐变头发少女……",
++  "params": {
++    "video_submode": "multiref",
++    "ref_items": ["E:\\small model\\Tela\\outputs\\uploads\\canvas_a1fe557d60c0473986ed00e1b35bc7f2.png"],
++    "first_frame": "",
++    "last_frame": "",
++    "audio_file": "",
++    "shots": [],
++    "aspect": "16:9",
++    "mp": "0.5",
++    "window_mode": "auto",
++    "window_frames": 141,
++    "window_overlap": 39,
++    "audio_mode": "generate",
++    "upscaler": "off"
++  }
++}
++```
++
++已用 ffprobe 核对：媒体为 `928x544`、H.264、24fps、124 帧、带 AAC 音频，实际时长约 `5.17s`；侧车 `seconds` 是标称 `5.0`，`frames` 与实际一致。展示时以侧车字段为主，技术详情可附实际探测值，但**不反向覆盖侧车**。文件名里的 `214611` 与 `created_at` 的 `21:48:20` 可能不同（前者更像任务开始时间），排序/展示以 `created_at` 为准，不从文件名推断。
++
++| 视频字段 | 样例值 | 资产页展示 | 绑定/回填用途 |
++| --- | --- | --- | --- |
++| `size` / `base_size` | `928x544` / `928x544` | 最终尺寸 + 基础尺寸（有 upscale 时显示 `base → final`） | 与镜头画幅/分辨率对比；不自动改镜头 |
++| `upscaler` / `upscaler_family` | 空 / 空 | 超分徽标；为空显示“无” | 复用参数时回填；不参与绑定 |
++| `seconds` | `5.0` | 时长徽标 | 与镜头 `seconds` 对比；作为“视频参考 3 帧”预算依据 |
++| `frames` | `124` | 技术详情 | 与 `seconds × fps` 校验；不作为资产身份 |
++| `params.video_submode` | `multiref` | 模式标签 | 复用参数时回填；决定参考预算 |
++| `params.ref_items` | 1 个绝对路径 | “参考 1 个，可解析 0/1” | **只作 provenance**；复用时单独解析，不直接绑定 |
++| `params.first_frame` / `last_frame` | 空 | 首/尾帧徽标 | 复用时解析；跨机器失效提示 |
++| `params.audio_file` | 空 | 音频来源徽标 | 外部输入，清理不跟随 |
++| `params.audio_mode` | `generate` | “含生成音频”徽标 | 仅供展示；不参与绑定 |
++| `params.shots` | `[]` | 有值时显示“含 N 个镜头” | **不自动拆成分镜**；仅提示 |
++| `params.window_*` | `auto/141/39` | 技术详情 | 复用参数时回填；不参与绑定 |
++| `params.upscaler_scale/quant/detail/interval/color_fix/tile` | `2.0/int8/1.0/15/lab/0` | 技术详情 | 复用参数时回填；不参与绑定 |
++| `params.mp` | `0.5` | 档位标签 | 仅展示 |
++| `params.aspect` | `16:9` | 画幅徽标 | 与镜头对比；只提示 |
++
++视频的 `prompt` 是中文，且用户明确默认编码器原生支持中文。设计上要求：
++
++- 中文 prompt 按 UTF-8 原样保存、展示、搜索；**不翻译、不转拼音、不做英文重写**。
++- `promptHash` 按 UTF-8 字节计算；不要用会转义的 ASCII 序列化结果做哈希。
++- 资产页搜索、详情抽屉、复用参数都保留中文原文；编码问题只允许在读写层修复，不允许改写创作内容。
++- 旧数据若出现英文 prompt，不做自动翻译；语言是创作选择，不是格式错误。
++
++**身份规则**：
++
++- `assetKey` 继续由人或素材卡定义（`char.linmo`、`loc.s1`），**不从 `.meta.json` 推导**；否则同一角色不同批次的产物会被拆成多个资产。
++- 需要去重/追溯时，用 `provenanceId = sha1(mediaDigest + created_at + prompt)`；它只用于“这个产物是不是同一产物”，不能替代 `assetKey`。
++- `seed = -1` 表示随机，不能作为唯一键；`seed >= 0` 也只说明“这次用了这个种子”，同一 seed 不同 prompt 仍是不同产物。
++- `ref_images`/`ref_items` 是“生成这个产物时用了哪些输入”，**不是这个产物绑定了哪些资产**；镜头回填用的是输出媒体本身，不能把输入参考图当成角色资产。
++
++**`ref_images` / `ref_items` 等绝对路径的处理**：
++
++| 场景 | 处理 |
++| --- | --- |
++| 资产页展示 | 只读展示数量与前几个缩略图/文件名；显示“可解析 / 不可解析”计数 |
++| 保留到素材库 | **原样复制 `.meta.json`，不重写 `ref_images`、`ref_items`、`first_frame`、`last_frame`、`audio_file`**；媒体与侧车保持字节级一致，保留原始 provenance |
++| 同机再次复用参数 | 先按原绝对路径解析；找不到时只在“本项目素材 + 已接入库根”内按 basename/别名匹配；仍找不到就显示“重新关联参考图”，**不静默替换** |
++| 跨机器迁移 | 绝对路径（如 `E:\small model\...`）必然失效；媒体与 prompt/params 仍可读，但一键复用会提示参考图/首尾帧/音频缺失；需要用户重新关联，或后续做“导出素材包” |
++| 清理临时素材 | **不跟随这些路径删除输入文件**；输入文件有自己的生命周期。若它也是临时素材，按它自己的记录处理 |
++| 安全边界 | 解析/展示可以只读访问；复制/导入外部引用必须经过用户确认，不能把 `E:\...` 自动复制进素材库 |
++
++**为什么保留时不重写**：
++
++- 重写会破坏原始参数快照，之后无法证明“这个产物当时到底用了哪些输入”。
++- 重写需要把每个绝对路径解析成新位置；一旦解析错，参数快照会静默指向错误参考图，比“明确缺失”更危险。
++- 跨机器迁移仍然要重写一次；与其在保留时半解决，不如把“打包迁移”作为一个明确的后续功能：复制参考图到包内、生成**新的**侧车、原侧车不动。
++
++因此 v1 的结论是：**`.meta.json` 只读保留；运行时通过解析层把 `ref_images`/`ref_items`/首尾帧/音频映射到 `assetId`，不修改原文件。**
++
++#### 3.8.4 删除顺序与事务
++
++删除必须“成对、可回滚、可重试”。推荐顺序：
++
++1. 把记录标为 `deleting`，原子写清单。
++2. 解析 `media.path` 与 `meta.path`，校验都在允许的生成目录/临时目录内，拒绝 UNC、符号链接、junction 和 `..`。
++3. 在同一卷内把媒体与 JSON **一起 rename 到隔离目录** `.asset-trash/<id>/`，并写一个隔离清单；跨卷则复制 + 校验 + 删源。此时还没有真正丢失数据。
++4. 删除媒体本体。
++5. 删除配套 JSON。
++6. 删除隔离目录与清单记录，状态变为 `deleted`。
++7. 任一步失败：恢复尚未删除的文件，状态置 `delete_failed`，保留记录，下次启动重试。
++
++为什么先删媒体、再删 JSON：
++
++- 如果先删 JSON、媒体删除失败，会留下“没有参数的媒体”，既不能复用也不好排查。
++- 先删媒体、JSON 删除失败时，只剩一个可重试的小 JSON；下次启动可继续删，不会留下媒体。
++- 现有回收区的 `_purge_trash` 也是先删 payload、再删 meta（[media_workspace.py L874-L891](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L874-L891)），生命周期清理沿用同一顺序，减少两套语义。
++
++保留（`kept`）的顺序相反，必须“先复制、后标记”：
++
++1. 用户选择素材库目录（未接入则先接入；不预设根目录）。
++2. 复制媒体到目标目录；同名冲突不覆盖，使用 `name_<hash8>.ext` 或 `name-2.ext`。
++3. 复制配套 JSON 到同一目标目录，文件名与新媒体同 stem。
++4. 校验大小/哈希，写入 `keep` 记录，状态 `kept`。
++5. 把引用该临时素材的镜头/视频快照切换到库内路径。
++6. 临时原件保持到关闭清理时删除；如果复制失败，保持 `keep_pending`，绝不标记 `kept`。
++
++#### 3.8.5 资产页分类与目录选择交互
++
++入口不新增顶栏按钮：打开现有“历史”按钮，面板内增加第三个视图：
++
++```text
++历史
++├─ 记录
++├─ 资产        ← 新增
++│  ├─ 建模
++│  ├─ 图像
++│  └─ 视频
++└─ 回收区
++```
++
++资产页的数据源是 `.asset-lifecycle.json` + 任务回执，**不是** `production_catalog`；后者只列 `edits/` 与 SeedVR2 成片（[media_workspace.py L969-L1004](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L969-L1004)），看不到临时图像/视频/建模。
++
++资产页是**清单视图**，不是新的文件目录：临时产物原地登记，避免生成完成后立刻复制大文件；关闭清理只认清单里的路径，不扫目录。
++
++分类依据：`建模` = `.blend`/`scene` 产物（含预览图），`图像` = png/jpg/webp，`视频` = mp4/webm/mov；无法判断类型的产物不进入资产页，只留日志。
++
++交互要点：
++
++| 区域 | 内容 |
++| --- | --- |
++| 分类 | `建模 / 图像 / 视频` 三个分段；标题显示数量；不混入音频/文本 |
++| 状态筛选 | `临时 / 待归档 / 已保留 / 受保护 / 删除失败`；默认“临时” |
++| 卡片 | 缩略图/预览、类型、来源任务/模型、生成时间、大小、配套 JSON 徽标、状态；视频额外显示 `size/base_size`、`seconds/frames`、`audio_mode`、`upscaler` |
++| 单条操作 | `保留…`、`删除`、`定位`、`查看参数 JSON` |
++| 批量 | 勾选 + `保留所选` + `删除所选` + `取消选择`；删除先进回收区，关闭时统一清空 |
++| 空状态 | “暂无临时素材。生成完成后会出现在这里，关闭应用前可保留到素材库。” |
++
++“保留”流程（素材库目录不做任何预设）：
++
++1. 点 `保留…`。如果还没有接入素材库，先进入“接入素材库”流程，由用户选择自己的素材库目录；不自动创建、不假设默认根目录。
++2. 打开目录选择器，复用 `/lib/roots` 的根目录接入与 `/vault/tree`、`/vault/browse`、`/vault/mkdir`（[server.py L320-L405](file:///workspace/TelaCanvas-snltghjh/backend/server.py#L320-L405)、[media_workspace.py L444-L506](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L444-L506)）。
++3. 用户在已接入的素材库根内**当场选择具体目录**；可以多级、可以是任意命名，系统不预设 `建模/图像/视频` 目录结构，也不把资产页分类映射成文件夹。
++4. 只允许已接入的素材库根；禁止 UNC、符号链接、junction、`..` 和未注册目录；新建目录必须是用户显式操作。
++5. 显示目标路径、将要复制的媒体与 JSON、同名冲突处理方式，并注明 `ref_images/ref_items` 只读保留、不重写。
++6. 确认后复制 + 校验 + 写清单 + 切换引用；成功提示“已保留到 …”。
++7. 取消或关闭选择器：状态保持 `temp`；如果复制中途退出，保持 `keep_pending`，下次启动继续。
++
++保留成功后，该项从默认“临时”筛选消失，可在“已保留”筛选里看到库内路径；临时原件仍保留到关闭清理，方便本次会话继续预览。
++
++批量保留使用**同一个目标目录**；需要放到不同目录时，分批保留；系统不自动按类型分目录。
++
++#### 3.8.6 关闭清理的边界
++
++| 情况 | 判定 | 关闭时 | 下次启动 |
++| --- | --- | --- | --- |
++| 正在生成/排队 | `job.state in running/queued` | **跳过**，不取消外部 Studio/Mie/SeedVR2 任务 | 任务结束后按回执重新分类；未知状态给 grace |
++| 生成状态未知 | `job.state=unknown` | **跳过** | 保留并提示“待确认”，不自动删 |
++| 已勾选保留但未选目录 | `keep_pending` | **不删除** | 资产页“待归档”，继续选目录 |
++| 已保留但复制未校验 | `keep_pending` + 无 `keep` 记录 | **不删除** | 重试复制；未成功前不标 `kept` |
++| 已保留且校验成功 | `kept` | 删除临时原件；库内副本不动 | 只显示库内资产 |
++| 跨项目引用 | 有已验证项目副本 → 按 `temp` 清理临时原件；无副本 → `protected` | 有副本则删临时件；无副本不删 | 引用指向副本；无副本的旧数据继续保护 |
++| 回收区 | 已显式删除 | 清空 payload + `.json` meta；`.purged.json` 保留但压紧 | 回收区为空 |
++| 仅关闭浏览器标签 | 服务仍在运行 | **不触发** | 无变化 |
++| 强制杀进程/断电 | 未走 `on_cleanup` | 不清或清理一半 | 启动对账：恢复隔离文件、重试删除 |
++| 关闭后才完成的任务 | 外部引擎仍在跑 | 不等待、不删除 | 回执补登记；第一次启动标“上次任务产物”，不自动删 |
++| 外部引擎的会话/回执 | 不属于本应用产物 | **不碰** | 由引擎自身管理 |
++| 已保留素材 | 在素材库目录 | **不碰** | 正常出现在素材库 |
++
++“跨项目引用”的落地方式：
++
++- 素材一旦被任意画布节点/镜头绑定，先做 **copy-on-bind**：复制到项目内稳定路径（复用现有 `stage_media` 的 `outputs/uploads/canvas_*` 思路，[media_workspace.py L606-L612](file:///workspace/TelaCanvas-snltghjh/backend/media_workspace.py#L606-L612)），视频节点指向副本。
++- 副本复制并校验成功后，释放“临时原件租约”；临时原件仍按 `temp` 在关闭时清理，其他项目/画布看的是副本，不会悬空。
++- 如果副本复制失败（磁盘满、占用），保持 `protected`，关闭时**不删**；前端向 `/prod/temp` 写入租约 `{assetId, boardId, nodeId}`，解绑时释放。
++- 宿主读不到浏览器 localStorage，不能靠“扫描所有画布”判断引用；租约是必要的显式信号。没有租约、也没有副本的旧数据按 `protected` 处理，宁可不删。
++
++“回收区清空”的边界：
++
++- 使用现有 `archive_or_restore({"purge": ids})` 逐个清理，payload 先删、meta 后删；某个文件被占用时记录错误，下次启动重试。
++- `.purged.json` 是历史面板的“已永久删除”墓碑，不是废料；保留并压紧到固定上限，避免无限增长。
++- 回收区页面固定显示“关闭应用会清空回收区”，避免用户把它当长期暂存；恢复原文件必须在退出前完成。
++- 回收区清空发生在**正常退出**；强制退出后由启动对账补做，并给出报告。
++
++关闭清理是 **best effort**：单次退出只等待固定短超时（建议 5 秒），未完成的项保留在清单里交给下次启动对账；不能因为文件被占用或网络盘卡住而阻止服务退出。
++
++在现有 `on_cleanup` 中的顺序建议：先冻结生命周期（写 `shutdownAt`、标记活动任务/租约），再执行 sweep 与回收区清空，最后才做现有的 seed/setup 关闭；避免任务被提前终止后，产物还没被标记保护。
++
++#### 3.8.7 启动对账
++
++关闭清理不能假设一定跑完。每次启动执行一次幂等对账：
++
++1. 读取 `.asset-lifecycle.json`；文件损坏时备份原文件并重建，不阻塞启动。
++2. 扫描 `deleting`/`delete_failed`：恢复隔离目录中尚存的文件，重试删除。
++3. 扫描 `temp` 且 `createdAt < lastShutdownAt`：没有租约、没有 `keep_pending` 的，补删。
++4. 扫描 `keep_pending`：保留，资产页显示“待归档”。
++5. 扫描 `protected`：检查任务回执与租约；释放后转为 `temp`。
++6. 以任务回执为线索，补登记“本应用提交、已终态、但退出前没来得及登记”的产物；只登记能确认归属的文件，无法确认的不登记、不删除。
++7. 崩溃后补登记的结果先标 `protected`/“上次任务产物”，第一次启动不自动删；下一次正常关闭再按规则处理，避免昂贵任务因崩溃被误清。
++8. 对账结果写入日志与资产页顶部状态条：`清理 N 项，跳过 M 项，失败 K 项`。
++
++对账是“关闭清理”的兜底，不是第二套删除逻辑；两者共用同一个 `deleteArtifacts(record)`。
++
++#### 3.8.8 在 P0–P4 中的落点与验收
++
++| 阶段 | 生命周期落点 | 验收 |
++| --- | --- | --- |
++| P0 | 定义 `TempAssetRecord`、状态机、精确侧车命名（`<stem>.meta.json`）、字段摘要、清单版本与迁移；只写测试，不删文件 | 状态迁移表、侧车配对（有/无/损坏/Blender 规格）、清单原子读写测试通过 |
++| P1 | 生成完成登记临时产物；历史面板增加“资产”只读视图与三类分组；显示“临时/待归档/已保留/受保护”；展示 size/aspect/megapixels/seed/ref 计数；视频展示 seconds/frames/audio/upscaler | 生成图像/视频/建模后能在对应分类看到；配套 JSON 徽标与字段正确；不出现删除按钮 |
++| P2 | “保留”流程：用户当场选具体目录、媒体+侧车**原样复制**、校验、清单写入、引用切换、租约登记；不重写 `ref_images/ref_items` | 保留后库内同时存在媒体与 JSON；`ref_images/ref_items` 与原始侧车一致；目录不做预设；复制未完成时租约阻止误删 |
++| P3 | 关闭清理、回收区清空、启动对账、活动任务跳过；接 `on_cleanup` 与 `/prod/temp` | 关服务后未保留项媒体与 JSON 都消失；失败/取消不产生临时项；保留项与库内资产不受影响 |
++| P4 | 跨项目租约、`keep_pending` 恢复、`delete_failed` 重试、100+ 项规模、Windows 文件占用与中文路径、跨机器 `ref_images/ref_items` 重关联 | 强杀后能对账恢复；跨机器媒体/参数可读、refs 明确不可解析；占用文件不丢数据 |
++
++#### 3.8.9 样例状态与验证清单
++
++已确认：图像成功样例、视频成功样例；用户明确“生成失败或取消不会留下文件”，因此**不设计失败残留清理路径**。
++
++| 样例 | 状态 | 结论 |
++| --- | --- | --- |
++| 图像成功 | 已确认 | 媒体 + `<stem>.meta.json`；`size/aspect/megapixels/seed/prompt/params` 可用 |
++| 视频成功 | 已确认 | `kind=video`；`size/base_size/seconds/frames/seed/prompt`；`params.video_submode/ref_items/first_frame/last_frame/audio_file/shots/aspect/mp/window_*/audio_mode/upscaler_*` |
++| 生成失败/取消 | 已确认无文件 | 不登记、不扫描、不清理；不引入 `.part/.tmp`/`orphan_meta` 逻辑 |
++| 批量生成 | 待补 | 按“一媒体一侧车”登记；若发现共享侧车再扩展 |
++| 侧车缺失 | 待补 | `embed`/`none` 时 `meta=null`，只删媒体；不因缺 JSON 阻塞 |
++| 媒体被手动移动/删除 | 待补 | 标 `missing`，不静默改绑；资产页提示重新关联 |
++| 跨机器迁移 | 待确认 | 媒体/prompt/params 可读；绝对路径 refs 不可解析；不静默替换 |
++
++异常文件处理边界：如果未来仍观察到半成品或孤儿 JSON，**不自动删除**；按“未知文件”记录并交人工确认，避免为了清理失败残留引入误删路径。
++
++补齐样例后，优先修订：`TempAssetRecord.meta` 字段、资产页卡片字段、删除配对规则、验收用例；不改动本节之外的生命周期状态机。
++
++---
++
++### 3.9 兼容与迁移
++
++| 旧数据 | 兼容策略 |
++| --- | --- |
++| 创作台连入文件/图片节点 | 首次打开显示“旧版素材连线，可一键转为素材引用”；不转也能只读使用，但不能新增 |
++| `- 参考：角色卡·林默；...` | 解析为 `materials`；首次编辑时写回 `- 素材：`，保留 `key` |
++| 分镜-视频的提示词节点 | 保留；新建默认不建。提供“合并提示词到视频卡”迁移，合并后提示词节点可手动删除 |
++| 端口绑定的视频节点 | 保留 `port`；批量生成的节点 `port` 为空但 `sbSource/sbKey` 完整；`detachPort` 只影响端口节点 |
++| 已生成的 take | 不迁移、不重跑；素材快照只影响下一次运行 |
++| 旧画布的 `carry` | 转为素材卡的角色/场景标签；`carry` 数据保留只读，避免一次性重写 |
++
++### 3.10 验收标准
++
++**结构验收**
++
++- 8 镜分镜一键生成后：1 个创作台 + 1 个分镜 + 8 个视频节点 + 0 个默认提示词节点 + 0 个素材节点。
++- 创作台没有指向视频/文件/图片的出边；唯一结构边是 `owner` 到分镜。
++- 分镜表每一镜都能看到素材状态（已匹配/缺失/歧义/超预算）。
++- 视频卡的素材条只显示引用，不要求用户拉线。
++- 历史面板内只有“记录 / 资产 / 回收区”三个视图，资产页按建模/图像/视频分类；没有新增顶栏入口。
++- 资产页能展示图像 `size/aspect/megapixels` 与视频 `size/base_size/seconds/frames/audio_mode/upscaler`；中文 prompt 原样显示、可搜索。
++- 保留流程不假设素材库目录结构：首次由用户接入，保留时当场选具体目录，分类只属于资产页 UI。
++
++**行为验收**
++
++- 改镜头素材声明后，未运行的视频节点自动同步；已完成的节点标“待同步”，不自动重跑。
++- 缺失必需素材时运行被阻止，并给出“去生成/去选择”的可执行入口。
++- 超预算时列出被舍弃素材，用户确认后才运行。
++- 重新拆分/改镜号不丢绑定、不重复建节点。
++- 删除/移动素材后，绑定标 `stale` 而不是静默改绑。
++- 未保留的临时素材在服务退出后，媒体与配套 JSON 都消失；保留项在素材库中同时留下媒体与 JSON。
++- 保留时 `.meta.json` 原样复制，`ref_images/ref_items/first_frame/last_frame/audio_file` 不被重写；跨机器时明确显示不可解析。
++- 已勾选保留但未选目录的项，关闭后仍存在，并在下次启动显示“待归档”。
++- 活动任务、跨项目租约、已保留素材在关闭时不被删除；回收区在正常退出后清空。
++- 生成失败/取消不产生临时项；不出现失败残留清理逻辑。
++
++**测试验收**
++
++- `storyboard` 解析/序列化往返稳定：`parse → serialize → parse` 的 `key/materials` 不变。
++- `materials` 匹配纯函数覆盖：精确/别名/场景号/歧义/类型不符/超预算。
++- `collection` 端口与批量生成解耦：端口删除不影响批量节点。
++- 旧画布回归：`- 参考：`、`carry`、提示词节点、端口节点都能打开。
++- 生命周期纯函数覆盖：`temp → keep_pending → kept`、`temp → deleting → delete_failed → deleting`、`protected` 跳过、侧车配对（图像/视频/Blender/缺失/损坏）。
++- 侧车字段解析覆盖：图像 `size/aspect/megapixels`、视频 `size/base_size/seconds/frames`、中文 prompt UTF-8、`seed=-1`、`ref_images/ref_items` 绝对路径。
++- 目录选择覆盖：未接入素材库时先接入；保留时用户当场选具体目录；不自动创建 `建模/图像/视频` 目录。
++- 失败/取消不登记临时项，不测试失败残留清理。
++- 现有 JS 21 例全过；结构层不改 Python 接口，生命周期 P3 新增的 `/prod/temp` 必须补 Python 测试并保持现有 33 例基线（31/33，2 例已知 Windows/模板问题）。
++- 新增测试不依赖网络、不调用模型、不依赖 Windows 路径；Windows 文件占用、中文路径、目录选择另做手工验收。
++
++---
++
++## 4. 分阶段落地顺序
++
++原则：先把“数据与诊断”做对，再改连接；先让绑定可用，再做缺口生成；每一步都能单独回滚。
++
++### P0 · 数据合同与只读诊断
++
++**目标**：不改变任何现有行为，先把素材声明、状态、匹配做成可测试的纯函数。
++
++| 项 | 内容 |
++| --- | --- |
++| 可能涉及 | `js/storyboard.js`、新增 `js/materials.js`（纯函数）、`tests/js/storyboard.test.mjs`、新增 `tests/js/materials.test.mjs`；`backend/asset_lifecycle.py`（建议的纯逻辑模块）与对应 Python 测试 |
++| 工作 | 扩展 `parseStoryboard`/`serializeStoryboard` 解析 `- 素材：`；新增素材卡解析；实现 `resolveMaterials`、`scoreCandidate`、`materialState`；定义 `TempAssetRecord`、生命周期状态机、图像/视频侧车字段摘要与清单版本；不做 UI、不删文件 |
++| 验收 | 往返测试、匹配表测试、旧 `- 参考：` 兼容测试；生命周期状态迁移与图像/视频侧车配对测试通过；功能开关默认关闭 |
++| 风险 | 解析器改动影响现有分镜；用双读单写和快照测试控制 |
++| 依赖 | 无 |
++
++### P1 · 素材索引、绑定与预检
++
++**目标**：让“素材库 ↔ 镜头”先通起来，但仍允许旧连线。
++
++| 项 | 内容 |
++| --- | --- |
++| 可能涉及 | `js/app.js`（素材卡/参考面板/视频卡/历史面板）、`js/collection.js`、`js/panel-controllers.js`、`js/api.js`（只读复用）、`backend/media_workspace.py`、`backend/server.py`（`/prod/temp` list） |
++| 工作 | 项目素材索引 + 库索引；素材卡编辑区；“从素材库选择”；`story.bindings`；视频卡素材条；预检校验缺失/歧义/预算；生成完成后登记 `TempAssetRecord`；历史面板增加“资产”只读分类视图（建模/图像/视频）与状态徽标，展示图像/视频侧车字段 |
++| 验收 | 8 镜 × 3 素材可自动匹配；歧义不自动选；超预算可见；旧连线仍可运行；临时素材能在资产页正确分类并显示配套 JSON 徽标与视频 `seconds/frames` |
++| 风险 | 素材库索引性能；先按需索引 + 缓存，不后台全盘扫描 |
++| 依赖 | P0 |
++
++### P2 · 收敛连接与一镜一节点
++
++**目标**：落实“创作台只连分镜节点”，并把默认节点数降下来。
++
++| 项 | 内容 |
++| --- | --- |
++| 可能涉及 | `js/board-graph.js`（`isAllowedConnection`/`canConnect`）、`js/director.js`（`createShotNodes`）、`js/app.js`（拆分/端口/视频卡/资产页）、`backend/media_workspace.py`、`backend/server.py`（`/prod/temp` keep/lease） |
++| 工作 | 新画布禁止素材连入创作台；`owner` 作为唯一结构边；一键为全部镜头建视频节点；默认不建提示词节点；端口降级为可选；批量节点不依赖端口；实现“保留”流程：首次接入素材库、用户当场选具体目录、媒体+侧车原样复制校验、引用切换、租约登记；不预设目录结构 |
++| 验收 | 8 镜生成 10 个节点；端口删除不影响批量节点；旧画布有迁移提示且不崩；保留后库内媒体与 JSON 同时存在，目录为用户所选，复制中途退出不丢原件 |
++| 风险 | `app.js` 拆分/绑定/端口逻辑集中，改动面大；建议先抽纯函数再改 UI |
++| 依赖 | P1（否则素材没地方放就断链） |
++
++### P3 · 待生成素材入口、回流与关闭清理
++
++**目标**：把“缺口 → 生成 → 回填”闭环，规则与分镜节点一致。
++
++| 项 | 内容 |
++| --- | --- |
++| 可能涉及 | `js/app.js`（页签/缺口行/资产页）、`js/director.js` 或新 `js/material-jobs.js`、`js/job-lifecycle.js`、`js/takes.js`、`backend/asset_lifecycle.py`、`backend/media_workspace.py`（回收区清空）、`backend/server.py`（`on_cleanup` 与 `/prod/temp`） |
++| 工作 | 聚合缺口清单；按 `materialKey` 建/复用 `image`/`scene`/`video` 节点；批量上限与确认；完成后绑定、回填、标脏；多 take 选择；关闭清理、回收区清空、启动对账、活动任务跳过 |
++| 验收 | 缺一个角色 → 生成一次 → 8 镜全部回填；重复点击不重复建节点；失败/取消不产生临时项；服务退出后未保留项媒体与 JSON 都消失，保留项与库内资产不受影响 |
++| 风险 | 生成费用/任务生命周期；复用现有确认与任务状态，不新开调度器 |
++| 依赖 | P1、P2 |
++
++### P4 · 冲突、清理与规模
++
++**目标**：长片规模下仍然可维护。
++
++| 项 | 内容 |
++| --- | --- |
++| 可能涉及 | `js/app.js`、`js/collection.js`、`js/persistence.js`、`backend/asset_lifecycle.py`、测试与文档 |
++| 工作 | `stale`/`ambiguous`/`over_budget` 的完整 UI；`/vault/moves` 修复；孤儿素材节点清理；分镜节点汇总；100 镜性能与节点数检查；跨项目租约、`keep_pending` 恢复、`delete_failed` 重试、Windows 文件占用、跨机器 refs 重关联 |
++| 验收 | 移动/删除/替换素材有明确状态；清理只删自己创建的节点；100 镜不出现不可读状态；强杀后能对账恢复，跨项目引用不被删，跨机器 refs 明确不可解析 |
++| 风险 | 清理误删；所有清理先预览、再确认、可撤销 |
++| 依赖 | P3 |
++
++**为什么不是反过来先收紧连接**：如果先禁止素材连线，而素材库绑定还没做好，用户会立刻失去现有的参考图入口；P1 先给替代路径，P2 再收紧，迁移风险最低。
++
++---
++
++## 5. 明确不做什么
++
++本轮设计明确排除以下方向，避免“功能越加越杂”：
++
++1. **不新增“素材节点/素材集合节点/缺口节点”**。素材是资产，不是管线变换；新增节点类型会把节点数推向不可维护。
++2. **不给每份素材开端口**。端口只表达镜头扇出；素材进端口会让线数随镜头×素材增长。
++3. **不把每镜拆成“提示词节点 + 视频节点 + 参考节点”三件套**。默认一镜一视频节点；需要独立提示词节点时用开关。
++4. **不做语义向量/人脸 embedding/LoRA 训练匹配**。没有本地编码器与权重管理；v1 只做确定性名字/别名/场号/标签匹配。
++5. **不做后台自动扫描、自动生成、自动替换**。所有生成需用户点击并确认费用；自动只负责“提议”。
++6. **不引入新数据库、新服务、新依赖**。复用 `/lib`、`/vault`、画布存储与现有任务生命周期。
++7. **不把 Markdown 改成 JSON 数据库，也不双写**。创作声明继续走 Markdown；绑定/快照走画布状态。
++8. **不做跨项目全局素材匹配**。只在“本项目 + 已接入库根”内匹配，避免同名不同设定。
++9. **不删除或覆盖已完成的 take**。素材变化只标“待同步”，由用户决定是否重跑。
++10. **不在本轮做场/幕层级、时间线视图、OTIO/FCPXML 导出**。这些已有独立提案，避免和素材结构耦合。
++11. **不自动把 3D 模型直接喂视频**。只用模型预览图作为参考；`.blend` 作为交付资产。
++12. **不把“素材库”做成画布节点，也不把“分镜表”做成纯面板**。前者会让资产随画布丢失，后者会失去扇出与批量生成的载体。
++13. **不在浏览器关闭/刷新时清理**。只在 `CanvasHost` 退出或未来 app 退出时触发；避免用户只是刷新页面就丢临时素材。
++14. **不预设素材库目录结构**。首次由用户接入自己的素材库，保留时当场选具体目录；分类只属于资产页 UI，不映射成 `建模/图像/视频` 文件夹，也不自动建目录。
++15. **不按扩展名批量删 JSON**。只删登记过、能证明属于同一产物的配套 JSON；引擎会话、任务回执、`libraries.json`、`vault-moves.jsonl` 一律不碰。
++16. **不清空已保留素材、活动任务产物、跨项目租约产物**。关闭清理只处理 `temp` 且无保护的状态。
++17. **不把“资产页”做成新的顶栏入口或独立窗口**。它只是历史按钮内的一个视图，避免再增加一个长期入口。
++18. **不为失败/取消残留设计扫描或清理路径**。用户已确认失败/取消不产生文件；若未来观察到异常文件，按未知文件人工确认，不自动删。
++19. **不翻译、不改写中文 prompt**。默认编码器原生支持中文，资产页与复用参数保留 UTF-8 原文。
++20. **不在保留时重写 `ref_images/ref_items`**。原侧车只读；跨机器重关联或未来“导出素材包”再单独处理。
++
++---
++
++## 6. 开放问题（需人类决策）
++
++| # | 问题 | 选项 | 建议 |
++| --- | --- | --- | --- |
++| 1 | 是否默认不建提示词节点 | 默认不建 / 保留开关 / 维持现状 | 默认不建，保留“生成提示词节点”开关；先在新画布启用 |
++| 2 | 创作台是否彻底禁止素材连线 | 彻底禁止 / 旧画布兼容 / 允许但弱化 | 新画布禁止，旧画布迁移提示；避免一刀切破坏存量 |
++| 3 | 保留目标是否必须位于已接入素材库根内 | 必须 / 允许任意目录 | 必须：复用现有路径安全边界；首次接入由用户选根，保留时在根内选具体目录 |
++| 4 | 每镜参考上限是否跟随工作流 | 固定 3 / 按 workflow / 用户可调 | 按 `workflows.js` 配置；UI 显示“3/3”而不是隐藏 |
++| 5 | 同名素材的消歧语法 | `#2` / 角色前缀 / 素材卡键 | 落地时统一一种，写入解析器与序列化器，避免半套 |
++| 6 | 模型素材的预览图规则 | 自动三视图 / 用户上传 / 首帧 | 先自动三视图 + 允许替换；没有预览图时标 `missing`，不直接喂 `.blend` |
++| 7 | 临时素材原地登记还是移入专用目录 | 原地登记 / 统一搬到 `.temp-assets/` | 建议原地登记 + 清单，避免生成后立刻复制大文件；删除只认清单 |
++| 8 | `keep_pending` 关闭时是否提示/阻塞 | 静默保留 / 下次启动提示 / 阻止退出 | 静默保留 + 下次启动提示；不阻塞服务退出 |
++| 9 | `protected` 的租约 TTL | 永久 / 30 天 / 手动释放 | 30 天 + 手动释放；跨项目长期项目可续租 |
++| 10 | 是否允许多个素材库根 | 单根 / 多根 | 建议多根；首次/后续都可接入，但保留时必须明确选当前目标目录 |
++
++---
++
++## 附录 A · 参考来源
++
++访问日期均为 2026-12-16。标注“官方”的用于产品行为事实；第三方仅用于观察问题与旁证。
++
++| 来源 | 类型 | 用途 |
++| --- | --- | --- |
++| [Introduction to Elements – LTX Help Center](https://help.ltx.io/hc/en-us/articles/33578393195922-Introduction-to-Elements) | 官方文档 | Elements 类型、命名标签、最多 10 张参考、素材中心 |
++| [How to Storyboard – LTX Blog](https://ltx.io/blog/how-to-storyboard) | 官方博客 | 同一名字在多镜绑定同一 Element；视频生成不能直接标 Element，需要先出图 |
++| [Kling Element Library User Guide](https://kling.ai/quickstart/klingai-element-library-3-user-guide) | 官方文档 | 多角度元素、1 主图 + 3 补充图、视频 7 参考/图片 10 参考、首尾帧绑定 3 元素、`@名字` |
++| [Boords Asset Library](https://boords.com/docs/asset-library) | 官方文档 | 团队库 vs 项目素材、文件夹、唯一 `@tag`、最多 4 个内容参考、缺失时生成/上传、删除后引用不可解析 |
++| [Boords AI Storyboard Generator](https://boords.com/ai-storyboard-generator) | 官方产品页 | “Asset Library + @mention 最多 4 个参考”的产品表述 |
++| [5 tips for using Flow – Google Blog](https://blog.google/technology/ai/flow-video-tips/) | 官方博客 | Ingredients 概念；Ingredients to Video 每条提示最多 3 个 |
++| [Google Flow 产品页](https://labs.google/fx/tools/flow) | 官方产品页 | 项目式工作流与 Gemini Omni/Veo 能力总览 |
++| [Runway Workflows](https://runway.com/workflows) | 官方产品页 | 输入节点/媒体模型节点/LLM 节点；节点只做变换 |
++| [ComfyUI Subgraph 官方发布](https://blog.comfy.org/p/subgraph-official-release) | 官方博客 | 用子图折叠复杂工作流，控制节点图规模 |
++| [ComfyUI 论坛：Get/Set 节点讨论](https://forum.comfy.org/t/is-there-an-easy-way-to-replace-getnode-setnode-with-regular-links/3742) | 社区 | 隐藏连线导致工作流不可读的反例 |
++| [ComfyUI Made Simple – TitanXT](https://titanxt.io/comfyui-made-simple-from-complex-nodes-to-one-click/) | 第三方评测 | 30+ 节点、蛛网连线、错误难定位的失败模式 |
++| [ComfyUI and the Future of Creative AI – Virtuall](https://virtuall.pro/blog/comfyui) | 第三方观点 | 复杂度应放在操作层还是节点图的讨论 |
++| [即梦短剧工作室产品手册](https://jimeng.jianying.com/tutorials/drama-studio/product-manual) | 官方手册 | 3D 预演、场景搭建、角色站位 |
++| [量子位：即梦短剧工作室实测](https://www.qbitai.com/2026/11/507972.html) | 第三方评测 | 剧本/资产库/分镜串在同一项目；角色卡/场景卡一键出图、整组生成 |
++| [Autodesk：Flow Production Tracking 查询字段](https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/How-to-use-a-Query-field-to-display-linked-Notes-to-an-entity-in-ShotGrid.html) | 官方文档 | Asset 与 Version/Shot 通过链接字段关联 |
++| [Tela-H3-Studio README](https://github.com/panxxpan/Tela-H3-Studio) | Studio 项目说明（非本仓库） | 生成结果在 `outputs/`，并附带 `.meta.json` 参数快照；引擎支持 `--metadata embed|sidecar|none` |
++| 用户提供实测产物（2026-12-16） | 真实样例 | 图像/视频均为 `<stem>.<ext>` + `<stem>.meta.json`；确认 `kind/created_at/checkpoint/lora/size/base_size/upscaler/seconds/frames/seed/prompt/params` 及 `ref_images/ref_items` 绝对路径 |
++| [Building an AI-Powered Video Generation Pipeline – ICrann](https://blog.icrann.ie/2026/07/28/building-an-ai-powered-video-generation-pipeline/) | 工程博客 | 渲染前校验、按场景重试 |
++| [Repair the Shot, Preserve the Story](https://aixiv.science/pdf/aixiv.261106.000006v1.0.pdf) | 预印本 | 按镜头修复、保留未受影响片段、缓存与哈希校验 |
++| [StoryEngine](https://arxiv.org/html/2609.33627) | 预印本 | 状态 grounded 的复用/参考/重生成决策 |
++| [CausalPatch](https://dl.acm.org/doi/10.1145/3841192.3841748) | Workshop 论文 | 多镜叙事编辑的因果传播与修复 |
++| [ComfyGPT](https://arxiv.org/pdf/2503.17671) | 预印本 | ComfyUI 工作流冗长、节点关系难理解，需要简化表示 |
++
++> 未在公开资料中找到完全对应“本仓库现有分镜表 + 端口 + carry”三件套的产品实现；本文的字段、阈值、阶段拆分属于基于仓库约束的工程推导，不是对上述产品的复刻。
++
++## 附录 B · 与现有测试的关系
++
++- 现有 JS 测试 21 例全部围绕纯函数与画布模型；本设计的 P0/P1 应继续沿用 `node:test`，不引入浏览器依赖。
++- `tests/js/storyboard.test.mjs` 覆盖解析/序列化/键稳定；新增 `materials.test.mjs` 覆盖匹配与状态机。
++- `tests/js/collection.test.mjs` 覆盖端口键绑定；P2 需补“端口删除不影响批量节点”的回归。
++- 生命周期 P0 先做 Python 纯函数测试：状态迁移、图像/视频/Blender 侧车配对、清单原子读写；P3 再接 `/prod/temp` 的路由测试。
++- 侧车解析测试必须覆盖：图像 `size/aspect/megapixels`、视频 `size/base_size/seconds/frames`、中文 prompt UTF-8、`seed=-1`、`ref_images/ref_items` 绝对路径、`kind` 与扩展名不一致。
++- Python 结构层仍复用 `/lib`、`/vault`，不触碰 33 例基线中的 Windows 路径与模板签名问题；生命周期新增路由需要独立测试，不改旧接口语义。
++- Windows 专属链路（库根目录选择、`/vault/moves` 的真实路径修复、`.blend` 预览）在 Linux 环境无法完整复现，落地时需在目标 Windows 机器补一次手工验收。
++
++---
++
++## 总结
++
++- **调研结论**：成熟产品把素材做成“有名字的资产”，把镜头做成“引用资产的行”，把生成做成“从缺口发起的动作”；节点式工具只在需要管线变换时用节点。
++- **取舍建议**：本项目保留“创作台 → 分镜 → 视频”的节点骨架，但把素材从连线里拿出来；默认一镜一视频节点，端口降级为可选。
++- **推荐方案**：0 个新节点类型、1 个创作台入口、1 个历史内资产视图、1 个素材卡区块；用 `assetKey` 绑定、`materialRefs` 快照、缺口生成回流，配合确定性匹配与显式冲突状态；临时素材由 `.asset-lifecycle.json` 清单管理，关闭时成对删除媒体与配套 JSON。
++- **落地顺序**：P0 数据合同 → P1 索引/绑定 → P2 收敛连接与保留流程 → P3 缺口生成与关闭清理 → P4 冲突、跨项目与规模。
++- **不做什么**：不做素材节点、不做素材端口、不做语义/人脸匹配、不做自动生成/自动替换、不引入新数据库、不在浏览器关闭时清理、不盲删 JSON、不预设素材库目录、不为失败/取消残留设计清理。
