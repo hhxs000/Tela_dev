@@ -303,3 +303,101 @@ class MediaCLI:
             spec_path.unlink(missing_ok=True)
             raise ValueError("Blender 未生成场景文件")
         return blend_path
+
+    def _blender_version(self, exe: str) -> str:
+        try:
+            raw = self.exec_tool([exe, "--version"], timeout=30.0)
+        except Exception:
+            return ""
+        matched = re.search(r"Blender\s+([0-9][0-9A-Za-z.+-]*)", raw.decode("utf8", "replace"))
+        return matched.group(1) if matched else ""
+
+    def _scene_command(self, exe: str, spec_path: Path) -> list[str | Path]:
+        return [
+            exe,
+            "-b",
+            "--factory-startup",
+            "--disable-autoexec",
+            "--python-exit-code",
+            "1",
+            "--python",
+            self.scene_script,
+            "--",
+            spec_path,
+        ]
+
+    def _build_scene_files(
+        self, document: dict, scenes_dir: Path, *, shot: dict | None = None, timeout: float = 180.0
+    ) -> dict[str, Path]:
+        exe = self._which("blender")
+        if not exe:
+            raise ValueError("未找到 Blender")
+        if not isinstance(document, dict):
+            raise ValueError("场景文档无效")
+        scenes_dir = Path(scenes_dir)
+        scenes_dir.mkdir(parents=True, exist_ok=True)
+        stem = "scene_" + uuid.uuid4().hex[:10]
+        spec = scenes_dir / f"{stem}.json"
+        blend = scenes_dir / f"{stem}.blend"
+        payload = {**document, **({"shot": shot} if shot is not None else {})}
+        spec.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf8")
+        try:
+            self.exec_tool(self._scene_command(exe, spec), timeout=timeout)
+        except Exception:
+            spec.unlink(missing_ok=True)
+            blend.unlink(missing_ok=True)
+            raise
+        if not blend.is_file() or blend.stat().st_size <= 0:
+            spec.unlink(missing_ok=True)
+            blend.unlink(missing_ok=True)
+            raise ValueError("Blender 未生成场景文件")
+        return {"stem": scenes_dir / stem, "spec": spec, "blend": blend}
+
+    def build_scene_document(self, document: dict, scenes_dir: Path) -> Path:
+        return self._build_scene_files(document, scenes_dir)["blend"]
+
+    def render_scene_reference(
+        self, document: dict, shot: dict, scenes_dir: Path, timeout: float = 600.0
+    ) -> dict[str, Path]:
+        exe = self._which("blender")
+        if not exe:
+            raise ValueError("未找到 Blender")
+        if not isinstance(document, dict) or not isinstance(shot, dict):
+            raise ValueError("场景文档或镜头无效")
+        scenes_dir = Path(scenes_dir)
+        scenes_dir.mkdir(parents=True, exist_ok=True)
+        stem = "scene_" + uuid.uuid4().hex[:10]
+        base = scenes_dir / stem
+        files = {
+            "spec": base.with_suffix(".json"),
+            "blend": base.with_suffix(".blend"),
+            "first": scenes_dir / f"{stem}_first.png",
+            "last": scenes_dir / f"{stem}_last.png",
+            "guide": scenes_dir / f"{stem}_guide.mp4",
+            "meta": scenes_dir / f"{stem}_render.json",
+        }
+        payload = {**document, "shot": shot}
+        files["spec"].write_text(json.dumps(payload, ensure_ascii=False), encoding="utf8")
+
+        def cleanup() -> None:
+            for path in files.values():
+                path.unlink(missing_ok=True)
+
+        try:
+            self.exec_tool(self._scene_command(exe, files["spec"]), timeout=timeout)
+            required = ("blend", "first", "last", "guide")
+            missing = [key for key in required if not files[key].is_file() or files[key].stat().st_size <= 0]
+            if missing:
+                raise ValueError("Blender 未生成完整场景参考：" + "、".join(missing))
+            version = self._blender_version(exe)
+            meta = {
+                "id": stem,
+                "files": {key: str(path) for key, path in files.items()},
+                "shot": shot,
+                "blender": version,
+            }
+            files["meta"].write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf8")
+        except Exception:
+            cleanup()
+            raise
+        return files
