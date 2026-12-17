@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { BoardStore, createNode } from "../../js/board-graph.js";
+import { boxesFromSceneDoc, defaultSceneDoc } from "../../js/scene-doc.js";
 import {
   ACT_RATIO,
   DirectorEngine,
@@ -340,6 +341,18 @@ test("DirectorEngine end aborts cleanly without error toast, layout enforces val
   await engine.execute(scene.id, "layout");
   assert.equal(scene.boxes, undefined);
   assert.match(toasts.at(-1), /有效场景/);
+
+  const layout = defaultSceneDoc();
+  layout.objects[1].name = "左楼";
+  engine.ports.askDirector = async () => JSON.stringify(layout);
+  await engine.execute(scene.id, "layout");
+  assert.equal(scene.sceneDoc.version, 2);
+  assert.equal(scene.sceneDoc.objects[1].name, "左楼");
+  assert.deepEqual(scene.boxes, boxesFromSceneDoc(layout));
+  const previous = structuredClone(scene.sceneDoc);
+  engine.ports.askDirector = async () => "not json";
+  await engine.execute(scene.id, "layout");
+  assert.deepEqual(scene.sceneDoc, previous);
 
   // Review phase guards missing target node cleanly
   const shot = createNode("text", 100, 0, [story.id]);

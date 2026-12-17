@@ -1,6 +1,7 @@
 // Story planning, preparation, and user commands. Batch phases live in director-batch.js.
 
-import { clipList, createNode, isPic, validateClipEdits, validateSceneBoxes } from "./board-graph.js";
+import { clipList, createNode, isPic, validateClipEdits } from "./board-graph.js";
+import { boxesFromSceneDoc, parseSceneLayoutAnswer } from "./scene-doc.js";
 import { applyShotToNode } from "./collection.js";
 import { advanceOutput, runBatch, shotRecord, startBatch } from "./director-batch.js";
 import { mergeMaterialIndex } from "./material-gaps.js";
@@ -1078,17 +1079,20 @@ export class DirectorEngine {
         return;
       }
       if (action === "layout") {
-        const boxes = jsonAnswer(
-          await ai(
-            "将场景抽象为最多20个长方体，中心在原点附近，范围正负5米。仅输出 JSON 二维数组 [[x,y,z,宽,深,高],...]，尺寸为正数，z向上。",
-            n.idea || "街道",
-          ),
+        const answer = await ai(
+          `把场景描述转换成可编辑的 3D 场景文档。米制，Z 向上，地面 z≈0，中心在原点附近，建筑最高约 20 米。
+仅输出一个 JSON 对象，结构为：
+{"objects":[{"id":"唯一英文ID","name":"中文名","role":"environment|prop|mannequin","shape":"box|cylinder|mannequin","center":[x,y,z],"size":[宽,深,高],"yaw":0,"color":"#rrggbb"}],"camera":{"lens_mm":35,"start":{"position":[x,y,z],"target":[x,y,z]},"end":{"position":[x,y,z],"target":[x,y,z]},"motion":"static|push_in|pull_out|truck_left|truck_right|pan_left|pan_right|tilt_up|tilt_down","easing":"linear|ease_in_out"}}
+最多 40 个对象：街道/房间必须拆成地面、道路或地板、墙体、楼房体量、门窗、路沿、路灯、长椅等有名有类的对象，不要只给两三个大方块；使用 box/cylinder 表达建筑与道具，人物用 role=mannequin、shape=mannequin（高度约 1.7 米），最多 3 个；颜色只用分类色 hex（地面#8f9aa6、建筑#b7826b/#7f9db3、道具#c9a76a、人偶#7fb0d0 等）。给出一个可拍到主要对象的 35mm 起止相机。不要输出代码围栏、说明文字或额外字段。`,
+          n.idea || "街道",
         );
-        if (!validateSceneBoxes(boxes)) {
+        const doc = parseSceneLayoutAnswer(answer, n.idea || "街道");
+        if (!doc) {
           throw Error("模型没有返回有效场景");
         }
-        n.boxes = boxes;
-        p.setNote(n, "草模已更新，拖动滑块旋转查看");
+        n.sceneDoc = doc;
+        n.boxes = boxesFromSceneDoc(doc);
+        p.setNote(n, `草模已更新 · ${doc.objects.length} 个对象，可继续编辑`);
         p.draw();
         return;
       }

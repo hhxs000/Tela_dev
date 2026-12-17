@@ -6,6 +6,7 @@ import {
   applyCameraPreset,
   boxesFromSceneDoc,
   defaultSceneDoc,
+  parseSceneLayoutAnswer,
   sceneDocFromNode,
   sceneShotForTarget,
   validateSceneDoc,
@@ -96,4 +97,21 @@ test("无目标默认 5 秒 16:9，非法时长或画幅不入渲染", () => {
   assert.equal(sceneShotForTarget({ p: { seconds: 31 } }).shot, null);
   assert.equal(sceneShotForTarget({ p: { seconds: 5, aspect: "wide" } }).shot, null);
   assert.equal(sceneShotForTarget({ p: { seconds: 5, aspect: "9:16" } }).shot.width, 540);
+});
+
+test("解析带围栏的 AI 场景 JSON，并拒绝不合法结构", () => {
+  const doc = defaultSceneDoc();
+  const parsed = parseSceneLayoutAnswer(`好的：\n\`\`\`json\n${JSON.stringify(doc)}\n\`\`\``);
+  assert.equal(parsed.version, 2);
+  assert.equal(parsed.objects.length, doc.objects.length);
+  assert.equal(parseSceneLayoutAnswer('{"objects":[{"id":"x"}],"camera":{}}'), null);
+  assert.equal(parseSceneLayoutAnswer("not json"), null);
+});
+
+test("旧 AI boxes 数组可迁移成环境体块场景", () => {
+  const doc = parseSceneLayoutAnswer("[[0,0,-0.1,10,8,0.2],[3,1,2,2,3,4]]", "街道");
+  assert.equal(doc.objects.length, 2);
+  assert.equal(doc.objects[1].role, "environment");
+  assert.equal(doc.objects[1].shape, "box");
+  assert.equal(parseSceneLayoutAnswer("[[250,0,0,1,1,1]]"), null);
 });

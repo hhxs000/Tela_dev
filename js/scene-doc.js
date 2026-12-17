@@ -248,6 +248,85 @@ export function sceneShotForTarget(target) {
   };
 }
 
+function jsonSlice(text) {
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    // Models sometimes add a sentence before/after the JSON. Slice the first
+    // balanced object or array so prose cannot hide a valid layout.
+  }
+  for (const [open, close] of [["{", "}"], ["[", "]"]]) {
+    const start = cleaned.indexOf(open);
+    if (start < 0) continue;
+    let depth = 0;
+    let quoted = false;
+    let escaped = false;
+    for (let i = start; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        quoted = !quoted;
+        continue;
+      }
+      if (quoted) continue;
+      if (ch === open) depth++;
+      if (ch === close) {
+        depth--;
+        if (depth === 0) {
+          try {
+            return JSON.parse(cleaned.slice(start, i + 1));
+          } catch {
+            break;
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
+export function parseSceneLayoutAnswer(answer, fallbackIdea = "街道") {
+  if (typeof answer !== "string") return null;
+  const parsed = jsonSlice(answer);
+  if (!parsed) return null;
+  let doc;
+  if (Array.isArray(parsed)) {
+    if (parsed.length < 1 || parsed.length > 40) return null;
+    const valid = parsed.filter(validLegacyBox);
+    if (valid.length !== parsed.length) return null;
+    doc = {
+      version: SCENE_VERSION,
+      objects: valid.map((box, i) => objectFromBox(box, i)),
+      camera: defaultCamera(35),
+    };
+  } else if (parsed && typeof parsed === "object") {
+    if (!Array.isArray(parsed.objects) || parsed.objects.length > 40) return null;
+    doc = {
+      version: SCENE_VERSION,
+      objects: parsed.objects,
+      camera: parsed.camera,
+    };
+  } else {
+    return null;
+  }
+  if (!validateSceneDoc(doc).ok) return null;
+  const normalized = clone(doc);
+  normalized.objects = normalized.objects.map((obj) => ({
+    ...obj,
+    name: obj.name.trim(),
+    color: normalizedColor(obj.color),
+  }));
+  return normalized;
+}
+
 export function easeSceneTime(t, easing = "linear") {
   const x = clamp(Number(t) || 0, 0, 1);
   return easing === "ease_in_out" ? x * x * (3 - 2 * x) : x;
