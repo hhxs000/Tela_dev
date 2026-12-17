@@ -33,7 +33,7 @@ test("official workflow labels, titles and reference capacities", () => {
   const video = workflowForKind("video");
   assert.deepEqual(
     video.workflows.map((item) => item.label),
-    ["文生 / 单图", "多参合拍", "首尾帧", "局部重绘", "故事板", "视频续写", "无损配音"],
+    ["文生 / 单图", "多参合拍", "首尾帧", "局部重绘", "故事板", "视频续写", "无损配音", "场景参考（首尾帧+视频）"],
   );
   const defaultVideo = videoNode();
   assert.equal(workflowTitle(defaultVideo), "Tela 视频（文生 / 单图）");
@@ -75,6 +75,7 @@ test("标题、容量文案与参数枚举都来自同一张工作流表", () =>
     "shots",
     "extend",
     "dub",
+    "scene_ref",
   ]);
   assert.deepEqual(workflowValues("image_submode"), ["standard", "inpaint"]);
   assert.deepEqual(workflowValues("missing_param"), []);

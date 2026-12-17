@@ -1798,7 +1798,7 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     eq(await picker.locator('[data-action="picker-group"][data-arg="video"]').count(), 1, "视频收进分组");
     await picker.locator('[data-action="picker-group"][data-arg="video"]').click();
     eq((await picker.locator(".pickerTitle").innerText()).trim(), "Tela 视频 · 选择工作流", "分组内显示标题");
-    eq(await picker.locator('[data-action="insert-node"]').count(), 7, "列出 7 个官方视频工作流");
+    eq(await picker.locator('[data-action="insert-node"]').count(), 8, "列出 8 个视频工作流（含场景参考）");
     await picker.locator('[data-action="picker-back"]').click();
     eq(await picker.locator('[data-action="picker-group"][data-arg="video"]').count(), 1, "可返回一级列表");
     await picker.locator('[data-action="picker-group"][data-arg="video"]').click();
@@ -2442,6 +2442,7 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     });
     eq(JSON.stringify(target.manual), JSON.stringify(["g1"]), "保留用户手工链接");
     eq(JSON.stringify(target.roles), JSON.stringify(["first", "guide", "last"]), "接入首尾帧与引导视频");
+    ok((await page.locator('[id="v1"]').innerText()).includes("场景参考"), "目标卡切换为场景参考工作流");
     await page.locator('#sc [data-action="scene-attach"]').click();
     const again = await page.evaluate(() => window.telaCanvas.getNode("v1").links.length);
     eq(again, 4, "重复接入不重复追加链接");

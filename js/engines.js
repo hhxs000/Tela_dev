@@ -404,6 +404,25 @@ export const studioAdapter = {
       if (Number(p.mp) === 2) p.mp = normalizeVideoMpKey(p.mp);
       if (p.mp === "custom" && !p.size) p.size = "960x544";
     }
+    if (node.k === "video" && node.p?.video_submode === "scene_ref") {
+      const refsByRole = new Map();
+      for (const item of up) {
+        if (item.sceneRole) refsByRole.set(item.sceneRole, item);
+      }
+      const first = refsByRole.get("first");
+      const last = refsByRole.get("last");
+      const guide = refsByRole.get("guide");
+      if (first?.path && last?.path && guide?.path) {
+        const seconds = Number(node.p.seconds) || 5;
+        p.video_submode = "shots";
+        p.ref_items = [guide.path];
+        p.first_frame = first.path;
+        p.last_frame = last.path;
+        p.seconds = seconds;
+        p.shots = [{ prompt: prompt || "", seconds }];
+      }
+      return p;
+    }
     if (prompt) p[node.k === "swap" ? "custom_prompt" : "prompt"] = prompt;
     if (refs.length) {
       switch (node.k) {
@@ -432,6 +451,39 @@ export const studioAdapter = {
   },
 
   validate(node, payload, getNode) {
+    if (node.k === "video" && node.p?.video_submode === "scene_ref") {
+      const linked = linkedNodes(node, getNode);
+      const refsByRole = new Map();
+      for (const item of linked) {
+        if (!item.sceneRole) continue;
+        if (refsByRole.has(item.sceneRole)) {
+          return "场景参考的引用角色重复，只能有一个首帧、一个尾帧和一条引导视频";
+        }
+        refsByRole.set(item.sceneRole, item);
+      }
+      const first = refsByRole.get("first");
+      const last = refsByRole.get("last");
+      const guide = refsByRole.get("guide");
+      if (!first || !last || !guide) {
+        return "场景参考需要首帧、尾帧和引导视频三个引用节点";
+      }
+      if (linked.some((item) => item.path && !item.sceneRole)) {
+        return "场景参考只支持首尾帧和引导视频，请断开其他参考";
+      }
+      if (!/\.(png|jpe?g|webp|bmp)$/i.test(first.path || "") || !/\.(png|jpe?g|webp|bmp)$/i.test(last.path || "")) {
+        return "场景参考的首帧/尾帧必须是图片";
+      }
+      if (!/\.(mp4|mov|webm|mkv|avi)$/i.test(guide.path || "")) {
+        return "场景参考的引导视频必须是视频文件";
+      }
+      const prompt = normalizePromptTags(linked.map((item) => item.text).filter(Boolean).join("\n")).trim();
+      if (!prompt) return "场景参考需要一个提示词节点";
+      const seconds = Number(node.p.seconds ?? payload.seconds ?? 5);
+      if (!Number.isFinite(seconds) || seconds < 1 || seconds > 30) {
+        return "场景参考时长必须在 1–30 秒";
+      }
+      return null;
+    }
     if (node.k === "video" && !payload.prompt?.trim()) {
       return "接一个提示词节点，或从分镜节点生成";
     }
