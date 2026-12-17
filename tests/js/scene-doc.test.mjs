@@ -1,0 +1,99 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  SCENE_VERSION,
+  applyCameraPreset,
+  boxesFromSceneDoc,
+  defaultSceneDoc,
+  sceneDocFromNode,
+  sceneShotForTarget,
+  validateSceneDoc,
+} from "../../js/scene-doc.js";
+
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+test("旧 boxes 场景迁移为 v2，包围盒可无损回写", () => {
+  const boxes = [
+    [0, 0, -0.1, 10, 8, 0.2],
+    [-3, 1, 1.5, 2, 3, 3],
+  ];
+  const doc = sceneDocFromNode({ boxes, angle: 35 });
+  assert.equal(SCENE_VERSION, 2);
+  assert.equal(doc.version, 2);
+  assert.equal(doc.objects.length, 2);
+  assert.deepEqual(doc.objects[0].center, [0, 0, -0.1]);
+  assert.deepEqual(doc.objects[0].size, [10, 8, 0.2]);
+  assert.deepEqual(boxesFromSceneDoc(doc), boxes);
+});
+
+test("无 boxes 的旧节点从默认体块生成文档", () => {
+  const doc = sceneDocFromNode({});
+  assert.equal(doc.version, 2);
+  assert.ok(doc.objects.length >= 1);
+  assert.ok(validateSceneDoc(doc).ok);
+});
+
+test("校验拒绝重复 ID、坏尺寸、非有限数、布尔与无效相机", () => {
+  const base = defaultSceneDoc();
+  const badSize = structuredClone(base);
+  badSize.objects[0].size[0] = 0;
+  assert.equal(validateSceneDoc(badSize).ok, false);
+  const badNan = structuredClone(base);
+  badNan.objects[0].size[0] = Number.NaN;
+  assert.equal(validateSceneDoc(badNan).ok, false);
+  const dup = structuredClone(base);
+  dup.objects[1].id = dup.objects[0].id;
+  assert.equal(validateSceneDoc(dup).ok, false);
+  const bool = structuredClone(base);
+  bool.objects[0].center[0] = true;
+  assert.equal(validateSceneDoc(bool).ok, false);
+  const badColor = structuredClone(base);
+  badColor.objects[0].color = "red";
+  assert.equal(validateSceneDoc(badColor).ok, false);
+  const badCamera = structuredClone(base);
+  badCamera.camera.end.position = [...badCamera.camera.end.target];
+  assert.equal(validateSceneDoc(badCamera).ok, false);
+  const badMannequin = structuredClone(base);
+  badMannequin.objects[0].role = "mannequin";
+  assert.equal(validateSceneDoc(badMannequin).ok, false);
+});
+
+test("相机预设改变终点，静止预设终点等于起点", () => {
+  const doc = defaultSceneDoc();
+  const still = applyCameraPreset(doc, "static");
+  assert.deepEqual(still.camera.end, still.camera.start);
+  assert.equal(still.camera.motion, "static");
+
+  const pushed = applyCameraPreset(doc, "push_in");
+  const d0 = distance(pushed.camera.start.position, pushed.camera.start.target);
+  const d1 = distance(pushed.camera.end.position, pushed.camera.end.target);
+  assert.ok(d1 < d0, "push_in 后相机应更靠近目标");
+  assert.deepEqual(pushed.camera.start, doc.camera.start, "预设不应修改起点");
+  assert.deepEqual(pushed.objects, doc.objects, "预设不应修改对象");
+});
+
+test("横移预设同时移动相机与目标，保持视角方向", () => {
+  const doc = defaultSceneDoc();
+  const truck = applyCameraPreset(doc, "truck_right");
+  assert.notDeepEqual(truck.camera.end.position, doc.camera.start.position);
+  assert.notDeepEqual(truck.camera.end.target, doc.camera.start.target);
+  const before = doc.camera.start.target.map((v, i) => v - doc.camera.start.position[i]);
+  const after = truck.camera.end.target.map((v, i) => v - truck.camera.end.position[i]);
+  assert.ok(Math.abs(before[2] - after[2]) < 1e-9, "横移不改变高度差");
+});
+
+test("9:16 / 5 秒目标生成 24fps 540x960、120 帧镜头", () => {
+  const { shot, issues } = sceneShotForTarget({ p: { seconds: 5, aspect: "9:16" } });
+  assert.deepEqual(issues, []);
+  assert.deepEqual(shot, { seconds: 5, fps: 24, width: 540, height: 960, frames: 120 });
+});
+
+test("无目标默认 5 秒 16:9，非法时长或画幅不入渲染", () => {
+  const { shot, issues } = sceneShotForTarget(null);
+  assert.deepEqual(issues, []);
+  assert.deepEqual(shot, { seconds: 5, fps: 24, width: 960, height: 540, frames: 120 });
+  assert.equal(sceneShotForTarget({ p: { seconds: 31 } }).shot, null);
+  assert.equal(sceneShotForTarget({ p: { seconds: 5, aspect: "wide" } }).shot, null);
+  assert.equal(sceneShotForTarget({ p: { seconds: 5, aspect: "9:16" } }).shot.width, 540);
+});

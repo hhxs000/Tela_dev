@@ -1,0 +1,258 @@
+// Editable Blender scene document (v2): imperative objects, a start/end camera
+// and deterministic helpers shared by the browser preview, director and editor.
+
+import { BASE_SCENE_BOXES } from "./board-graph.js";
+
+export const SCENE_VERSION = 2;
+export const SCENE_ROLES = Object.freeze(["environment", "prop", "mannequin"]);
+export const SCENE_SHAPES = Object.freeze(["box", "cylinder", "mannequin"]);
+export const SCENE_MOTIONS = Object.freeze([
+  "static",
+  "push_in",
+  "pull_out",
+  "truck_left",
+  "truck_right",
+  "pan_left",
+  "pan_right",
+  "tilt_up",
+  "tilt_down",
+  "custom",
+]);
+export const SCENE_EASINGS = Object.freeze(["linear", "ease_in_out"]);
+
+const COLORS = ["#8f9aa6", "#b7826b", "#7f9db3", "#c9a76a", "#7d9d86", "#9b86b0"];
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const isVec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(isNum);
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+function defaultCamera(angle = 35) {
+  const az = (Number(angle) || 35) * (Math.PI / 180);
+  const radius = 15;
+  const position = [Math.sin(az) * radius, -Math.cos(az) * radius, 7.5];
+  const target = [0, 0, 1.2];
+  return {
+    lens_mm: 35,
+    start: { position, target: [...target] },
+    end: { position: [...position], target: [...target] },
+    motion: "static",
+    easing: "ease_in_out",
+  };
+}
+
+function objectFromBox(box, index, name = `体块 ${index + 1}`) {
+  const [x, y, z, w, d, h] = box;
+  return {
+    id: `env_${index + 1}`,
+    name,
+    role: "environment",
+    shape: "box",
+    center: [x, y, z],
+    size: [w, d, h],
+    yaw: 0,
+    color: COLORS[index % COLORS.length],
+  };
+}
+
+export function defaultSceneDoc(angle = 35) {
+  const boxes = BASE_SCENE_BOXES.filter(validLegacyBox);
+  const names = ["地面", "左侧体块", "右侧体块"];
+  return {
+    version: SCENE_VERSION,
+    objects: boxes.map((box, i) => objectFromBox(box, i, names[i] || `体块 ${i + 1}`)),
+    camera: defaultCamera(angle),
+  };
+}
+
+function validLegacyBox(box) {
+  return (
+    Array.isArray(box) &&
+    box.length === 6 &&
+    box.every((v) => isNum(v) && Math.abs(v) <= 100) &&
+    box.slice(3).every((v) => v > 0)
+  );
+}
+
+function cameraIssues(camera, push) {
+  if (!camera || typeof camera !== "object") {
+    push("缺少相机");
+    return;
+  }
+  if (!isNum(camera.lens_mm) || camera.lens_mm < 12 || camera.lens_mm > 135) {
+    push("相机焦距必须在 12–135mm");
+  }
+  for (const key of ["start", "end"]) {
+    const pose = camera[key];
+    if (!pose || !isVec3(pose.position) || !isVec3(pose.target)) {
+      push(`相机 ${key} 的位置或目标点无效`);
+      continue;
+    }
+    if ([...pose.position, ...pose.target].some((v) => Math.abs(v) > 100)) {
+      push(`相机 ${key} 超出坐标范围`);
+    }
+    const d = Math.hypot(
+      pose.position[0] - pose.target[0],
+      pose.position[1] - pose.target[1],
+      pose.position[2] - pose.target[2],
+    );
+    if (d < 0.05) push(`相机 ${key} 的位置与目标点过近`);
+  }
+  if (!SCENE_MOTIONS.includes(camera.motion)) push("未知的相机运动预设");
+  if (!SCENE_EASINGS.includes(camera.easing)) push("未知的相机缓动方式");
+}
+
+export function validateSceneDoc(value) {
+  const issues = [];
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { ok: false, issues: ["场景文档必须是对象"] };
+  }
+  if (value.version !== SCENE_VERSION) issues.push("场景文档版本必须为 2");
+  if (!Array.isArray(value.objects) || value.objects.length < 1 || value.objects.length > 80) {
+    issues.push("场景对象数量必须在 1–80 之间");
+  }
+  const ids = new Set();
+  if (Array.isArray(value.objects)) {
+    value.objects.forEach((obj, index) => {
+      const tag = `对象 ${index + 1}`;
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+        issues.push(`${tag} 格式无效`);
+        return;
+      }
+      if (typeof obj.id !== "string" || !ID_RE.test(obj.id)) {
+        issues.push(`${tag} 的 ID 无效`);
+      } else if (ids.has(obj.id)) {
+        issues.push(`${tag} 的 ID 重复`);
+      } else {
+        ids.add(obj.id);
+      }
+      if (typeof obj.name !== "string" || !obj.name.trim() || obj.name.trim().length > 80) {
+        issues.push(`${tag} 的名称必须为 1–80 字`);
+      }
+      if (!SCENE_ROLES.includes(obj.role)) issues.push(`${tag} 的角色无效`);
+      if (!SCENE_SHAPES.includes(obj.shape)) issues.push(`${tag} 的形状无效`);
+      if ((obj.role === "mannequin") !== (obj.shape === "mannequin")) {
+        issues.push(`${tag} 的人偶角色必须搭配 mannequin 形状`);
+      }
+      if (!isVec3(obj.center) || obj.center.some((v) => Math.abs(v) > 100)) {
+        issues.push(`${tag} 的位置无效`);
+      }
+      if (!isVec3(obj.size) || obj.size.some((v) => v < 0.05 || v > 100)) {
+        issues.push(`${tag} 的尺寸必须在 0.05–100 米之间`);
+      }
+      if (!isNum(obj.yaw) || Math.abs(obj.yaw) > 360) issues.push(`${tag} 的朝向无效`);
+      if (typeof obj.color !== "string" || !COLOR_RE.test(obj.color)) {
+        issues.push(`${tag} 的颜色必须是 #rrggbb`);
+      }
+    });
+  }
+  cameraIssues(value.camera, (message) => issues.push(message));
+  return { ok: issues.length === 0, issues };
+}
+
+function normalizedColor(color) {
+  return typeof color === "string" && COLOR_RE.test(color) ? color.toLowerCase() : "#8f9aa6";
+}
+
+export function sceneDocFromNode(node) {
+  if (node?.sceneDoc && validateSceneDoc(node.sceneDoc).ok) {
+    const doc = clone(node.sceneDoc);
+    doc.objects.forEach((obj) => {
+      obj.name = obj.name.trim();
+      obj.color = normalizedColor(obj.color);
+    });
+    return doc;
+  }
+  const boxes = Array.isArray(node?.boxes) ? node.boxes.filter(validLegacyBox) : [];
+  const source = boxes.length ? boxes : BASE_SCENE_BOXES;
+  return {
+    version: SCENE_VERSION,
+    objects: source.map((box, i) => objectFromBox(box, i)),
+    camera: defaultCamera(node?.angle ?? 35),
+  };
+}
+
+export function boxesFromSceneDoc(doc) {
+  const objects = Array.isArray(doc?.objects) ? doc.objects : [];
+  return objects
+    .filter((obj) => isVec3(obj.center) && isVec3(obj.size))
+    .map((obj) => [...obj.center, ...obj.size]);
+}
+
+const rotateXY = (dx, dy, angle) => [
+  dx * Math.cos(angle) - dy * Math.sin(angle),
+  dx * Math.sin(angle) + dy * Math.cos(angle),
+];
+
+export function applyCameraPreset(doc, preset) {
+  const next = clone(doc);
+  if (!SCENE_MOTIONS.includes(preset)) return next;
+  const start = clone(next.camera.start);
+  const p = start.position;
+  const t = start.target;
+  const dist = Math.hypot(t[0] - p[0], t[1] - p[1], t[2] - p[2]) || 1;
+  let end = { position: [...p], target: [...t] };
+  if (preset === "push_in" || preset === "pull_out") {
+    const f = preset === "push_in" ? 0.65 : 1.35;
+    end.position = [t[0] + (p[0] - t[0]) * f, t[1] + (p[1] - t[1]) * f, t[2] + (p[2] - t[2]) * f];
+  } else if (preset === "truck_left" || preset === "truck_right") {
+    const dx = t[0] - p[0];
+    const dy = t[1] - p[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const sign = preset === "truck_right" ? 1 : -1;
+    const delta = [((dy / len) * 0.25 * dist) * sign, ((-dx / len) * 0.25 * dist) * sign, 0];
+    end.position = [p[0] + delta[0], p[1] + delta[1], p[2]];
+    end.target = [t[0] + delta[0], t[1] + delta[1], t[2]];
+  } else if (preset === "pan_left" || preset === "pan_right") {
+    const angle = (preset === "pan_right" ? -1 : 1) * (Math.PI / 9);
+    const [rx, ry] = rotateXY(t[0] - p[0], t[1] - p[1], angle);
+    end.target = [p[0] + rx, p[1] + ry, t[2]];
+  } else if (preset === "tilt_up" || preset === "tilt_down") {
+    const sign = preset === "tilt_up" ? 1 : -1;
+    end.target = [t[0], t[1], clamp(t[2] + sign * dist * 0.15, -100, 100)];
+  } else if (preset === "custom") {
+    end = clone(next.camera.end);
+  }
+  next.camera.start = start;
+  next.camera.end = end;
+  next.camera.motion = preset;
+  return next;
+}
+
+const even = (value) => Math.max(64, Math.round(value / 2) * 2);
+
+export function sceneShotForTarget(target) {
+  const p = target?.p || {};
+  const issues = [];
+  const rawSeconds = p.seconds ?? 5;
+  const seconds = Number(rawSeconds);
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 30) {
+    issues.push("参考片段时长必须在 1–30 秒之间");
+  }
+  const aspect = p.aspect == null || p.aspect === "" ? "16:9" : String(p.aspect).trim();
+  const m = aspect.match(/^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/);
+  let ratio = 16 / 9;
+  if (!m || Number(m[1]) <= 0 || Number(m[2]) <= 0) {
+    issues.push("参考片段画幅无效（示例 16:9）");
+  } else {
+    ratio = Number(m[1]) / Number(m[2]);
+  }
+  if (issues.length) return { shot: null, issues };
+  const width = ratio >= 1 ? 960 : even(960 * ratio);
+  const height = ratio >= 1 ? even(960 / ratio) : 960;
+  const frames = Math.max(24, Math.round(seconds * 24));
+  return {
+    shot: { seconds: frames / 24, fps: 24, width, height, frames },
+    issues: [],
+  };
+}
+
+export function easeSceneTime(t, easing = "linear") {
+  const x = clamp(Number(t) || 0, 0, 1);
+  return easing === "ease_in_out" ? x * x * (3 - 2 * x) : x;
+}
+
+export function lerpVec3(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
