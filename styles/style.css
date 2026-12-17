@@ -2288,6 +2288,16 @@ aside.matrix {
   border-radius: 10px;
   width: 100%;
 }
+#cards article.scene {
+  height: 760px;
+}
+#cards article.scene .workBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
 .scenePreviewBar { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
 .scenePreviewBar input { flex: 1; min-width: 0; }
 .scenePreviewBar span, .sceneShotInfo { color: var(--muted); font-size: 11px; }

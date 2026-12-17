@@ -18,7 +18,7 @@ launch.py server.py
 backend/__init__.py backend/atomic_io.py backend/server.py backend/host_identity.py backend/process_supervisor.py
 backend/setup_manager.py backend/system_probe.py backend/canvas_backups.py backend/job_receipts.py
 backend/engine_adapters.py backend/media_cli.py backend/defect_inspector.py backend/media_workspace.py
-backend/media_production.py backend/prompt_template_store.py backend/render_planner.py backend/scene_export.py backend/asset_lifecycle.py
+backend/media_production.py backend/prompt_template_store.py backend/render_planner.py backend/scene_document.py backend/scene_export.py backend/asset_lifecycle.py
 assets/scene_build.py seed.json 托管工作手册.md
 vendor/liquid.js vendor/icons.js vendor/LIQUID-GLASS-LICENSE.txt vendor/UI-LICENSES.txt vendor/LUCIDE-LICENSE.txt
 index.html
