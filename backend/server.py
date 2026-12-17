@@ -615,6 +615,11 @@ class CanvasHost:
                     self.workspace.resolve_frame_file, sub[len("/frame/") :]
                 )
                 return web.FileResponse(frame)
+            if sub.startswith("/scene-file/"):
+                scene_file = await asyncio.to_thread(
+                    self.workspace.resolve_scene_file, sub[len("/scene-file/") :]
+                )
+                return web.FileResponse(scene_file)
             if sub.startswith("/audio/"):
                 audio = await asyncio.to_thread(
                     self.workspace.resolve_audio_file, sub[len("/audio/") :]
@@ -679,6 +684,22 @@ class CanvasHost:
                     )
                 elif sub == "/render":
                     result = await asyncio.to_thread(self.planner.render, payload.get("clips"))
+                elif sub == "/scene/export":
+                    result = await asyncio.to_thread(
+                        self.scene_exporter.export_document, payload.get("scene")
+                    )
+                elif sub == "/scene/render":
+                    result = await asyncio.to_thread(
+                        self.scene_exporter.render_reference,
+                        payload.get("scene"),
+                        payload.get("shot"),
+                    )
+                    scene_id = result["id"]
+                    result["urls"] = {
+                        "guide": f"/prod/scene-file/{scene_id}_guide.mp4",
+                        "first": f"/prod/scene-file/{scene_id}_first.png",
+                        "last": f"/prod/scene-file/{scene_id}_last.png",
+                    }
                 elif sub == "/scene":
                     result = await asyncio.to_thread(
                         self.scene_exporter.export_scene, payload.get("boxes")

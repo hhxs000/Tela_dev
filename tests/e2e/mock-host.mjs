@@ -36,6 +36,8 @@ export function createMockHost({ root: rootOption = "", baseline = false } = {})
     polls: 0,
     generateCalls: 0,
     seedRuns: 0,
+    sceneExports: [],
+    sceneRenders: [],
     mode: "normal",
     statusDown: false,
   };
@@ -67,6 +69,8 @@ export function createMockHost({ root: rootOption = "", baseline = false } = {})
       state.polls = 0;
       state.generateCalls = 0;
       state.seedRuns = 0;
+      state.sceneExports = [];
+      state.sceneRenders = [];
       state.mode = url.searchParams.get("mode") || "normal";
       state.statusDown = url.searchParams.get("statusDown") === "1";
       return json(res, state);
@@ -79,6 +83,43 @@ export function createMockHost({ root: rootOption = "", baseline = false } = {})
     if (p === "/metrics") return json(res, {});
     if (p === "/vault/moves") return json(res, {});
     if (p === "/prod/book") return json(res, { ok: true });
+    if (p === "/prod/scene/export" && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      state.sceneExports.push(body);
+      return json(res, {
+        ok: true,
+        file: "C:/scene-test/scene_aaaaaaaaaa.blend",
+        spec: "C:/scene-test/scene_aaaaaaaaaa.json",
+      });
+    }
+    if (p === "/prod/scene/render" && req.method === "POST") {
+      const body = JSON.parse((await readBody(req)) || "{}");
+      state.sceneRenders.push(body);
+      const index = state.sceneRenders.length;
+      const id = `scene_${String(index).padStart(10, "0")}`;
+      return json(res, {
+        ok: true,
+        id,
+        files: {
+          blend: `C:/scene-test/${id}.blend`,
+          spec: `C:/scene-test/${id}.json`,
+          first: `C:/scene-test/${id}_first.png`,
+          last: `C:/scene-test/${id}_last.png`,
+          guide: `C:/scene-test/${id}_guide.mp4`,
+          meta: `C:/scene-test/${id}_render.json`,
+        },
+        urls: {
+          guide: `/prod/scene-file/${id}_guide.mp4`,
+          first: `/prod/scene-file/${id}_first.png`,
+          last: `/prod/scene-file/${id}_last.png`,
+        },
+        shot: body.shot,
+      });
+    }
+    if (p.startsWith("/prod/scene-file/")) {
+      res.writeHead(200, { "Content-Type": p.endsWith(".mp4") ? "video/mp4" : "image/png" });
+      return res.end();
+    }
     if (p === "/tools/stage") {
       let files = [];
       try {

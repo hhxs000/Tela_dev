@@ -40,6 +40,7 @@ GENERATED_SUFFIXES = frozenset(
 )
 
 FRAME_NAME_PATTERN = re.compile(r"[A-Za-z0-9_.-]+\.png")
+SCENE_FILE_PATTERN = re.compile(r"scene_[0-9a-f]{10}(?:_(?:guide|first|last))?\.(?:mp4|png)")
 AUDIO_SUFFIXES = frozenset({"wav", "mp3", "m4a", "flac", "ogg"})
 SUBTITLE_SUFFIXES = frozenset({"srt", "ass"})
 AUDIO_CONTENT_TYPES: dict[str, str] = {
@@ -820,6 +821,19 @@ class MediaWorkspace:
         resolved = (self.frames_dir / clean).resolve()
         if resolved.parent != self.frames_dir or not resolved.is_file():
             raise ResourceNotFoundError("帧文件不存在")
+        return resolved
+
+    def resolve_scene_file(self, filename: str) -> Path:
+        clean = self._safe_artifact_name(SCENE_FILE_PATTERN, filename, "无效场景文件名")
+        folder = self.scenes_dir.resolve()
+        candidate = folder / clean
+        resolved = candidate.resolve()
+        if (
+            resolved.parent != folder
+            or candidate.is_symlink()
+            or not resolved.is_file()
+        ):
+            raise ResourceNotFoundError("场景文件不存在")
         return resolved
 
     @classmethod

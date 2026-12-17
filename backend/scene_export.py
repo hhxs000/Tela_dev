@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
+from backend.scene_document import validate_scene_document, validate_scene_shot
+
 if TYPE_CHECKING:
     from backend.media_cli import MediaCLI
     from backend.media_workspace import MediaWorkspace
@@ -43,3 +45,20 @@ class SceneExporter:
         valid = validate_scene_boxes(boxes)
         blend_file = self.cli.build_blender_scene(valid, self.workspace.scenes_dir)
         return {"file": str(blend_file)}
+
+    def export_document(self, document: object) -> dict[str, str]:
+        valid = validate_scene_document(document)
+        blend_file = self.cli.build_scene_document(valid, self.workspace.scenes_dir)
+        return {"file": str(blend_file), "spec": str(blend_file.with_suffix(".json"))}
+
+    def render_reference(self, document: object, shot: object) -> dict:
+        valid_document = validate_scene_document(document)
+        valid_shot = validate_scene_shot(shot)
+        files = self.cli.render_scene_reference(
+            valid_document, valid_shot, self.workspace.scenes_dir
+        )
+        return {
+            "id": files["spec"].stem,
+            "files": {key: str(path) for key, path in files.items()},
+            "shot": valid_shot,
+        }

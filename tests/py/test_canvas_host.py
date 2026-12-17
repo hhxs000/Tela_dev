@@ -57,6 +57,31 @@ class MockCLI(MediaCLI):
         out.write_bytes(b"blend")
         return out
 
+    def build_scene_document(self, document, scenes_dir):
+        scenes_dir.mkdir(parents=True, exist_ok=True)
+        stem = "scene_aaaaaaaaaa"
+        spec = scenes_dir / f"{stem}.json"
+        spec.write_text(json.dumps(document), encoding="utf8")
+        blend = scenes_dir / f"{stem}.blend"
+        blend.write_bytes(b"blend")
+        return blend
+
+    def render_scene_reference(self, document, shot, scenes_dir, timeout=600.0):
+        scenes_dir.mkdir(parents=True, exist_ok=True)
+        stem = "scene_bbbbbbbbbb"
+        files = {
+            "spec": scenes_dir / f"{stem}.json",
+            "blend": scenes_dir / f"{stem}.blend",
+            "first": scenes_dir / f"{stem}_first.png",
+            "last": scenes_dir / f"{stem}_last.png",
+            "guide": scenes_dir / f"{stem}_guide.mp4",
+            "meta": scenes_dir / f"{stem}_render.json",
+        }
+        files["spec"].write_text(json.dumps({**document, "shot": shot}), encoding="utf8")
+        for key in ("blend", "first", "last", "guide", "meta"):
+            files[key].write_bytes(b"stub")
+        return files
+
 
 class CanvasHostIntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
@@ -566,6 +591,63 @@ class CanvasHostIntegrationTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(r_sc.status, 200)
         self.assertTrue((await r_sc.json())["file"].endswith(".blend"))
+
+    async def test_scene_export_render_and_contained_files(self) -> None:
+        doc = {
+            "version": 2,
+            "objects": [
+                {
+                    "id": "ground", "name": "地面", "role": "environment", "shape": "box",
+                    "center": [0, 0, -0.1], "size": [10, 8, 0.2], "yaw": 0, "color": "#8f9aa6",
+                }
+            ],
+            "camera": {
+                "lens_mm": 35,
+                "start": {"position": [5, -9, 6], "target": [0, 0, 1]},
+                "end": {"position": [4, -7, 5], "target": [0, 0, 1]},
+                "motion": "push_in", "easing": "linear",
+            },
+        }
+        shot = {"seconds": 5, "fps": 24, "width": 960, "height": 540, "frames": 120}
+        r_export = await self.main_client.post(
+            "/prod/scene/export", json={"scene": doc}, headers=self._post_headers()
+        )
+        self.assertEqual(r_export.status, 200)
+        exported = await r_export.json()
+        self.assertTrue(exported["file"].endswith(".blend"))
+        self.assertTrue(exported["spec"].endswith(".json"))
+        self.assertTrue(Path(exported["file"]).is_file())
+
+        r_render = await self.main_client.post(
+            "/prod/scene/render", json={"scene": doc, "shot": shot}, headers=self._post_headers()
+        )
+        self.assertEqual(r_render.status, 200)
+        rendered = await r_render.json()
+        self.assertEqual(rendered["id"], "scene_bbbbbbbbbb")
+        self.assertEqual(set(rendered["files"]), {"blend", "spec", "first", "last", "guide", "meta"})
+        self.assertEqual(rendered["shot"]["frames"], 120)
+        self.assertEqual(rendered["urls"]["guide"], "/prod/scene-file/scene_bbbbbbbbbb_guide.mp4")
+        r_guide = await self.main_client.get(rendered["urls"]["guide"])
+        self.assertEqual(r_guide.status, 200)
+        self.assertEqual(r_guide.headers["Content-Type"], "video/mp4")
+        r_first = await self.main_client.get(rendered["urls"]["first"])
+        self.assertEqual(r_first.status, 200)
+        self.assertEqual(r_first.headers["Content-Type"], "image/png")
+
+        r_bad_doc = await self.main_client.post(
+            "/prod/scene/render", json={"scene": {}, "shot": shot}, headers=self._post_headers()
+        )
+        self.assertEqual(r_bad_doc.status, 400)
+        r_bad_shot = await self.main_client.post(
+            "/prod/scene/render",
+            json={"scene": doc, "shot": {**shot, "fps": 30}},
+            headers=self._post_headers(),
+        )
+        self.assertEqual(r_bad_shot.status, 400)
+        r_missing = await self.main_client.get("/prod/scene-file/scene_0000000000_guide.mp4")
+        self.assertEqual(r_missing.status, 404)
+        r_bad = await self.main_client.get("/prod/scene-file/..%5Csecret.png")
+        self.assertEqual(r_bad.status, 400)
 
     async def test_prod_frame_export_is_idempotent_and_contained(self) -> None:
         vid = self.tela / "outputs" / "videos" / "v1.mp4"

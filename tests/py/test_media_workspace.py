@@ -306,6 +306,31 @@ class MediaWorkspaceTests(unittest.TestCase):
         with self.assertRaises(ResourceNotFoundError):
             self.ws.resolve_frame_file("frame_000000000000.png")
 
+    def test_scene_files_resolve_only_generated_reference_names(self) -> None:
+        self.ws.scenes_dir.mkdir(parents=True, exist_ok=True)
+        for name in (
+            "scene_0123456789.blend",
+            "scene_0123456789.json",
+            "scene_0123456789_first.png",
+            "scene_0123456789_last.png",
+            "scene_0123456789_guide.mp4",
+        ):
+            (self.ws.scenes_dir / name).write_bytes(b"data")
+        for name in (
+            "scene_0123456789_first.png",
+            "scene_0123456789_last.png",
+            "scene_0123456789_guide.mp4",
+        ):
+            self.assertEqual(self.ws.resolve_scene_file(name), (self.ws.scenes_dir / name).resolve())
+        for bad in (
+            "..\\secret.png", "../secret.png", "/etc/secret.png",
+            "scene_0123456789.json", "scene_0123456789.blend", "evil.png",
+        ):
+            with self.assertRaises(ValueError):
+                self.ws.resolve_scene_file(bad)
+        with self.assertRaises(ResourceNotFoundError):
+            self.ws.resolve_scene_file("scene_0000000000_guide.mp4")
+
     def test_trash_archive_restore_and_mie_mp4_only(self) -> None:
         vid = self.tela / "outputs" / "videos" / "shot1.mp4"
         vid.write_bytes(b"mp4data")
