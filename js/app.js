@@ -171,6 +171,14 @@ import {
   setScriptBlockType,
 } from "./script-doc.js";
 import {
+  applyCameraPreset,
+  boxesFromSceneDoc,
+  sceneDocFromNode,
+  sceneShotForTarget,
+  validateSceneDoc,
+} from "./scene-doc.js";
+import { paintSceneCanvas } from "./scene-view.js";
+import {
   SHOT_ASPECTS,
   SHOT_MODE_OPTIONS,
   SHOT_REF_KINDS,
@@ -2232,6 +2240,22 @@ function materialListHtml(n) {
 // bind to shot keys (not row indexes) so reordering or renumbering keeps wires.
 
 const collectionPicks = new Map();
+const sceneSelection = new Map();
+const scenePreviewT = new Map();
+const SCENE_ROLE_LABELS = { environment: "环境", prop: "道具", mannequin: "人偶" };
+const SCENE_SHAPE_LABELS = { box: "方体", cylinder: "圆柱", mannequin: "人偶" };
+const SCENE_MOTION_LABELS = {
+  static: "静止",
+  push_in: "推近",
+  pull_out: "拉远",
+  truck_left: "左移",
+  truck_right: "右移",
+  pan_left: "左摇",
+  pan_right: "右摇",
+  tilt_up: "上仰",
+  tilt_down: "下俯",
+  custom: "自定义",
+};
 
 function collectionPortAt(card, y) {
   const rows = [...card.querySelectorAll("[data-port-row]")];
@@ -2757,7 +2781,7 @@ function workCardHtml(n, band, grip) {
   } else if (n.k === "scene") {
     body =
       area("idea", "场景描述，例如一条街道两侧是高低不同的楼房", 3) +
-      `<canvas width="400" height="232"></canvas><input aria-label="旋转视角" type="range" min="0" max="360" value="${n.angle ?? 35}" data-input="scene-angle" data-node="${id}"><div class="workBtns">${b("layout", "AI 布景", "box")}${b("blend", "保存 .blend", "download")}</div>`;
+      sceneNodeHtml(n);
   } else {
     const clips = clipList(n);
     body = `<div class="port in"></div>${mediaHtml(n.url) || (clips.length ? `<small>已连接 ${clips.length} 段 · 点击编号预览</small>` : "<small>将已生成的视频连入左侧端口</small>")}<div class="timeline">${clips.map((_, i) => `<button data-action="preview-clip" data-node="${id}" data-idx="${i}">${i + 1}</button>`).join("")}</div><div class="clipList">${clips.map((clip, i) => clipRowHtml(n, clip, i)).join("")}</div><small>入点 / 出点（秒） · 留空至片尾</small>${area("feedback", "例如将第 2 镜提前，去掉前 0.5 秒", 2)}<div class="workBtns">${b("suggest", "AI 调整", "sparkles")}${actionBtn("check-export", "导出检查", "list-checks", { node: id })}${b("render", "导出 MP4", "download")}</div><small class="exportCheck" role="status"></small>${n.path ? `<small>上次导出 · ${esc(n.path)}</small>` : ""}${reviewPanelHtml(n, id)}${subtitlePanelHtml(n, id)}`;
@@ -6076,49 +6100,184 @@ function setNodeNote(n, text) {
   lines();
 }
 
+function sceneNumberField(n, field, label, value, step = "0.1") {
+  return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-field" data-node="${n.id}" data-field="${field}"></label>`;
+}
+
+function sceneCameraField(n, field, label, value, step = "0.1") {
+  return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-camera" data-node="${n.id}" data-field="${field}"></label>`;
+}
+
+function sceneTargetOf(n) {
+  const target = n.targetId ? get(n.targetId) : null;
+  return target?.k === "video" ? target : null;
+}
+
+function sceneNodeHtml(n) {
+  const doc = sceneDocFromNode(n);
+  let selectedId = sceneSelection.get(n.id);
+  if (!doc.objects.some((obj) => obj.id === selectedId)) selectedId = doc.objects[0]?.id;
+  if (selectedId) sceneSelection.set(n.id, selectedId);
+  const selected = doc.objects.find((obj) => obj.id === selectedId) || null;
+  const targets = store.current.nodes.filter((m) => m.k === "video");
+  const target = sceneTargetOf(n);
+  const shotInfo = sceneShotForTarget(target);
+  const shotText = shotInfo.shot
+    ? `${shotInfo.shot.width}×${shotInfo.shot.height} · ${shotInfo.shot.seconds.toFixed(2)} 秒 · ${shotInfo.shot.fps}fps`
+    : shotInfo.issues.join("；");
+  const targetOptions =
+    `<option value="">默认 · 16:9 · 5 秒</option>` +
+    targets
+      .map(
+        (m) =>
+          `<option value="${esc(m.id)}" ${m.id === target?.id ? "selected" : ""}>${esc(m.note || m.idea || `视频 ${m.id.slice(-4)}`)}</option>`,
+      )
+      .join("");
+  const rows = doc.objects
+    .map(
+      (obj) =>
+        `<button type="button" class="sceneObjectRow${obj.id === selectedId ? " selected" : ""}" data-action="scene-select" data-node="${n.id}" data-arg="${esc(obj.id)}" aria-pressed="${obj.id === selectedId}"><i class="sceneSwatch" style="--swatch:${esc(obj.color)}"></i><span>${esc(obj.name)}</span><small>${SCENE_ROLE_LABELS[obj.role] || obj.role}</small></button>`,
+    )
+    .join("");
+  const fields = selected
+    ? `<div class="sceneObjectFields">
+      <label>名称<input type="text" maxlength="80" value="${esc(selected.name)}" data-change="scene-field" data-node="${n.id}" data-field="name"></label>
+      <label>角色<select data-change="scene-field" data-node="${n.id}" data-field="role">${optionsHtml(SCENE_ROLE_LABELS, selected.role)}</select></label>
+      <label>形状<select data-change="scene-field" data-node="${n.id}" data-field="shape" ${selected.shape === "mannequin" ? "disabled" : ""}>${optionsHtml(SCENE_SHAPE_LABELS, selected.shape)}</select></label>
+      <label>颜色<input type="color" value="${esc(selected.color)}" data-change="scene-field" data-node="${n.id}" data-field="color"></label>
+      ${sceneNumberField(n, "center.0", "中心 X", selected.center[0])}
+      ${sceneNumberField(n, "center.1", "中心 Y", selected.center[1])}
+      ${sceneNumberField(n, "center.2", "中心 Z", selected.center[2])}
+      ${sceneNumberField(n, "size.0", "宽", selected.size[0])}
+      ${sceneNumberField(n, "size.1", "深", selected.size[1])}
+      ${sceneNumberField(n, "size.2", "高", selected.size[2])}
+      ${sceneNumberField(n, "yaw", "朝向°", selected.yaw, "1")}
+      <div class="sceneObjectActions"><button type="button" data-action="scene-duplicate" data-node="${n.id}">复制</button><button type="button" data-action="scene-delete" data-node="${n.id}">删除</button></div>
+    </div>`
+    : "<small>还没有对象。</small>";
+  const cam = doc.camera;
+  const pt = Math.round((scenePreviewT.get(n.id) ?? 0) * 100);
+  const cameraFields = [
+    ["lens_mm", "镜头 mm", cam.lens_mm, "1"],
+    ["start.position.0", "起点 X", cam.start.position[0]],
+    ["start.position.1", "起点 Y", cam.start.position[1]],
+    ["start.position.2", "起点 Z", cam.start.position[2]],
+    ["start.target.0", "起看 X", cam.start.target[0]],
+    ["start.target.1", "起看 Y", cam.start.target[1]],
+    ["start.target.2", "起看 Z", cam.start.target[2]],
+    ["end.position.0", "终点 X", cam.end.position[0]],
+    ["end.position.1", "终点 Y", cam.end.position[1]],
+    ["end.position.2", "终点 Z", cam.end.position[2]],
+    ["end.target.0", "终看 X", cam.end.target[0]],
+    ["end.target.1", "终看 Y", cam.end.target[1]],
+    ["end.target.2", "终看 Z", cam.end.target[2]],
+  ]
+    .map(([field, label, value, step]) => sceneCameraField(n, field, label, value, step))
+    .join("");
+  return `<canvas width="400" height="232"></canvas>
+    <div class="scenePreviewBar"><input aria-label="预览相机时间" type="range" min="0" max="100" step="1" value="${pt}" data-input="scene-preview-t" data-node="${n.id}"><span>${pt}%</span></div>
+    <small class="sceneShotInfo">参考画面：${esc(shotText)}</small>
+    <div class="workBtns">${actionBtn("work", "AI 布景", "box", { node: n.id, work: "layout" })}${actionBtn("work", "保存 .blend", "download", { node: n.id, work: "blend" })}</div>
+    <section class="sceneEditor" aria-label="场景编辑">
+      <div class="sceneSectionHead"><strong>场景对象 · ${doc.objects.length}</strong><div class="sp"></div><button type="button" data-action="scene-add-box" data-node="${n.id}">+ 体块</button><button type="button" data-action="scene-add-prop" data-node="${n.id}">+ 道具</button><button type="button" data-action="scene-add-mannequin" data-node="${n.id}">+ 人偶</button></div>
+      <div class="sceneObjects">${rows}</div>
+      ${fields}
+      <div class="sceneCameraFields">
+        <div class="sceneSectionHead"><strong>相机与运镜</strong></div>
+        <label>目标视频<select data-change="scene-target" data-node="${n.id}">${targetOptions}</select></label>
+        <label>运镜预设<select data-change="scene-camera-preset" data-node="${n.id}">${optionsHtml(SCENE_MOTION_LABELS, cam.motion)}</select></label>
+        <label>缓动<select data-change="scene-camera-easing" data-node="${n.id}">${optionsHtml({ ease_in_out: "平滑", linear: "线性" }, cam.easing)}</select></label>
+        <div class="sceneCameraGrid">${cameraFields}</div>
+      </div>
+    </section>`;
+}
+
 function paintScene(n) {
   const canvas = el(n)?.querySelector("canvas");
   if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const a = ((n.angle ?? 35) * Math.PI) / 180;
-  const s = Math.sin(a);
-  const c = Math.cos(a);
-  ctx.clearRect(0, 0, 400, 232);
-  const proj = ([x, y, z]) => [200 + 22 * (x * c - y * s), 151 + 10 * (x * s + y * c) - 20 * z];
-  const faces = [];
-  for (const [x, y, z, w, d, h] of n.boxes || BASE_SCENE_BOXES) {
-    const pts = Array.from({ length: 8 }, (_, i) => [
-      x + (i & 1 ? 0.5 : -0.5) * w,
-      y + (i & 2 ? 0.5 : -0.5) * d,
-      z + (i & 4 ? 0.5 : -0.5) * h,
-    ]);
-    for (const [i, f] of [
-      [0, 1, 3, 2],
-      [0, 1, 5, 4],
-      [2, 3, 7, 6],
-      [0, 2, 6, 4],
-      [1, 3, 7, 5],
-      [4, 5, 7, 6],
-    ].entries()) {
-      const p = f.map((j) => pts[j]);
-      faces.push({
-        p: p.map(proj),
-        i,
-        depth: p.reduce((sum, [px, py, pz]) => sum + px * s + py * c + pz * 0.5, 0),
-      });
-    }
+  paintSceneCanvas(canvas, sceneDocFromNode(n), scenePreviewT.get(n.id) ?? 0);
+}
+
+function commitSceneDoc(n, doc, reason = "scene-edit") {
+  const check = validateSceneDoc(doc);
+  if (!check.ok) {
+    toast(check.issues[0] || "场景数据无效");
+    draw();
+    return false;
   }
-  faces
-    .sort((x, y) => x.depth - y.depth)
-    .forEach(({ p, i }) => {
-      ctx.beginPath();
-      p.forEach((pt) => ctx.lineTo(pt[0], pt[1]));
-      ctx.closePath();
-      ctx.fillStyle = ["#555", "#888", "#888", "#aaa", "#aaa", "#ddd"][i];
-      ctx.fill();
-      ctx.strokeStyle = "#666";
-      ctx.stroke();
-    });
+  snapshot();
+  n.sceneDoc = doc;
+  n.boxes = boxesFromSceneDoc(doc);
+  save();
+  draw();
+  return true;
+}
+
+function addSceneObject(n, role, shape) {
+  const doc = sceneDocFromNode(n);
+  if (doc.objects.length >= 80) return toast("场景对象已达上限 80 个");
+  const id = `obj_${uid()}`;
+  const index = doc.objects.length;
+  /** @type {number[][]} */
+  const offsets = [
+    [0, 0, 1, 2, 2, 2],
+    [1.8, -1, 0.55, 0.9, 0.9, 1.1],
+    [-1.8, 0, 0.85, 0.6, 0.45, 1.7],
+  ];
+  const [x, y, z, w, d, h] = offsets[index % 3];
+  const color = ["#b7826b", "#c9a76a", "#7fb0d0"][index % 3];
+  const obj = {
+    id,
+    name: role === "mannequin" ? "比例人偶" : role === "prop" ? "道具" : "环境体块",
+    role,
+    shape,
+    center: [x + (index % 3) * 0.7, y, z],
+    size: [w, d, h],
+    yaw: 0,
+    color,
+  };
+  doc.objects.push(obj);
+  sceneSelection.set(n.id, id);
+  return commitSceneDoc(n, doc, "scene-add");
+}
+
+function updateSceneField(n, field, value) {
+  const doc = sceneDocFromNode(n);
+  const obj = doc.objects.find((item) => item.id === sceneSelection.get(n.id)) || doc.objects[0];
+  if (!obj) return;
+  if (field === "name") obj.name = String(value);
+  else if (field === "role") {
+    obj.role = String(value);
+    if (obj.role === "mannequin") obj.shape = "mannequin";
+    else if (obj.shape === "mannequin") obj.shape = "box";
+  } else if (field === "shape") {
+    obj.shape = String(value);
+    if (obj.shape === "mannequin") obj.role = "mannequin";
+    else if (obj.role === "mannequin") obj.role = "prop";
+  } else if (field === "color") obj.color = String(value).toLowerCase();
+  else {
+    const valueNum = Number(value);
+    if (!Number.isFinite(valueNum)) return toast("请输入有效数字");
+    if (field === "yaw") obj.yaw = valueNum;
+    else if (field.startsWith("center.")) obj.center[Number(field.slice(7))] = valueNum;
+    else if (field.startsWith("size.")) obj.size[Number(field.slice(5))] = valueNum;
+  }
+  return commitSceneDoc(n, doc, "scene-field");
+}
+
+function updateSceneCamera(n, field, value) {
+  const doc = sceneDocFromNode(n);
+  if (field === "lens_mm") {
+    doc.camera.lens_mm = Number(value);
+  } else if (field === "easing") {
+    doc.camera.easing = String(value);
+  } else {
+    const valueNum = Number(value);
+    if (!Number.isFinite(valueNum)) return toast("请输入有效数字");
+    const [half, part, index] = field.split(".");
+    doc.camera[half][part][Number(index)] = valueNum;
+  }
+  return commitSceneDoc(n, doc, "scene-camera");
 }
 
 async function askDirector(instruction, text, path, story, split = false, signal = undefined) {
@@ -6848,6 +7007,59 @@ document.addEventListener("click", (e) => {
     case "check-export": return checkExport(get(nodeId), btn);
     case "review-run": return runReview(nodeId);
     case "review-locate": return locateReview(nodeId, Number(arg));
+    case "scene-select": {
+      const n = get(nodeId);
+      if (!n) return;
+      const doc = sceneDocFromNode(n);
+      if (!doc.objects.some((obj) => obj.id === arg)) return;
+      sceneSelection.set(n.id, arg);
+      draw();
+      return;
+    }
+    case "scene-add-box": {
+      const n = get(nodeId);
+      return n ? addSceneObject(n, "environment", "box") : undefined;
+    }
+    case "scene-add-prop": {
+      const n = get(nodeId);
+      return n ? addSceneObject(n, "prop", "box") : undefined;
+    }
+    case "scene-add-mannequin": {
+      const n = get(nodeId);
+      return n ? addSceneObject(n, "mannequin", "mannequin") : undefined;
+    }
+    case "scene-duplicate": {
+      const n = get(nodeId);
+      if (!n) return;
+      const doc = sceneDocFromNode(n);
+      if (doc.objects.length >= 80) return toast("场景对象已达上限 80 个");
+      const selectedId = sceneSelection.get(n.id);
+      const source = doc.objects.find((obj) => obj.id === selectedId) || doc.objects[0];
+      if (!source) return;
+      const copy = structuredClone(source);
+      copy.id = `obj_${uid()}`;
+      copy.name = `${copy.name || "对象"} 副本`.slice(0, 80);
+      copy.center[0] = Math.min(100, copy.center[0] + 1);
+      doc.objects.push(copy);
+      sceneSelection.set(n.id, copy.id);
+      commitSceneDoc(n, doc, "scene-duplicate");
+      return;
+    }
+    case "scene-delete": {
+      const n = get(nodeId);
+      if (!n) return;
+      const doc = sceneDocFromNode(n);
+      if (doc.objects.length <= 1) return toast("场景至少保留一个对象");
+      const selectedId = sceneSelection.get(n.id);
+      const index = doc.objects.findIndex((obj) => obj.id === selectedId);
+      if (index < 0) return;
+      const remainder = doc.objects.filter((_, i) => i !== index);
+      const next = remainder[Math.min(index, remainder.length - 1)];
+      doc.objects = remainder;
+      sceneSelection.set(n.id, next.id);
+      commitSceneDoc(n, doc, "scene-delete");
+      return;
+    }
     case "work": return director.execute(nodeId, workAct, arg);
     case "voice-measure": {
       const n = get(nodeId);
@@ -7346,6 +7558,36 @@ document.addEventListener("change", async (e) => {
       }
       return;
     }
+    case "scene-field": {
+      const n = get(nodeId);
+      if (!n) return;
+      return updateSceneField(n, target.dataset.field, target.value);
+    }
+    case "scene-camera": {
+      const n = get(nodeId);
+      if (!n) return;
+      return updateSceneCamera(n, target.dataset.field, target.value);
+    }
+    case "scene-camera-easing": {
+      const n = get(nodeId);
+      if (!n) return;
+      return updateSceneCamera(n, "easing", target.value);
+    }
+    case "scene-camera-preset": {
+      const n = get(nodeId);
+      if (!n) return;
+      return commitSceneDoc(n, applyCameraPreset(sceneDocFromNode(n), target.value), "scene-camera-preset");
+    }
+    case "scene-target": {
+      const n = get(nodeId);
+      if (!n) return;
+      snapshot();
+      if (target.value) n.targetId = target.value;
+      else delete n.targetId;
+      save();
+      draw();
+      return;
+    }
     case "edit-lora": return editLora(nodeId, Number(idx), prop, target.value);
     case "set-theme": return setTheme(target.value);
     case "liquid-glass": return setLiquidGlass(target.value === "on");
@@ -7480,12 +7722,13 @@ document.addEventListener("input", (e) => {
       }
       return;
     }
-    case "scene-angle": {
+    case "scene-preview-t": {
       const n = get(nodeId);
       if (n) {
-        n.angle = Number(target.value);
+        const pct = Math.min(100, Math.max(0, Number(target.value) || 0));
+        scenePreviewT.set(n.id, pct / 100);
+        if (target.nextElementSibling) target.nextElementSibling.textContent = `${pct}%`;
         paintScene(n);
-        save();
       }
       return;
     }

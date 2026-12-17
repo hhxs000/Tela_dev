@@ -2288,6 +2288,66 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     ok(hint.includes("校验失败") && hint.includes("重试保留"), "刷新后卡片展示原因与重试入口：" + hint);
   }, { nodes: [] });
 
+  const sceneEditorNodes = () => [
+    {
+      id: "sc", k: "scene", x: 40, y: 96, links: [], p: {}, idea: "雨夜街道",
+      boxes: [[0, 0, -0.1, 10, 8, 0.2], [-3, 1, 1.5, 2, 3, 3]], angle: 35,
+    },
+  ];
+
+  await caseRun("旧场景节点显示对象列表、可以选中修改并撤销", async (page) => {
+    const rows = page.locator('#sc .sceneObjects [data-action="scene-select"]');
+    eq(await rows.count(), 2, "旧 boxes 迁移为两个可编辑对象");
+    await rows.nth(1).click();
+    eq(await rows.nth(1).getAttribute("aria-pressed"), "true", "选中的对象高亮");
+    const name = page.locator('#sc [data-change="scene-field"][data-field="name"]');
+    await name.fill("左楼");
+    await name.blur();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc?.objects[1]?.name === "左楼");
+    const cx = page.locator('#sc [data-change="scene-field"][data-field="center.0"]');
+    await cx.fill("-4.5");
+    await cx.blur();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc?.objects[1]?.center[0] === -4.5);
+    const boxMirror = await page.evaluate(() => window.telaCanvas.getNode("sc").boxes[1]);
+    ok(boxMirror[0] === -4.5 && boxMirror[4] === 3, "旧 boxes 镜像同步更新");
+    await page.locator('nav [data-action="undo"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc?.objects[1]?.center[0] === -3);
+    ok((await page.locator("#sc .sceneObjects").count()) === 1, "场景编辑区域仍可操作");
+  }, { nodes: sceneEditorNodes() });
+
+  await caseRun("场景可添加、复制、删除人偶和道具", async (page) => {
+    const rows = page.locator('#sc .sceneObjects [data-action="scene-select"]');
+    await page.locator('#sc [data-action="scene-add-box"]').click();
+    await page.locator('#sc [data-action="scene-add-prop"]').click();
+    await page.locator('#sc [data-action="scene-add-mannequin"]').click();
+    eq(await rows.count(), 5, "新增体块、道具、人偶");
+    await page.locator('#sc [data-action="scene-duplicate"]').click();
+    eq(await rows.count(), 6, "复制选中对象");
+    eq(await page.locator('#sc .sceneObjects [aria-pressed="true"]').count(), 1, "只有一行选中");
+    await page.locator('#sc [data-action="scene-delete"]').click();
+    eq(await rows.count(), 5, "删除选中对象");
+    const mannequins = await page.locator('#sc [data-change="scene-field"][data-field="role"]').inputValue();
+    eq(mannequins, "mannequin", "可查看/编辑人偶角色");
+  }, { nodes: sceneEditorNodes() });
+
+  await caseRun("运镜预设更新终点与预览，不影响对象", async (page) => {
+    const oldBoxes = await page.evaluate(() => JSON.stringify(window.telaCanvas.getNode("sc").boxes));
+    await page.locator('#sc [data-change="scene-camera-preset"]').selectOption("push_in");
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc?.camera.motion === "push_in");
+    const moved = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc);
+    ok(moved.camera.motion === "push_in", "运镜预设已写入相机");
+    ok(
+      JSON.stringify(moved.objects.map((o) => [...o.center, ...o.size])) === oldBoxes,
+      "不改场景对象",
+    );
+    await page.locator('#sc [data-change="scene-camera-preset"]').selectOption("static");
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc?.camera.motion === "static");
+    const still = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.camera);
+    eq(JSON.stringify(still.end), JSON.stringify(still.start), "静止运镜终点等于起点");
+    await page.locator('#sc [data-input="scene-preview-t"]').fill("50");
+    eq(await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.camera.motion), "static", "拖动预览不写相机");
+  }, { nodes: sceneEditorNodes() });
+
   await browser.close();
   return counts;
 }

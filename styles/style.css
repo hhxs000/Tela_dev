@@ -2288,6 +2288,29 @@ aside.matrix {
   border-radius: 10px;
   width: 100%;
 }
+.scenePreviewBar { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
+.scenePreviewBar input { flex: 1; min-width: 0; }
+.scenePreviewBar span, .sceneShotInfo { color: var(--muted); font-size: 11px; }
+.sceneShotInfo { display: block; margin-bottom: 6px; }
+.sceneEditor { margin-top: 10px; border-top: 1px solid var(--edge); padding-top: 8px; }
+.sceneSectionHead { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; flex-wrap: wrap; }
+.sceneSectionHead strong { font-size: 12px; }
+.sceneSectionHead .sp { flex: 1; }
+.sceneSectionHead button { font-size: 11px; padding: 3px 7px; }
+.sceneObjects { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.sceneObjectRow { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px 7px; font-size: 11px; border: 1px solid var(--edge); border-radius: 7px; background: transparent; }
+.sceneObjectRow.selected, .sceneObjectRow[aria-pressed="true"] { border-color: var(--focus, #4587ff); background: color-mix(in srgb, var(--focus, #4587ff) 12%, transparent); }
+.sceneObjectRow small { color: var(--muted); }
+.sceneSwatch { width: 10px; height: 10px; border-radius: 3px; background: var(--swatch, #8f9aa6); flex: 0 0 auto; }
+.sceneObjectFields, .sceneCameraFields { display: grid; gap: 5px; padding: 7px; border: 1px solid var(--edge); border-radius: 8px; background: color-mix(in srgb, var(--edge) 30%, transparent); }
+.sceneCameraFields { margin-top: 7px; }
+.sceneObjectFields label, .sceneCameraFields > label { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+.sceneObjectFields input, .sceneObjectFields select, .sceneCameraFields input, .sceneCameraFields select { min-width: 0; font-size: 11px; padding: 3px 5px; }
+.sceneObjectFields input[type="text"] { flex: 1; }
+.sceneCameraGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.sceneCameraGrid label { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+.sceneObjectActions { display: flex; gap: 5px; }
+.sceneObjectActions button { font-size: 11px; }
 .workNode .media {
   max-height: 200px;
   object-fit: contain;
