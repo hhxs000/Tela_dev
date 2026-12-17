@@ -1,0 +1,3614 @@
+diff --git a/index.html b/index.html
+index 94a4ea7..2001649 100644
+--- a/index.html
++++ b/index.html
+@@ -147,6 +147,20 @@
+   <dialog id="libAttach"></dialog>
+   <dialog id="keep"></dialog>
+   <dialog id="memory"></dialog>
++  <div id="zoomLayer" class="zoomLayer" hidden>
++    <div class="zoomCanvas" id="zoomCanvas">
++      <img id="zoomImage" alt="" draggable="false" />
++      <p class="zoomHint">滚轮缩放 · 拖动平移 · ←/→ 切换 · Esc 关闭</p>
++    </div>
++    <div class="zoomBar" role="toolbar" aria-label="图片放大查看">
++      <span id="zoomMeta" class="zoomMeta"></span>
++      <button data-action="zoom-prev" aria-label="上一张" title="上一张（←）">‹</button>
++      <button data-action="zoom-next" aria-label="下一张" title="下一张（→）">›</button>
++      <button data-action="zoom-reset" title="按 100% 居中">复位</button>
++      <button data-action="zoom-fit" title="适应窗口">适应窗口</button>
++      <button data-action="zoom-close" aria-label="关闭放大查看" title="关闭（Esc）">关闭</button>
++    </div>
++  </div>
+   <div id="choices" hidden></div>
+   <div id="toast" role="status" hidden></div>
+   <input
+diff --git a/js/app.js b/js/app.js
+index 5003edd..50375a0 100644
+--- a/js/app.js
++++ b/js/app.js
+@@ -127,15 +127,49 @@ import {
+   serializeAssetCards,
+   targetDirOf,
+ } from "./materials.js";
++import {
++  centerPosition,
++  fitScale,
++  formatZoom,
++  panBy,
++  stepIndex,
++  zoomAtPoint,
++} from "./zoom-view.js";
+ import {
+   ensureMaterialNode,
+   ensureReferenceNode,
+   libraryMaterialEntry,
+   materialGaps,
+-  materialNodeOf,
+   mergeMaterialIndex,
+   tempMaterialEntry,
+ } from "./material-gaps.js";
++import {
++  DESK_MANUAL,
++  DESK_MATERIALS,
++  beginScriptEdit,
++  cancelScriptEdit,
++  deskStarted,
++  detachScriptCard,
++  dockScriptCard,
++  isDeskStory,
++  overlapRatio,
++  saveScriptDraft,
++  scriptNodeOf,
++  scriptStoryOf,
++} from "./creation-desk.js";
++import {
++  SCRIPT_BLOCK_LABELS,
++  SCRIPT_BLOCK_TYPES,
++  SCRIPT_LANGUAGES,
++  addScriptBlock,
++  detectLanguage,
++  ensureScriptScene,
++  moveScriptBlock,
++  parseScriptText,
++  removeScriptBlock,
++  scriptDocOf,
++  setScriptBlockType,
++} from "./script-doc.js";
+ import {
+   SHOT_ASPECTS,
+   SHOT_MODE_OPTIONS,
+@@ -1265,6 +1299,7 @@ function addNode(k, pointer, workflow = "") {
+   const group = workflow ? workflowGroup(String(workflow).split("/")[0]) : null;
+   const picked = group?.workflows.find((item) => item.id === String(workflow).slice(group.id.length + 1));
+   if (group?.param && picked) n.p[group.param] = picked.value;
++  if (k === "story") n.deskSkeleton = true;
+   while (B.nodes.some((m) => Math.abs(m.x - n.x) < 340 && Math.abs(m.y - n.y) < 215)) {
+     n.y += 260;
+   }
+@@ -1430,6 +1465,244 @@ function fileMediaHtml(n) {
+     <div class="fileFoot"><span title="${esc(n.path)}">${esc(name)}</span><button data-action="pick" data-node="${n.id}">${n.url ? "替换" : "重新关联"}</button></div>`;
+ }
+ 
++// ---------- In-canvas image zoom ----------
++
++const zoomState = {
++  open: false,
++  items: [],
++  index: 0,
++  scale: 1,
++  x: 0,
++  y: 0,
++  natural: { w: 0, h: 0 },
++  dragging: false,
++  moved: false,
++  origin: null,
++  lastFocus: null,
++};
++const zoomLayer = /** @type {HTMLElement} */ ($("#zoomLayer"));
++const zoomCanvas = /** @type {HTMLElement} */ ($("#zoomCanvas"));
++const zoomImage = /** @type {HTMLImageElement} */ ($("#zoomImage"));
++const zoomMeta = /** @type {HTMLElement} */ ($("#zoomMeta"));
++
++function zoomViewport() {
++  const rect = zoomCanvas.getBoundingClientRect();
++  return { width: rect.width, height: rect.height };
++}
++
++// A picture strip is one group; a single card image is a group of one.
++function zoomItemsFrom(img) {
++  const strip = img.closest("#cards .pictures");
++  const source = strip ? [...strip.querySelectorAll("img")] : [img];
++  const images = [];
++  for (const node of source) {
++    if (node instanceof HTMLImageElement && !node.hidden && (node.currentSrc || node.src)) {
++      images.push(node);
++    }
++  }
++  return images.map((node) => ({
++    src: node.currentSrc || node.src,
++    title: node.closest("[title]")?.getAttribute("title") || node.alt || "",
++  }));
++}
++
++function updateZoomBar() {
++  zoomMeta.textContent = `${zoomState.index + 1} / ${zoomState.items.length} · ${formatZoom(zoomState.scale)}`;
++  const single = zoomState.items.length < 2;
++  for (const action of ["zoom-prev", "zoom-next"]) {
++    const button = zoomLayer.querySelector(`[data-action="${action}"]`);
++    if (button instanceof HTMLButtonElement) button.disabled = single;
++  }
++}
++
++function applyZoom() {
++  const { natural, scale, x, y } = zoomState;
++  if (natural.w && natural.h) {
++    zoomImage.style.width = natural.w + "px";
++    zoomImage.style.height = natural.h + "px";
++  }
++  zoomImage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
++  updateZoomBar();
++}
++
++function fitZoom() {
++  const width = zoomImage.naturalWidth;
++  const height = zoomImage.naturalHeight;
++  const view = zoomViewport();
++  if (!width || !height || !view.width || !view.height) return;
++  const scale = fitScale(width, height, view.width, view.height);
++  const spot = centerPosition(scale, width, height, view.width, view.height);
++  Object.assign(zoomState, { scale, x: spot.x, y: spot.y, natural: { w: width, h: height } });
++  applyZoom();
++}
++
++function resetZoom() {
++  if (!zoomState.open) return;
++  const { w, h } = zoomState.natural;
++  const view = zoomViewport();
++  const spot = centerPosition(1, w, h, view.width, view.height);
++  Object.assign(zoomState, { scale: 1, x: spot.x, y: spot.y });
++  applyZoom();
++}
++
++function showZoomImage() {
++  const item = zoomState.items[zoomState.index];
++  if (!item) return closeZoom();
++  const src = item.src;
++  zoomImage.onload = () => {
++    if (zoomState.items[zoomState.index]?.src === src) fitZoom();
++  };
++  zoomImage.onerror = () => {
++    zoomMeta.textContent = "图片加载失败";
++  };
++  zoomImage.alt = item.title || `图片 ${zoomState.index + 1}`;
++  zoomImage.src = src;
++  zoomImage.style.transform = "";
++  if (zoomImage.complete && zoomImage.naturalWidth) fitZoom();
++  updateZoomBar();
++}
++
++function openZoom(img) {
++  const items = zoomItemsFrom(img);
++  if (!items.length) return;
++  const src = img.currentSrc || img.src;
++  zoomState.open = true;
++  zoomState.items = items;
++  zoomState.index = Math.max(0, items.findIndex((item) => item.src === src));
++  zoomState.natural = { w: 0, h: 0 };
++  zoomState.lastFocus = document.activeElement;
++  zoomLayer.hidden = false;
++  document.body.classList.add("zooming");
++  showZoomImage();
++  requestAnimationFrame(() => {
++    const close = zoomLayer.querySelector('[data-action="zoom-close"]');
++    if (close instanceof HTMLElement) close.focus({ preventScroll: true });
++  });
++}
++
++function closeZoom() {
++  if (!zoomState.open) return;
++  zoomState.open = false;
++  zoomState.dragging = false;
++  zoomLayer.hidden = true;
++  zoomLayer.classList.remove("dragging");
++  zoomImage.removeAttribute("src");
++  zoomImage.style.transform = "";
++  document.body.classList.remove("zooming");
++  if (zoomState.lastFocus instanceof HTMLElement) {
++    zoomState.lastFocus.focus({ preventScroll: true });
++  }
++}
++
++function stepZoom(step) {
++  if (!zoomState.open || zoomState.items.length < 2) return;
++  zoomState.index = stepIndex(zoomState.index, zoomState.items.length, step);
++  showZoomImage();
++}
++
++function zoomBy(factor, point) {
++  const next = zoomAtPoint(zoomState, factor, point);
++  Object.assign(zoomState, next);
++  applyZoom();
++}
++
++function zoomPointFrom(event) {
++  const rect = zoomCanvas.getBoundingClientRect();
++  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
++}
++
++zoomLayer.addEventListener(
++  "wheel",
++  (event) => {
++    if (!zoomState.open) return;
++    event.preventDefault();
++    event.stopPropagation();
++    zoomBy(event.deltaY > 0 ? 1 / 1.18 : 1.18, zoomPointFrom(event));
++  },
++  { passive: false },
++);
++
++zoomCanvas.addEventListener("pointerdown", (event) => {
++  if (!zoomState.open || event.button !== 0) return;
++  zoomState.dragging = true;
++  zoomState.moved = false;
++  zoomState.origin = {
++    x: event.clientX,
++    y: event.clientY,
++    left: zoomState.x,
++    top: zoomState.y,
++  };
++  zoomLayer.classList.add("dragging");
++  try {
++    zoomCanvas.setPointerCapture(event.pointerId);
++  } catch {}
++  event.preventDefault();
++  event.stopPropagation();
++});
++
++zoomCanvas.addEventListener("pointermove", (event) => {
++  if (!zoomState.dragging || !zoomState.origin) return;
++  const dx = event.clientX - zoomState.origin.x;
++  const dy = event.clientY - zoomState.origin.y;
++  if (Math.abs(dx) + Math.abs(dy) > 3) zoomState.moved = true;
++  const next = panBy({ x: zoomState.origin.left, y: zoomState.origin.top }, dx, dy);
++  zoomState.x = next.x;
++  zoomState.y = next.y;
++  applyZoom();
++  event.preventDefault();
++});
++
++function endZoomDrag(event) {
++  if (!zoomState.dragging) return;
++  zoomState.dragging = false;
++  zoomState.origin = null;
++  zoomLayer.classList.remove("dragging");
++  try {
++    zoomCanvas.releasePointerCapture(event.pointerId);
++  } catch {}
++}
++zoomCanvas.addEventListener("pointerup", endZoomDrag);
++zoomCanvas.addEventListener("pointercancel", endZoomDrag);
++
++zoomCanvas.addEventListener("click", (event) => {
++  if (!zoomState.open) return;
++  if (zoomState.moved) {
++    zoomState.moved = false;
++    return;
++  }
++  if (event.target === zoomImage) return;
++  closeZoom();
++});
++
++document.addEventListener("keydown", (event) => {
++  if (!zoomState.open) return;
++  if (event.key === "Escape") {
++    event.preventDefault();
++    event.stopPropagation();
++    closeZoom();
++  } else if (event.key === "ArrowLeft") {
++    event.preventDefault();
++    event.stopPropagation();
++    stepZoom(-1);
++  } else if (event.key === "ArrowRight") {
++    event.preventDefault();
++    event.stopPropagation();
++    stepZoom(1);
++  } else if (event.key === "0") {
++    event.preventDefault();
++    resetZoom();
++  }
++}, true);
++
++$("#cards").addEventListener("dblclick", (event) => {
++  if (!(event.target instanceof Element)) return;
++  const img = event.target.closest("#cards .pictures img, #cards img.media");
++  if (!(img instanceof HTMLImageElement) || img.hidden || !img.src) return;
++  event.preventDefault();
++  event.stopPropagation();
++  openZoom(img);
++});
++
+ // A decode error can mean a temporary outage. Preserve the saved reference.
+ function showFileError(media, failed) {
+   const card = media.closest(".fileNode");
+@@ -1908,25 +2181,27 @@ function materialGapSectionHtml(n, gaps) {
+     .map((gap) => {
+       const state = {
+         missing: "",
+-        idle: gap.nodeKind === "scene" ? "节点待搭建" : "节点待生成",
++        idle: "节点待运行",
+         running: "生成中",
+         failed: "上次失败",
+         ready: "已产出",
+       }[gap.nodeState];
+       const action =
+-        gap.nodeState === "running"
+-          ? '<span class="gapState">生成中…</span>'
+-          : gap.canGenerate
+-            ? `<button data-action="material-gap-gen" data-node="${n.id}" data-arg="${esc(gap.key)}">${gap.nodeState === "failed" ? "重试" : gap.nodeId ? "生成" : `建${kindLabel(gap)}节点`}</button>`
+-            : gap.nodeKind === "scene" && gap.nodeState !== "missing"
+-              ? `<button data-action="jump" data-node="${gap.nodeId}">定位节点</button>`
+-              : `<span class="gapState">${gap.generate?.prompt ? "已产出" : "缺生成提示词"}</span>`;
++        gap.generate?.kind === "model3d"
++          ? '<span class="gapState">建模由建模负责人处理，暂不支持自动生成</span>'
++          : gap.nodeState === "running"
++            ? '<span class="gapState">生成中…</span>'
++            : gap.canGenerate
++              ? `<button data-action="material-gap-gen" data-node="${n.id}" data-arg="${esc(gap.key)}">${gap.nodeState === "failed" ? "重建节点" : `建${kindLabel(gap)}节点`}</button>`
++              : gap.nodeId
++                ? `<button data-action="jump" data-node="${gap.nodeId}">定位节点</button>`
++                : `<span class="gapState">${gap.generate?.prompt ? "已产出" : "缺生成提示词"}</span>`;
+       return `<li><div><b>${esc(gap.role)}·${esc(gap.name)}</b><small>${esc(gap.requirement)} · 镜头 ${gap.shots.join("、")} · ${esc(state || gap.reasons[0] || "")}</small></div>${action}</li>`;
+     })
+     .join("");
+-  return `<section class="materialGaps"><div class="prepHeading"><strong>待生成素材 · ${gaps.length}</strong><div class="sp"></div><button data-action="material-gap-all" data-node="${n.id}">全部生成</button></div>
++  return `<section class="materialGaps"><div class="prepHeading"><strong>待生成素材 · ${gaps.length}</strong><div class="sp"></div><button data-action="material-gap-all" data-node="${n.id}">全部建节点</button></div>
+     <ul>${rows}</ul>
+-    <small>按素材卡「生成」列建图片 / 建模 / 视频节点；同一 assetKey 只建一个节点，产出后自动回填镜头与视频节点。建模节点建好后在节点上搭建场景。</small></section>`;
++    <small>按素材卡「生成」列搭好提示词节点与图片 / 视频生成节点，停在待运行、不自动入队；同一 assetKey 只搭一组，产出后自动回填镜头与视频节点。建模由建模负责人处理。</small></section>`;
+ }
+ 
+ function materialName(ref) {
+@@ -2159,7 +2434,7 @@ function prepWorkspaceHtml(n, b, area) {
+     <div class="modelHint"><span role="status"></span>${actionBtn("open-provider-tab", "模型设置", "settings")}</div>
+     <div class="workBtns">${b("ask", "追问", "messages-square")}${b("outline", "分幕大纲", "list-tree")}${b("draft", "写剧本", "pen-line")}${b("inventory", "盘点素材", "list-checks")}${b("revise", "按意见修改", "pencil")}</div>
+     </div></div>
+-    <div class="prepFlow workBtns">${b("board", "生成分镜", "film")}${b("split", "生成分镜节点", "gallery-vertical")}${actionBtn("story-audit", `一致性检查 · ${audit.issues.length}`, "list-checks", { node: id })}${b("auto", "启动托管", "play")}${b("scene", "搭建场景", "box")}<div class="sp"></div>
++    <div class="prepFlow workBtns">${b("board", "生成分镜", "film")}${b("split", "生成分镜节点", "gallery-vertical")}${actionBtn("story-audit", `一致性检查 · ${audit.issues.length}`, "list-checks", { node: id })}${readPref("managedEntry", "off") === "on" ? b("auto", "启动托管", "play") : ""}${b("scene", "搭建场景", "box")}<div class="sp"></div>
+     ${n.versions?.length ? `<select aria-label="草稿版本" data-change="story-version" data-node="${id}"><option value="">草稿 · ${n.versions.length} 版</option>${n.versions.map((v, i) => `<option value="${i}">${i + 1} · ${esc(v.slice(0, 24))}</option>`).join("")}</select>` : ""}
+     <label class="loadMD">读入 MD<input aria-label="读入 MD" type="file" accept=".md,.txt" data-change="load-md" data-node="${id}"></label>${b("download", "保存 MD", "download")}</div>
+     ${openAudits.has(id) ? auditPanelHtml(n, audit) : ""}`;
+@@ -2203,6 +2478,237 @@ function clipRowHtml(cut, clip, i) {
+   </div>`;
+ }
+ 
++// ---------- Creation desk skeleton (phase 1) ----------
++// Empty desk shows only the manual, the chat box and material entries. Once a
++// chat turn is sent the script card appears and can dock inside or on canvas.
++
++function scriptSceneTitle(scene) {
++  const meta = [scene.space, scene.place, scene.time].filter(Boolean).join(" · ");
++  return meta ? `<div class="scriptSceneTitle">场 ${esc(scene.no)} · ${esc(meta)}</div>` : "";
++}
++
++function scriptBlockReadHtml(block) {
++  const content = esc(block.content);
++  if (block.type === "dialogue") {
++    const speaker = block.speaker
++      ? `<span class="scriptSpeaker">${esc(block.speaker)}${
++          block.emotion ? `<em>（${esc(block.emotion)}）</em>` : ""
++        }</span>`
++      : "";
++    return `<p class="scriptDialogue">${speaker}<span class="scriptLine">${content}</span></p>`;
++  }
++  const className =
++    {
++      sound: "scriptSound",
++      transition: "scriptTransition",
++      text: "scriptText",
++      free: "scriptFree",
++    }[block.type] || "scriptAction";
++  return `<p class="${className}">${content}</p>`;
++}
++
++/** 阅读模式：按场排成自然段落，不显示字段名与类型标记。 */
++function scriptReadHtml(story) {
++  const doc = scriptDocOf(story);
++  const scenes = doc.scenes.filter(
++    (scene) =>
++      scene.blocks.some((block) => block.content.trim()) ||
++      [scene.space, scene.place, scene.time, scene.summary].some(Boolean),
++  );
++  if (!scenes.length) {
++    return `<div class="scriptBody" aria-label="剧本正文"><span class="scriptEmpty">还没有正文。可以点「我自己写」直接写，或重试生成。</span></div>`;
++  }
++  return `<div class="scriptBody" aria-label="剧本正文">${scenes
++    .map((scene) => {
++      const summary = scene.summary ? `<p class="scriptSummary">${esc(scene.summary)}</p>` : "";
++      const blocks = scene.blocks
++        .filter((block) => block.content.trim())
++        .map(scriptBlockReadHtml)
++        .join("");
++      return `<section class="scriptSceneRead">${scriptSceneTitle(scene)}${summary}${blocks}</section>`;
++    })
++    .join("")}</div>`;
++}
++
++function scriptDraftDocOf(story) {
++  if (!story.scriptDraftDoc?.scenes?.length) story.scriptDraftDoc = ensureScriptScene(scriptDocOf(story));
++  return story.scriptDraftDoc;
++}
++
++function scriptBlockEditHtml(block, sceneIndex, blockIndex, bindId, total) {
++  const attrs = `data-node="${bindId}" data-scene="${sceneIndex}" data-block="${blockIndex}"`;
++  const types = SCRIPT_BLOCK_TYPES.map(
++    (type) => `<option value="${type}" ${block.type === type ? "selected" : ""}>${SCRIPT_BLOCK_LABELS[type]}</option>`,
++  ).join("");
++  const langs = Object.entries(SCRIPT_LANGUAGES)
++    .map(([key, label]) => `<option value="${key}" ${block.lang === key ? "selected" : ""}>${label}</option>`)
++    .join("");
++  const dialogue = block.type === "dialogue"
++    ? `<input data-input="script-block" data-prop="speaker" ${attrs} value="${esc(block.speaker)}" placeholder="说话人" aria-label="说话人">
++      <input data-input="script-block" data-prop="emotion" ${attrs} value="${esc(block.emotion)}" placeholder="情绪" aria-label="情绪">`
++    : "";
++  return `<div class="scriptBlockEdit" data-type="${block.type}">
++    <div class="scriptBlockHead">
++      <select data-change="script-block-type" ${attrs} aria-label="块类型">${types}</select>
++      <select data-change="script-block-lang" ${attrs} aria-label="语言">${langs}</select>
++      ${dialogue}
++      <div class="sp"></div>
++      <button data-action="script-block-move" data-arg="up" ${attrs} ${blockIndex ? "" : "disabled"} title="上移" aria-label="上移">${icon("arrow-up")}</button>
++      <button data-action="script-block-move" data-arg="down" ${attrs} ${blockIndex < total - 1 ? "" : "disabled"} title="下移" aria-label="下移">${icon("arrow-down")}</button>
++      <button data-action="script-block-remove" ${attrs} title="删除" aria-label="删除">${icon("x")}</button>
++    </div>
++    <textarea rows="2" data-input="script-block" data-prop="content" ${attrs} aria-label="${SCRIPT_BLOCK_LABELS[block.type]}内容" placeholder="写这一块的内容">${esc(block.content)}</textarea>
++    <input class="scriptBlockNote" data-input="script-block" data-prop="note" ${attrs} value="${esc(block.note)}" placeholder="备注（可选）" aria-label="备注">
++  </div>`;
++}
++
++function scriptSceneEditHtml(scene, sceneIndex, bindId) {
++  const meta = [scene.space, scene.place, scene.time].filter(Boolean).join(" · ") || "未标地点";
++  const summary = scene.summary ? `<small>${esc(scene.summary)}</small>` : "";
++  const blocks = scene.blocks
++    .map((block, blockIndex) => scriptBlockEditHtml(block, sceneIndex, blockIndex, bindId, scene.blocks.length))
++    .join("");
++  const add = (type, label) =>
++    `<button data-action="script-add-block" data-arg="${type}" data-node="${bindId}" data-scene="${sceneIndex}">+ ${label}</button>`;
++  return `<section class="scriptSceneEdit">
++    <div class="scriptSceneHead"><strong>场 ${esc(scene.no)}</strong><span>${esc(meta)}</span>${summary}</div>
++    ${blocks || '<div class="scriptBlockEmpty">这一场还没有块，从下面添加。</div>'}
++    <div class="scriptBlockAdd">${add("dialogue", "对白")}${add("action", "动作")}${add("transition", "转场")}</div>
++  </section>`;
++}
++
++function scriptEditHtml(story, bindId) {
++  const doc = ensureScriptScene(scriptDraftDocOf(story));
++  return `<div class="scriptDocEdit">
++    ${doc.scenes.map((scene, index) => scriptSceneEditHtml(scene, index, bindId)).join("")}
++    <details class="scriptPaste"><summary>整段文本导入</summary>
++      <textarea rows="4" data-input="script-paste" data-node="${bindId}" placeholder="粘贴已有剧本或 AI 回复；认不出的段落会保留为原文块" aria-label="整段剧本文本">${esc(story.scriptPaste || "")}</textarea>
++      <div class="scriptPasteFoot"><small>没写场头的整段会存成原文块</small><div class="sp"></div><button data-action="script-parse-paste" data-node="${bindId}">解析成场</button></div>
++    </details>
++  </div>`;
++}
++
++function scriptCardHtml(story, dock, bindId = story.id) {
++  const editing = story.scriptMode === "edit";
++  const body = editing ? scriptEditHtml(story, bindId) : scriptReadHtml(story);
++  const foot = editing
++    ? `<div class="scriptCardFoot"><div class="sp"></div><button data-action="script-save" data-node="${bindId}">保存</button><button data-action="script-cancel" data-node="${bindId}">取消</button></div>`
++    : `<div class="scriptCardFoot"><button data-action="script-next" data-arg="board" data-node="${bindId}">只写分镜</button><button data-action="script-next" data-arg="self" data-node="${bindId}">我自己写</button><button data-action="script-edit" data-node="${bindId}">编辑</button><div class="sp"></div>${
++        dock === "desk"
++          ? `<button data-action="script-detach" data-node="${bindId}">放到画布</button>`
++          : `<button data-action="script-recall" data-node="${bindId}">收回</button>`
++      }</div>`;
++  return `<section class="scriptCard" data-docked="${dock}">
++    <div class="scriptCardHead"${dock === "desk" ? ' title="拖到画布上自由摆放"' : ""}>${icon("notebook-pen")}<strong>剧本卡</strong><span class="scriptPos">${dock === "desk" ? "台内" : "画布"}</span><div class="sp"></div><small>${editing ? "编辑剧本" : "阅读"}</small></div>
++    ${body}
++    ${foot}
++  </section>`;
++}
++
++function scriptCardEl(story) {
++  const node = story.scriptPos === "canvas" ? scriptNodeOf(store.current.nodes, story.id) : story;
++  return node ? el(node) : null;
++}
++
++function deskSkeletonHtml(n) {
++  const started = deskStarted(n);
++  const onCanvas = n.scriptPos === "canvas";
++  const card = started
++    ? onCanvas
++      ? `<div class="scriptDockNote">剧本卡已在画布上 · <button data-action="script-recall" data-node="${n.id}">收回</button></div>`
++      : scriptCardHtml(n, "desk")
++    : "";
++  const error = n.deskError
++    ? `<div class="deskError" role="alert"><span>${esc(n.deskError)}</span><button data-action="desk-retry" data-node="${n.id}">重试</button>${
++        n.rawReply ? `<details><summary>查看原回复</summary><pre>${esc(n.rawReply)}</pre></details>` : ""
++      }</div>`
++    : "";
++  const shots = n.md ? parseShots(n.md).length : 0;
++  return `<div class="deskSkeleton">
++    <details class="deskManual"><summary>${icon("book-open")}使用手册</summary><ol>${DESK_MANUAL.map((line) => `<li>${esc(line)}</li>`).join("")}</ol></details>
++    ${card}
++    ${error}
++    <div class="deskChat">
++      <textarea rows="3" aria-label="创作对话" placeholder="说说你想拍的内容，例如：雨夜站台，男人在列车进站前找回丢失的车票，30 秒。" data-input="desk-chat" data-node="${n.id}">${esc(n.deskInput || "")}</textarea>
++      <div class="deskChatFoot"><small>${n.deskBusy ? "正在生成剧本…" : "发送后先出剧本，再决定分镜"}</small><div class="sp"></div><button class="deskSend" data-action="desk-send" data-node="${n.id}" ${n.deskBusy ? "disabled" : ""}>${icon("sparkles")}${n.deskBusy ? "生成中" : "发送"}</button></div>
++    </div>
++    <div class="deskMaterials" role="group" aria-label="素材接口"><span class="deskMatLabel">素材</span>${DESK_MATERIALS.map(
++      (m) =>
++        `<button data-action="desk-material" data-node="${n.id}" data-arg="${m.kind}" title="添加${m.label}素材">${icon(m.icon)}${m.label}</button>`,
++    ).join("")}</div>
++    ${shots ? `<div class="deskBoardNote">分镜已写好 · ${shots} 镜 · <button data-action="desk-split" data-node="${n.id}">生成分镜节点</button></div>` : ""}
++  </div>`;
++}
++
++async function deskSend(storyId) {
++  const story = get(storyId);
++  if (!story || !isDeskStory(story)) return;
++  if (story.deskBusy) return toast("正在生成，请稍候");
++  if (director.isBusy) return toast("已有创作任务，请等待或结束托管");
++  const text = String(story.deskInput || "").trim();
++  if (!text) return toast("先写一句想拍的内容");
++  snapshot();
++  story.deskSent = true;
++  story.deskError = "";
++  story.deskBusy = true;
++  story.feedback = text;
++  if (!story.idea) story.idea = text;
++  delete story.rawReply;
++  draw();
++  await director.execute(storyId, "draft");
++  const after = get(storyId);
++  if (after !== story) return;
++  story.deskBusy = false;
++  if (String(story.script || "").trim()) {
++    story.scriptDoc = parseScriptText(story.script);
++    delete story.scriptDraftDoc;
++    delete story.scriptPaste;
++    story.deskError = "";
++    story.deskInput = "";
++  } else {
++    const note = String(story.note || "");
++    story.deskError = note.startsWith("已暂停 · ") ? note.slice(5) : "AI 没有返回剧本正文，可重试";
++  }
++  save();
++  draw();
++}
++
++function pickDeskMaterial(story, kind) {
++  if (kind === "text") return importDeskText(story);
++  const picker = $("#picker");
++  if (!(picker instanceof HTMLInputElement)) return;
++  const entry = DESK_MATERIALS.find((item) => item.kind === kind);
++  picker.accept = entry?.accept || "image/*,video/*,audio/*";
++  picker.value = "";
++  picker.onchange = () => {
++    const files = [...(picker.files || [])];
++    picker.value = "";
++    picker.accept = "image/*,video/*,audio/*";
++    return importFiles(null, files);
++  };
++  picker.click();
++}
++
++function importDeskText(story) {
++  const input = document.createElement("input");
++  input.type = "file";
++  input.accept = DESK_MATERIALS.find((item) => item.kind === "text")?.accept || ".txt,.md";
++  input.onchange = async () => {
++    const file = input.files?.[0];
++    if (!file) return;
++    if (file.size > 60000) return toast("文本素材请小于 60 KB");
++    const text = await file.text();
++    const live = get(story.id);
++    if (!live) return;
++    snapshot();
++    live.textFiles = [...(live.textFiles || []).filter((f) => f.name !== file.name), { name: file.name, text }].slice(-6);
++    save();
++    draw();
++    toast("已加入素材 · " + file.name);
++  };
++  input.click();
++}
++
+ function workCardHtml(n, band, grip) {
+   const id = n.id;
+   const b = (fn, t, i = "chevron-right", arg) =>
+@@ -2213,7 +2719,9 @@ function workCardHtml(n, band, grip) {
+     `<label><input type="checkbox" ${(n[k] ?? def) ? "checked" : ""} data-change="node-bool" data-node="${id}" data-prop="${k}"> ${t}</label>`;
+ 
+   let body = "";
+-  if (n.k === "story") {
++  if (n.k === "story" && isDeskStory(n)) {
++    body = deskSkeletonHtml(n);
++  } else if (n.k === "story") {
+     const shots = childrenOf(n, get);
+     // Legacy boards keep their素材 wires; new boards start without them.
+     const legacyLinks = storyStrictOf(store.current)
+@@ -2239,6 +2747,11 @@ function workCardHtml(n, band, grip) {
+         )
+         .join("")}
+       </details>${n.batch ? `<div class="workBtns">${b("continue", "批准并继续", "check")}${b("end", "结束托管", "square")}</div>` : ""}`;
++  } else if (n.k === "script") {
++    const story = scriptStoryOf(store.current.nodes, n);
++    body = story
++      ? scriptCardHtml(story, "canvas", n.id)
++      : `<section class="scriptCard" data-docked="canvas"><div class="scriptBody"><span class="scriptEmpty">原创作台已删除，这张剧本卡只保留位置。</span></div></section>`;
+   } else if (n.k === COLLECTION_KIND) {
+     body = collectionCardHtml(n);
+   } else if (n.k === "scene") {
+@@ -2251,8 +2764,10 @@ function workCardHtml(n, band, grip) {
+   }
+   const titleExtra = n.k === COLLECTION_KIND
+     ? `<span class="nodeRefs">${collectionShots(n).length} 镜 · ${n.ports?.length || n.portCount || 0} 口</span>`
+-    : "";
+-  return `<article id="${id}" class="workNode ${n.k}">${band}${nodeTitle(names[n.k], kindLabel(n), id, n.k, n.k, "", titleExtra)}<div class="workBody">${body}<p class="workNote">${esc(n.note)}</p>${(n.batch?.audit || n.auditLog)?.length ? `<details><summary>审片记录</summary><pre>${esc((n.batch?.audit || n.auditLog).join("\n"))}</pre></details>` : ""}</div>${grip}</article>`;
++    : n.k === "script" && scriptStoryOf(store.current.nodes, n)
++      ? '<span class="nodeRefs">托管 · 归属创作台</span>'
++      : "";
++  return `<article id="${id}" class="workNode ${n.k}${isDeskStory(n) ? " deskSkeleton" : ""}">${band}${nodeTitle(names[n.k], kindLabel(n), id, n.k, n.k, "", titleExtra)}<div class="workBody">${body}<p class="workNote">${esc(n.note)}</p>${(n.batch?.audit || n.auditLog)?.length ? `<details><summary>审片记录</summary><pre>${esc((n.batch?.audit || n.auditLog).join("\n"))}</pre></details>` : ""}</div>${grip}</article>`;
+ }
+ 
+ // A node's workflow token names either an official workflow (group/id) or a
+@@ -2412,7 +2927,9 @@ function cardHtml(n, band, pictures) {
+   ];
+   const issue = validationIssues.get(id);
+   const promptInvalid = issue?.field === "prompt" ? " invalid" : "";
+-  const inlineKinds = ["video", "image", "mie", "swap"];
++  // Video cards take prompts from a prompt node or the storyboard only, so
++  // they never render an inline editor. Image / Mie / swap keep theirs.
++  const inlineKinds = ["image", "mie", "swap"];
+   const emptyMedia = inlineKinds.includes(k)
+     ? `<div class="drop empty composer"><textarea class="inlinePrompt${promptInvalid}" rows="2" placeholder="写一句提示词…" aria-label="提示词" data-input="inline-prompt" data-node="${esc(id)}">${esc(inlinePromptSource(n).value)}</textarea><div class="emptyRow"><button data-action="pick" data-node="${esc(id)}">${icon("image-plus")}导入参考</button><small>生成结果将在这里显示</small></div></div>`
+     : `<div class="drop empty">${icon(k === "image" ? "image" : "film")}${
+@@ -2577,7 +3094,7 @@ function draw() {
+     if (node.k === "story") {
+       const note = card.querySelector(".modelHint span");
+       const label = provider.getModelLabel() || "读取模型设置中…";
+-      if (note.textContent !== label) note.textContent = label;
++      if (note && note.textContent !== label) note.textContent = label;
+       provider.ensureChecked();
+     }
+     for (const field of card.querySelectorAll('textarea[data-input="node-prop"]')) {
+@@ -2842,6 +3359,10 @@ function boardPoint({ x, y }) {
+ }
+ 
+ view.addEventListener("wheel", (e) => {
++  if (zoomState.open) {
++    e.preventDefault();
++    return;
++  }
+   if (drag || temp) {
+     e.preventDefault();
+     return;
+@@ -2893,6 +3414,7 @@ function placeNode(k) {
+       reverse ? source : { k, links: [] },
+     ).ok;
+   const n = createNode(k, x - (reverse ? 390 : 0), y - 40, source && !reverse && linkable ? [source.id] : [], uid);
++  if (k === "story") n.deskSkeleton = true;
+   if (source && reverse && linkable) source.links.push(n.id);
+   B.nodes.push(n);
+   if (source && port && isCollection(source)) {
+@@ -3043,6 +3565,7 @@ view.addEventListener("dragstart", (e) => {
+ });
+ 
+ view.addEventListener("pointerdown", (e) => {
++  if (zoomState.open) return;
+   if (e.target.closest("#emptyGuide, #backendHint")) return;
+   const grip = e.target.closest("[data-resize]");
+   if (grip) return startResizeNode(e, grip);
+@@ -3112,6 +3635,73 @@ view.addEventListener("pointerdown", (e) => {
+   }
+ });
+ 
++// Dragging the docked script card head detaches it into a canvas card and keeps
++// following the pointer. Dropping it back onto the desk card docks it again.
++view.addEventListener(
++  "pointerdown",
++  (e) => {
++    const target = e.target instanceof Element ? e.target : null;
++    const head = target?.closest('.scriptCard[data-docked="desk"] .scriptCardHead');
++    if (!head || e.button !== 0 || target?.closest("button,input,textarea,select,a,summary")) return;
++    const story = get(head.closest("article")?.id);
++    if (!story || !isDeskStory(story)) return;
++    e.preventDefault();
++    e.stopImmediatePropagation();
++    const start = boardPoint(viewPoint(e));
++    let grabbing = false;
++    let node = null;
++    const move = (event) => {
++      if (!grabbing) {
++        if (Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY) < 6) return;
++        grabbing = true;
++        snapshot();
++        node = detachScriptCard(store.current, story, start.x - 40, start.y - 18, uid);
++        if (!node) return;
++        selected = node.id;
++        store.notify("script-detach");
++        draw();
++        toast("剧本卡已放到画布 · 拖回台内或点「收回」");
++      }
++      if (!node) return;
++      const point = boardPoint(viewPoint(event));
++      node.x = point.x - 40;
++      node.y = point.y - 18;
++      const card = el(node);
++      if (card) {
++        card.style.left = node.x + "px";
++        card.style.top = node.y + "px";
++      }
++      lines();
++    };
++    const up = () => {
++      window.removeEventListener("pointermove", move);
++      window.removeEventListener("pointerup", up);
++      window.removeEventListener("pointercancel", up);
++      document.body.classList.remove("canvasGesture");
++      if (!grabbing || !node) return;
++      const live = get(story.id);
++      const scriptEl = el(node);
++      const storyEl = live ? el(live) : null;
++      if (
++        live &&
++        scriptEl &&
++        storyEl &&
++        overlapRatio(scriptEl.getBoundingClientRect(), storyEl.getBoundingClientRect()) >= 0.35
++      ) {
++        dockScriptCard(store.current, live);
++        selected = live.id;
++        draw();
++      }
++      save();
++    };
++    document.body.classList.add("canvasGesture");
++    window.addEventListener("pointermove", move);
++    window.addEventListener("pointerup", up);
++    window.addEventListener("pointercancel", up);
++  },
++  true,
++);
++
+ window.addEventListener("pointermove", (e) => {
+   if (e.pointerId === gestureId) {
+     lastMotion = e;
+@@ -3215,6 +3805,24 @@ window.addEventListener("pointerup", (e) => {
+     else lines();
+     save();
+   }
++  if (drag?.moved && drag.n?.k === "script") {
++    const story = get(drag.n.owner);
++    const scriptEl = el(drag.n);
++    const storyEl = story ? el(story) : null;
++    if (
++      story &&
++      scriptEl &&
++      storyEl &&
++      overlapRatio(scriptEl.getBoundingClientRect(), storyEl.getBoundingClientRect()) >= 0.35
++    ) {
++      dockScriptCard(store.current, story);
++      selected = story.id;
++      drag.moved = false;
++      draw();
++      save();
++      toast("剧本卡已收回台内");
++    }
++  }
+   stopGesture();
+ });
+ 
+@@ -3412,7 +4020,6 @@ const jobs = createJobController({
+         toast(`素材已产出 · 更新 ${result.updated} 个视频节点，${result.stale} 个已有产物待同步`);
+       }
+     }
+-    void advanceMaterialQueue();
+   },
+   getAdapter,
+   validateUpstreamReady,
+@@ -3739,7 +4346,7 @@ function preferences() {
+       )
+       .join("")}</div>
+     <label class="artSetting"><input type="checkbox" ${rootUI.dataset.art === "on" ? "checked" : ""} data-change="toggle-art"> 显示画布装饰</label>
+-    <label>经典配色</label><div class="swatches">${Object.entries(PALETTES)
++    <div class="paletteRow"><label>经典配色</label><label class="prefCheck"><input type="checkbox" ${readPref("managedEntry", "off") === "on" ? "checked" : ""} data-change="toggle-managed"> 显示「启动托管」入口</label></div><div class="swatches">${Object.entries(PALETTES)
+       .slice(0, 4)
+       .map(
+         ([k, v]) =>
+@@ -5670,38 +6277,9 @@ function batchShotVideos(set, story) {
+   return summary;
+ }
+ 
+-// ---------- Material gap generation queue ----------
+-
+-const materialQueue = [];
+-let materialQueueRunning = false;
+-
+-function hasLiveJob() {
+-  return store.current.nodes.some((node) => node.job || node.submissionId || node.busy);
+-}
+-
+-async function advanceMaterialQueue() {
+-  if (materialQueueRunning) return;
+-  materialQueueRunning = true;
+-  try {
+-    while (materialQueue.length) {
+-      if (hasLiveJob()) return;
+-      const id = materialQueue.shift();
+-      const node = get(id);
+-      if (!node || node.completed || node.path) continue;
+-      try {
+-        await runNode(id, store.current, "");
+-      } catch {
+-        continue;
+-      }
+-      if (!node.job && !node.busy && !node.submissionId) continue;
+-      return;
+-    }
+-  } finally {
+-    materialQueueRunning = false;
+-  }
+-}
++// ---------- Material gap scaffolding (no auto-run) ----------
+ 
+-async function generateMaterials(storyId, key, all) {
++function generateMaterials(storyId, key, all) {
+   const story = get(storyId);
+   if (story?.k !== "story") return toast("来源创作台已删除");
+   const gaps = materialGaps(storyShots(story), {
+@@ -5711,40 +6289,45 @@ async function generateMaterials(storyId, key, all) {
+     storyId: story.id,
+   });
+   const targets = all ? gaps : gaps.filter((gap) => gap.key === key);
++  if (!targets.length) return toast("没有待生成的素材");
++  if (!all && targets.some((gap) => gap.generate?.kind === "model3d")) {
++    return toast("建模由建模负责人处理，暂不支持自动生成");
++  }
+   const ready = targets.filter((gap) => gap.canGenerate);
+   const blocked = targets.length - ready.length;
+   if (!ready.length) {
+-    return toast(blocked ? "这些素材暂时不能生成（缺生成提示词或正在生成）" : "没有待生成的素材");
++    if (targets.some((gap) => gap.nodeState === "running")) return toast("素材正在生成，请稍候");
++    if (targets.some((gap) => gap.generate?.kind === "model3d")) {
++      return toast("建模由建模负责人处理，暂不支持自动生成");
++    }
++    if (targets.every((gap) => gap.nodeId)) {
++      return toast("素材节点已搭好，运行请到节点上点「开始生成」");
++    }
++    return toast("这些素材缺生成提示词，先在素材卡里补「生成」列");
+   }
+   snapshot();
+-  const created = [];
++  const built = [];
+   for (const gap of ready) {
+-    const { node, created: fresh } = ensureMaterialNode(store.current, story, gap, uid);
+-    if (fresh) created.push(node);
++    const result = ensureMaterialNode(store.current, story, gap, uid);
++    if (result.created) built.push(result);
+   }
+-  if (created.length) {
+-    let x = story.x;
+-    const baseY = story.y + (el(story)?.offsetHeight || 700) + 80;
+-    for (const node of created) {
+-      const spot = freeSpot(x, baseY, 320, 240);
+-      node.x = spot.x;
+-      node.y = spot.y;
+-      x = spot.x + 360;
++  let y = story.y + (el(story)?.offsetHeight || 700) + 80;
++  for (const { node, prompt } of built) {
++    const promptSpot = freeSpot(story.x, y, 320, 180);
++    if (prompt) {
++      prompt.x = promptSpot.x;
++      prompt.y = promptSpot.y;
+     }
++    const spot = freeSpot(promptSpot.x + 380, promptSpot.y, 340, 240);
++    node.x = spot.x;
++    node.y = spot.y;
++    y = Math.max(promptSpot.y + 200, spot.y + 260) + 60;
+   }
+   store.notify("material-gen");
+   draw();
+   save();
+-  let queued = 0;
+-  for (const gap of ready) {
+-    const node = materialNodeOf(store.current.nodes, story.id, gap.key);
+-    if (!node || node.k === "scene") continue;
+-    materialQueue.push(node.id);
+-    queued += 1;
+-  }
+-  void advanceMaterialQueue();
+-  const built = created.length ? `新建 ${created.length} 个节点` : "复用已有节点";
+-  toast(`素材生成 · ${built}${queued ? ` · 排队 ${queued}` : ""}${blocked ? ` · 跳过 ${blocked}` : ""}`);
++  const summary = built.length ? `搭好 ${built.length} 组节点` : "复用已有节点";
++  toast(`素材搭台 · ${summary} · 待运行${blocked ? ` · 跳过 ${blocked}` : ""}`);
+ }
+ 
+ const director = new DirectorEngine({
+@@ -5794,6 +6377,7 @@ function newWork(k) {
+   panel.hidden = true;
+   const B = store.current;
+   const n = createNode(k, Math.max(0, ...B.nodes.map((a) => a.x)) + 650, 0, [], uid);
++  if (k === "story") n.deskSkeleton = true;
+   snapshot();
+   B.nodes.push(n);
+   store.notify("new-work");
+@@ -5802,7 +6386,7 @@ function newWork(k) {
+ }
+ 
+ function directorHome() {
+-  const list = store.current.nodes.filter((n) => isSpecial(n.k));
++  const list = store.current.nodes.filter((n) => isSpecial(n.k) && n.k !== "script");
+   show(
+     "导演台",
+     `<div class="workBtns">${actionBtn("new-work", "新建创作", "plus", { arg: "story" })}${actionBtn("existing-videos", "接管已有视频", "workflow")}${actionBtn("new-work", "剪辑台", "scissors", { arg: "cut" })}${actionBtn("new-work", "场景", "box", { arg: "scene" })}</div><p>创作 → 分镜 → 生成 → 审片 → 剪辑</p>${list.map((n) => actionBtn("jump", `${names[n.k]} · ${(n.note || n.idea || n.id).slice(0, 26)}`, glyph[n.k], { node: n.id })).join("")}${actionBtn("open-provider-tab", "共用提示词模型", "settings")}${actionBtn("read-book", "托管工作手册", "book-open")}<p>托管只运行本次勾选的镜头。右键生成节点顶部可单独设审核点。运行期间保持当前画布打开。</p>`,
+@@ -6115,6 +6699,135 @@ document.addEventListener("click", (e) => {
+       save();
+       return draw();
+     }
++    case "desk-send":
++    case "desk-retry": return deskSend(nodeId);
++    case "desk-material": {
++      const story = get(nodeId);
++      if (story) pickDeskMaterial(story, arg);
++      return;
++    }
++    case "desk-split": {
++      const story = get(nodeId);
++      if (story) return director.execute(story.id, "split");
++      return;
++    }
++    case "script-edit":
++    case "script-next": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      if (action === "script-edit" || arg === "self") {
++        beginScriptEdit(story);
++        draw();
++        save();
++        const card = scriptCardEl(story);
++        const field =
++          card?.querySelector('[data-input="script-block"][data-prop="content"]') ||
++          card?.querySelector('[data-input="script-paste"]');
++        if (field instanceof HTMLElement) field.focus();
++        return;
++      }
++      return director.execute(story.id, "board").then(() => {
++        const live = get(story.id);
++        if (!live) return;
++        draw();
++        save();
++        if (live.md) toast(`分镜已写好 · ${parseShots(live.md).length} 镜`);
++      });
++    }
++    case "script-cancel": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      cancelScriptEdit(story);
++      draw();
++      save();
++      return;
++    }
++    case "script-save": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      snapshot();
++      saveScriptDraft(story);
++      store.notify("script-save");
++      draw();
++      save();
++      toast("剧本已保存");
++      return;
++    }
++    case "script-add-block": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      const doc = scriptDraftDocOf(story);
++      const block = addScriptBlock(doc, Number(btn.dataset.scene), arg || "action");
++      if (!block) return;
++      save();
++      draw();
++      return;
++    }
++    case "script-block-remove": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      const removed = removeScriptBlock(
++        scriptDraftDocOf(story),
++        Number(btn.dataset.scene),
++        Number(btn.dataset.block),
++      );
++      if (!removed) return;
++      save();
++      draw();
++      return;
++    }
++    case "script-block-move": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      const result = moveScriptBlock(
++        scriptDraftDocOf(story),
++        Number(btn.dataset.scene),
++        Number(btn.dataset.block),
++        arg === "up" ? -1 : 1,
++      );
++      if (!result.moved) return;
++      save();
++      draw();
++      if (result.notice) toast(result.notice);
++      return;
++    }
++    case "script-parse-paste": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      const text = String(story.scriptPaste || "").trim();
++      if (!text) return toast("先粘贴整段剧本或 AI 回复");
++      story.scriptDraftDoc = ensureScriptScene(parseScriptText(text));
++      delete story.scriptPaste;
++      save();
++      draw();
++      toast("已按场解析，认不出的内容保留为原文块");
++      return;
++    }
++    case "script-detach": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      snapshot();
++      const node = detachScriptCard(store.current, story, story.x + 1040, story.y + 60, uid);
++      if (!node) return;
++      selected = node.id;
++      store.notify("script-detach");
++      draw();
++      save();
++      toast("剧本卡已放到画布 · 拖回台内或点「收回」");
++      return;
++    }
++    case "script-recall": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      snapshot();
++      dockScriptCard(store.current, story);
++      selected = story.id;
++      store.notify("script-dock");
++      draw();
++      save();
++      toast("剧本卡已收回台内");
++      return;
++    }
+     case "more-history": return paintHistory(historyLimit + 24);
+     case "reuse-record": return reuseRecord(Number(idx), false);
+     case "reuse-prompt": return reuseRecord(Number(idx), true);
+@@ -6337,6 +7050,11 @@ document.addEventListener("click", (e) => {
+       }
+       return;
+     }
++    case "zoom-close": return closeZoom();
++    case "zoom-reset": return resetZoom();
++    case "zoom-fit": return fitZoom();
++    case "zoom-prev": return stepZoom(-1);
++    case "zoom-next": return stepZoom(1);
+     case "preview-clip": return previewClip(nodeId, Number(idx));
+     case "move-clip": {
+       const i = Number(idx);
+@@ -6379,9 +7097,32 @@ document.addEventListener("change", async (e) => {
+     return;
+   }
+   const target = /** @type {HTMLInputElement} */ (hit);
+-  const { change, node: nodeId, fieldKey, from, prop, idx, ref, shot } = target.dataset;
++  const { change, node: nodeId, fieldKey, from, prop, idx, ref, shot, scene, block: blockIndex } = target.dataset;
+ 
+   switch (change) {
++    case "script-block-type": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (!story) return;
++      const result = setScriptBlockType(
++        scriptDraftDocOf(story),
++        Number(scene),
++        Number(blockIndex),
++        target.value,
++      );
++      if (!result.ok) return;
++      save();
++      draw();
++      if (result.notice) toast(result.notice);
++      return;
++    }
++    case "script-block-lang": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      const block = story?.scriptDraftDoc?.scenes?.[Number(scene)]?.blocks?.[Number(blockIndex)];
++      if (!block) return;
++      block.lang = Object.hasOwn(SCRIPT_LANGUAGES, target.value) ? target.value : "";
++      save();
++      return;
++    }
+     case "set-val": return setVal(nodeId, fieldKey, target.value);
+     case "ref-text": {
+       const n = get(nodeId);
+@@ -6609,6 +7350,7 @@ document.addEventListener("change", async (e) => {
+     case "set-theme": return setTheme(target.value);
+     case "liquid-glass": return setLiquidGlass(target.value === "on");
+     case "toggle-art": rootUI.dataset.art = localStorage.telaArt = target.checked ? "on" : "off"; return;
++    case "toggle-managed": writePref("managedEntry", target.checked ? "on" : "off"); return draw();
+     case "dock-side": localStorage.telaDock = target.value; return dockToolbar(target.value);
+     case "grab-mode": writePref("grabMode", target.value); return draw();
+     case "bg-mode": return background(target.value);
+@@ -6662,12 +7404,41 @@ document.addEventListener("input", (e) => {
+   ) {
+     return;
+   }
+-  const { input: kind, node: nodeId, prop, ref, unit } = target.dataset;
++  const { input: kind, node: nodeId, prop, ref, unit, scene, block: blockIndex } = target.dataset;
+ 
+   switch (kind) {
++    case "desk-chat": {
++      const n = get(nodeId);
++      if (n) {
++        n.deskInput = target.value;
++        save();
++      }
++      return;
++    }
++    case "script-block": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      const block = story?.scriptDraftDoc?.scenes?.[Number(scene)]?.blocks?.[Number(blockIndex)];
++      if (!block) return;
++      block[prop] = target.value;
++      if (prop === "content") {
++        block.lang = detectLanguage(target.value);
++        const select = target.closest(".scriptBlockEdit")?.querySelector('[data-change="script-block-lang"]');
++        if (select instanceof HTMLSelectElement) select.value = block.lang;
++      }
++      save();
++      return;
++    }
++    case "script-paste": {
++      const story = scriptStoryOf(store.current.nodes, get(nodeId));
++      if (story) {
++        story.scriptPaste = target.value;
++        save();
++      }
++      return;
++    }
+     case "inline-prompt": {
+       const n = get(nodeId);
+-      if (!n) return;
++      if (!n || n.k === "video") return;
+       const source = inlinePromptSource(n);
+       if (source.node) source.node.text = target.value;
+       else n.p.prompt = target.value;
+diff --git a/js/board-graph.js b/js/board-graph.js
+index 1c1dadf..d2d087f 100644
+--- a/js/board-graph.js
++++ b/js/board-graph.js
+@@ -1,6 +1,6 @@
+ // Zero-DOM Deep Board Graph, Resolution Math, Prompt Helpers & Theme Validation Module.
+ 
+-const SPECIAL_KINDS = new Set(["story", "cut", "scene", "shotset"]);
++const SPECIAL_KINDS = new Set(["story", "script", "cut", "scene", "shotset"]);
+ 
+ export const NODE_NAMES = {
+   text: "提示词",
+@@ -13,6 +13,7 @@ export const NODE_NAMES = {
+   upscale: "Tela 超分辨率",
+   seedvr: "SeedVR2 · 视频超分",
+   story: "AI 创作",
++  script: "剧本卡",
+   shotset: "分镜集合",
+   scene: "场景搭建",
+   cut: "剪辑台",
+@@ -20,6 +21,7 @@ export const NODE_NAMES = {
+ 
+ export const NODE_GLYPHS = {
+   story: "notebook-pen",
++  script: "notebook-pen",
+   shotset: "gallery-vertical",
+   scene: "box",
+   cut: "scissors",
+@@ -316,6 +318,9 @@ export function storyStrictOf(board) {
+ // is always allowed so nobody gets stuck with an old link.
+ export function connectionRule(board, fromNode, toNode) {
+   if (!fromNode || !toNode) return { ok: false, reason: "连接失败，请重试" };
++  if (fromNode.k === "script" || toNode.k === "script") {
++    return { ok: false, reason: "剧本卡是托管卡：归属创作台，不参与自由连线" };
++  }
+   const linked = (toNode.links || []).includes(fromNode.id);
+   if (!linked && toNode.k === "story" && storyStrictOf(board)) {
+     return {
+diff --git a/js/creation-desk.js b/js/creation-desk.js
+new file mode 100644
+index 0000000..07cd30a
+--- /dev/null
++++ b/js/creation-desk.js
+@@ -0,0 +1,115 @@
++// Creation desk skeleton state: empty desk -> script card, desk/canvas docks.
++// Pure helpers only; the view layer owns rendering and AI calls.
++
++import { createNode } from "./board-graph.js";
++import {
++  cloneScriptDoc,
++  ensureScriptScene,
++  normalizeScriptDoc,
++  scriptDocOf,
++  scriptDocToText,
++} from "./script-doc.js";
++
++export const DESK_MANUAL = [
++  "在下方对话里描述想拍的内容：人物、目标、场景、时长。",
++  "发送后 AI 写一版剧本正文，放进台内的「剧本卡」；失败可重试，输入不会丢。",
++  "「我自己写」直接编辑正文；「只写分镜」让 AI 只产出分镜。",
++  "剧本卡可以拖到画布上自由摆放，归属仍是这台创作台，点「收回」放回台内。",
++];
++
++export const DESK_MATERIALS = [
++  { kind: "image", label: "图像", accept: "image/*", icon: "image" },
++  { kind: "video", label: "视频", accept: "video/*", icon: "clapperboard" },
++  { kind: "audio", label: "音频", accept: "audio/*", icon: "music" },
++  { kind: "text", label: "文本", accept: ".txt,.md,.markdown,.json,text/plain,text/markdown,application/json", icon: "type" },
++];
++
++export function isDeskStory(n) {
++  return n?.k === "story" && n.deskSkeleton === true;
++}
++
++/** The desk keeps the script card visible once a chat turn has been sent. */
++export function deskStarted(n) {
++  return Boolean(n?.deskSent || n?.script);
++}
++
++export function scriptText(n) {
++  return String(n?.script || "");
++}
++
++export function scriptDraftOf(n) {
++  return n?.scriptMode === "edit" ? String(n.scriptDraft ?? scriptText(n)) : scriptText(n);
++}
++
++export function beginScriptEdit(n) {
++  if (!n) return null;
++  n.scriptMode = "edit";
++  n.scriptDraft = scriptText(n);
++  n.scriptDraftDoc = ensureScriptScene(cloneScriptDoc(scriptDocOf(n)));
++  return n;
++}
++
++export function cancelScriptEdit(n) {
++  if (!n) return null;
++  n.scriptMode = "read";
++  delete n.scriptDraft;
++  delete n.scriptDraftDoc;
++  return n;
++}
++
++/** 保存结构化剧本，同时把纯文本写回 story.script 供旧链路使用。 */
++export function saveScriptDraft(n) {
++  if (!n) return null;
++  const doc = normalizeScriptDoc(n.scriptDraftDoc || scriptDocOf(n));
++  n.scriptDoc = doc;
++  n.script = scriptDocToText(doc);
++  n.scriptMode = "read";
++  n.deskSent = true;
++  delete n.scriptDraft;
++  delete n.scriptDraftDoc;
++  return n;
++}
++
++export function scriptNodeOf(nodes = [], storyId = "") {
++  return nodes.find((node) => node.k === "script" && node.owner === storyId) || null;
++}
++
++/** Resolve either the desk story itself or its canvas script card. */
++export function scriptStoryOf(nodes = [], node) {
++  if (!node) return null;
++  if (node.k === "story") return node;
++  if (node.k !== "script") return null;
++  return nodes.find((item) => item.id === node.owner) || null;
++}
++
++export function detachScriptCard(board, story, x, y, idGen) {
++  if (!board || !story) return null;
++  story.scriptPos = "canvas";
++  let node = scriptNodeOf(board.nodes, story.id);
++  if (!node) {
++    node = createNode("script", x, y, [], idGen);
++    node.owner = story.id;
++    node.createdBy = "desk";
++    node.note = "剧本卡 · 归属创作台";
++    board.nodes.push(node);
++  } else {
++    node.x = x;
++    node.y = y;
++  }
++  return node;
++}
++
++export function dockScriptCard(board, story) {
++  if (!board || !story) return null;
++  story.scriptPos = "desk";
++  board.nodes = board.nodes.filter((node) => !(node.k === "script" && node.owner === story.id));
++  return story;
++}
++
++/** Overlap ratio of the dragged card inside the desk card, for drag-to-dock. */
++export function overlapRatio(a, b) {
++  if (!a || !b || !a.width || !a.height) return 0;
++  const width = Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left));
++  const height = Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
++  return (width * height) / (a.width * a.height);
++}
+diff --git a/js/director.js b/js/director.js
+index 2944253..428a4c2 100644
+--- a/js/director.js
++++ b/js/director.js
+@@ -1208,6 +1208,7 @@ export class DirectorEngine {
+     p.snapshot?.();
+     p.newWork("story");
+     const host = B.nodes.at(-1);
++    delete host.deskSkeleton;
+     host.shots = [];
+     for (const [i, v] of nodes.entries()) {
+       const promptNode = v.links.map(getNode).find((m) => m?.k === "text");
+diff --git a/js/engines.js b/js/engines.js
+index 3cc8088..9b9f571 100644
+--- a/js/engines.js
++++ b/js/engines.js
+@@ -432,7 +432,10 @@ export const studioAdapter = {
+   },
+ 
+   validate(node, payload, getNode) {
+-    if (["video", "image"].includes(node.k) && !payload.prompt?.trim()) {
++    if (node.k === "video" && !payload.prompt?.trim()) {
++      return "接一个提示词节点，或从分镜节点生成";
++    }
++    if (node.k === "image" && !payload.prompt?.trim()) {
+       return "请先填写并连接提示词";
+     }
+     const workflow = workflowForPayload(node.k, payload);
+diff --git a/js/job-lifecycle.js b/js/job-lifecycle.js
+index db9e332..69f6918 100644
+--- a/js/job-lifecycle.js
++++ b/js/job-lifecycle.js
+@@ -425,7 +425,9 @@ export function createJobController(ports) {
+       // Point at the exact missing input, so the card can highlight it instead
+       // of only showing a message.
+       const field = /提示词/.test(validationErr)
+-        ? "prompt"
++        ? n.k === "video"
++          ? ""
++          : "prompt"
+         : workflowMissingField(workflowForPayload(n.k, payload), payload) || "";
+       return ports.markValidation(n, validationErr, field);
+     }
+diff --git a/js/material-gaps.js b/js/material-gaps.js
+index 7669de0..d242ac4 100644
+--- a/js/material-gaps.js
++++ b/js/material-gaps.js
+@@ -4,6 +4,7 @@
+ // Pure apart from the board mutation helpers; no DOM and no network here.
+ 
+ import { createNode } from "./board-graph.js";
++import { shotVideoParams } from "./collection.js";
+ import {
+   assetKeyFor,
+   assetKindOfPath,
+@@ -124,6 +125,7 @@ export function materialGaps(
+           shots: [],
+           card,
+           generate: card?.generate || null,
++          sample: shot,
+         };
+         gaps.set(key, gap);
+       }
+@@ -144,8 +146,7 @@ export function materialGaps(
+             : node.job || node.busy || node.submissionId
+               ? "running"
+               : "idle";
+-      const buildable =
+-        gap.generate?.kind !== "model3d" || nodeState === "missing" || nodeState === "failed";
++      const buildable = nodeState === "missing" || nodeState === "failed";
+       return {
+         ...gap,
+         reasons: [...gap.reasons],
+@@ -153,11 +154,9 @@ export function materialGaps(
+         nodeId: node?.id || "",
+         nodeKind: node?.k || "",
+         nodeState,
++        // model3d is owned by the modelling lead: never scaffolded here.
+         canGenerate:
+-          Boolean(gap.generate?.prompt) &&
+-          buildable &&
+-          nodeState !== "running" &&
+-          nodeState !== "ready",
++          gap.generate?.kind !== "model3d" && Boolean(gap.generate?.prompt) && buildable,
+       };
+     })
+     .sort(
+@@ -173,17 +172,63 @@ export function materialNodeOf(nodes = [], storyId = "", key = "") {
+   return nodes.find((node) => node.materialKey === materialKey) || null;
+ }
+ 
++/** Editable prompt scaffold: anchor + views + the card's generation hint. */
++export function materialPromptText(gap) {
++  const card = gap.card || {};
++  const parts = [`${gap.role}·${gap.name}`];
++  const brief = String(card.brief || "").trim();
++  const views = Array.isArray(card.views) ? card.views.filter(Boolean) : [];
++  const prompt = String(gap.generate?.prompt || "").trim();
++  if (brief) parts.push(brief);
++  if (views.length) parts.push(`视图：${views.join("、")}`);
++  if (prompt) parts.push(prompt);
++  return parts.join("，");
++}
++
++function applyMaterialParams(node, gap) {
++  const shot = gap.sample || {};
++  if (node.k === "video") {
++    node.p = { ...(node.p || {}), ...shotVideoParams(shot) };
++    return;
++  }
++  if (node.k === "image") {
++    const aspect = String(shot.aspect || "").trim();
++    if (/^\d+:\d+$/.test(aspect)) node.p.aspect = aspect;
++    const resolution = String(shot.resolution || "").toLowerCase();
++    if (["4mp", "8mp", "16mp"].includes(resolution)) node.p.megapixels = resolution;
++  }
++}
++
+ /**
+- * Create or reuse the generation node of one gap. `model3d` becomes a scene
+- * node (built manually), image/video map to the matching generation node.
++ * Scaffold one gap: an editable prompt node plus an image/video generation
++ * node wired together, parked at "待运行". Nothing is submitted automatically.
++ * model3d gaps are deliberately not scaffolded.
+  */
+ export function ensureMaterialNode(board, story, gap, idGen) {
++  if (gap.generate?.kind === "model3d") {
++    return { node: null, prompt: null, created: false, createdPrompt: false };
++  }
+   const materialKey = materialKeyFor(story.id, gap.key);
+   const existing = board.nodes.find((node) => node.materialKey === materialKey);
+-  if (existing) return { node: existing, created: false };
+-  const kind =
+-    gap.generate?.kind === "model3d" ? "scene" : gap.generate?.kind === "video" ? "video" : "image";
+-  const node = createNode(kind, 0, 0, [], idGen);
++  if (existing) {
++    return {
++      node: existing,
++      prompt: board.nodes.find((node) => node.materialFor === materialKey) || null,
++      created: false,
++      createdPrompt: false,
++    };
++  }
++  const kind = gap.generate?.kind === "video" ? "video" : "image";
++  const prompt = createNode("text", 0, 0, [], idGen);
++  Object.assign(prompt, {
++    text: materialPromptText(gap),
++    shot: `素材提示词 · ${gap.role}·${gap.name}`,
++    owner: story.id,
++    createdBy: "material",
++    materialFor: materialKey,
++    note: "素材生成提示词 · 可编辑",
++  });
++  const node = createNode(kind, 0, 0, [prompt.id], idGen);
+   Object.assign(node, {
+     shot: `${gap.role}·${gap.name}`,
+     owner: story.id,
+@@ -193,11 +238,11 @@ export function ensureMaterialNode(board, story, gap, idGen) {
+     assetName: gap.name,
+     assetRole: gap.role,
+     note: "素材生成 · 素材卡",
+-    msg: kind === "scene" ? "待搭建 3D 场景" : "待生成",
++    msg: "待运行",
+   });
+-  node.p = { ...(node.p || {}), prompt: gap.generate?.prompt || "" };
+-  board.nodes.push(node);
+-  return { node, created: true };
++  applyMaterialParams(node, gap);
++  board.nodes.push(prompt, node);
++  return { node, prompt, created: true, createdPrompt: true };
+ }
+ 
+ /**
+diff --git a/js/script-doc.js b/js/script-doc.js
+new file mode 100644
+index 0000000..c12b391
+--- /dev/null
++++ b/js/script-doc.js
+@@ -0,0 +1,368 @@
++// 剧本结构第一版：场 → 元素块。只处理剧本层，镜头仍留在分镜层。
++// 这里保持纯数据与纯函数，视图层负责渲染，story.script 仍作为兼容的纯文本出口。
++
++export const SCRIPT_BLOCK_TYPES = ["action", "dialogue", "sound", "transition", "text", "free"];
++
++export const SCRIPT_BLOCK_LABELS = {
++  action: "动作",
++  dialogue: "对白",
++  sound: "声音",
++  transition: "转场",
++  text: "文字",
++  free: "原文",
++};
++
++export const SCRIPT_LANGUAGES = {
++  "": "未标",
++  zh: "中文",
++  en: "英文",
++  mixed: "中英",
++};
++
++export const TRANSITION_NOTICE = "转场只能放在场尾，已自动移到最后";
++
++const CJK = /[\u3400-\u9fff]/;
++const LATIN = /[A-Za-z]/;
++
++const SCENE_TAGGED =
++  /^\s*(?:#{1,6}\s*)?场(?:景)?\s*(?:#|第)?\s*(\d{1,3}|[一二三四五六七八九十]{1,3})\s*(?:[｜|:：]\s*(.*?))?\s*$/i;
++const SCENE_PIPE =
++  /^\s*(?:#{1,6}\s*)?(\d{1,3}|[一二三四五六七八九十]{1,3})\s*[｜|]\s*(.+)$/;
++const SCENE_HINT = /内景|外景|内外景|日景|夜景|清晨|黄昏|白天|夜晚|深夜|INT\.?|EXT\.?/i;
++
++const SPACE_WORD = /^(?:内景|外景|内外景|内|外|INT\.?|EXT\.?|INT\/EXT)$/i;
++const TIME_WORD =
++  /^(?:日|夜|日景|夜景|晨|清晨|早晨|白天|中午|下午|黄昏|傍晚|深夜|午夜|凌晨|黎明|DAY|NIGHT|DAWN|DUSK|MORNING|EVENING|AFTERNOON)$/i;
++
++const SCENE_META_LINE = /^(地点|场景|场地|时间|时段|内外景|景别|摘要|概要)\s*[:：]\s*(.+)$/;
++const DURATION_LINE = /^(?:时长|起止|片长|秒数)\s*[:：]/;
++const DURATION_TOKEN = /^\d+(?:\.\d+)?\s*(?:[-~—至]\s*\d+(?:\.\d+)?)?\s*秒?$/;
++
++const TRANSITION_HEAD =
++  /^(?:转场|切至|切到|淡出|淡入|叠化|硬切|黑场|闪白|划像|FADE(?:\s*(?:IN|OUT|TO))?|CUT(?:\s*TO)?|DISSOLVE|TRANSITION)/i;
++const SOUND_LINE = /^(?:音效|环境声|环境音|声音|音乐|配乐|SFX|SOUND(?:\s*EFFECT)?|MUSIC|BGM)\s*[:：]\s*(.+)$/i;
++const SUBTITLE_LINE = /^(?:字幕|SUBTITLE)\s*[:：]\s*(.+)$/i;
++const TEXT_LINE = /^(?:屏幕文字|画面文字|标题|文字|TEXT|TITLE)\s*[:：]\s*(.+)$/i;
++const ACTION_LINE = /^(?:动作)\s*[:：]\s*(.+)$/;
++const ACTION_MARK = /^[△▲]\s*(.+)$/;
++const DIALOGUE_LINE =
++  /^([^：:。！？!?，,；;\n]{1,24}?)\s*(?:[（(]([^）)]{0,24})[）)])?\s*[:：]\s*(.+)$/;
++const META_SPEAKER =
++  /^(?:主线|梗概|大纲|简介|片名|剧名|标题|总长|时长|起止|场次|镜头|景别|素材|参考|状态|模式|备注|说明|提示|地点|时间|摘要|内外景|人物|角色)$/;
++const META_LINE_START =
++  /^(?:\||#|>|```|注[:：]|备注[:：]|说明[:：]|提示[:：]|主线[:：]|梗概[:：]|大纲[:：]|简介[:：]|片名[:：]|标题[:：])/;
++
++function str(value) {
++  return typeof value === "string" ? value : value == null ? "" : String(value);
++}
++
++export function detectLanguage(text) {
++  const value = str(text);
++  const cjk = CJK.test(value);
++  const latin = LATIN.test(value);
++  if (cjk && latin) return "mixed";
++  if (cjk) return "zh";
++  if (latin) return "en";
++  return "";
++}
++
++export function normalizeBlock(block = {}) {
++  return {
++    type: SCRIPT_BLOCK_TYPES.includes(block.type) ? block.type : "free",
++    content: str(block.content),
++    lang: Object.hasOwn(SCRIPT_LANGUAGES, block.lang) ? block.lang : "",
++    speaker: str(block.speaker),
++    emotion: str(block.emotion),
++    note: str(block.note),
++  };
++}
++
++export function normalizeScene(scene = {}, index = 0) {
++  return {
++    no: str(scene.no) || String(index + 1),
++    place: str(scene.place),
++    time: str(scene.time),
++    space: str(scene.space),
++    summary: str(scene.summary),
++    blocks: (Array.isArray(scene.blocks) ? scene.blocks : []).map(normalizeBlock),
++  };
++}
++
++export function normalizeScriptDoc(doc) {
++  const scenes = Array.isArray(doc?.scenes) ? doc.scenes : [];
++  return { version: 1, scenes: scenes.map(normalizeScene) };
++}
++
++export function ensureScriptScene(doc) {
++  const next = normalizeScriptDoc(doc);
++  if (!next.scenes.length) next.scenes.push(normalizeScene({}, 0));
++  return next;
++}
++
++export function cloneScriptDoc(doc) {
++  return structuredClone(normalizeScriptDoc(doc));
++}
++
++/** 场里有结构化内容就用它，否则把现有纯文本按场解析出来。 */
++export function scriptDocOf(story) {
++  if (Array.isArray(story?.scriptDoc?.scenes) && story.scriptDoc.scenes.length) {
++    return normalizeScriptDoc(story.scriptDoc);
++  }
++  return parseScriptText(scriptTextOf(story));
++}
++
++function scriptTextOf(story) {
++  return str(story?.script);
++}
++
++function cleanSource(text) {
++  return str(text)
++    .replace(/^\uFEFF/, "")
++    .replace(/\r\n?/g, "\n")
++    .replace(/^```(?:markdown|md|text)?\s*\n([\s\S]*?)\n```$/i, "$1")
++    .trim();
++}
++
++function normalizeSpace(word) {
++  const value = str(word).trim();
++  if (/^(?:内|内景|INT\.?)$/i.test(value)) return "内景";
++  if (/^(?:外|外景|EXT\.?)$/i.test(value)) return "外景";
++  if (/内外景|INT\/EXT/i.test(value)) return "内外景";
++  return value;
++}
++
++function assignSceneMeta(meta, key, value) {
++  const text = str(value).trim();
++  if (!text) return;
++  if (/地点|场景|场地/.test(key)) meta.place ||= text;
++  else if (/时间|时段/.test(key)) meta.time ||= text;
++  else if (/内外景|景别/.test(key)) meta.space ||= normalizeSpace(text);
++  else if (/摘要|概要/.test(key)) meta.summary ||= text;
++}
++
++function sceneFromMeta(rest, number) {
++  const meta = { no: str(number), place: "", time: "", space: "", summary: "" };
++  for (const chunk of str(rest).split(/[｜|]/)) {
++    for (const token of chunk.split(/[·•]|\s+-\s+/)) {
++      const value = token.trim();
++      if (!value) continue;
++      const label = value.match(SCENE_META_LINE);
++      if (label) {
++        assignSceneMeta(meta, label[1], label[2]);
++        continue;
++      }
++      if (DURATION_LINE.test(value) || DURATION_TOKEN.test(value)) continue;
++      if (SPACE_WORD.test(value)) {
++        meta.space ||= normalizeSpace(value);
++        continue;
++      }
++      if (TIME_WORD.test(value)) {
++        meta.time ||= value;
++        continue;
++      }
++      if (!meta.place) meta.place = value;
++      else if (!meta.summary) meta.summary = value;
++    }
++  }
++  return meta;
++}
++
++function parseSceneHead(line) {
++  const tagged = line.match(SCENE_TAGGED);
++  if (tagged) return sceneFromMeta(tagged[2] || "", tagged[1]);
++  const piped = line.match(SCENE_PIPE);
++  if (piped) {
++    const rest = piped[2].trim();
++    const sceneLike = SCENE_HINT.test(rest) || (!/[。！？!?]/.test(rest) && rest.length <= 40);
++    if (sceneLike) return sceneFromMeta(rest, piped[1]);
++  }
++  return null;
++}
++
++function makeBlock(type, content, extra = {}) {
++  const text = str(content).trim();
++  return normalizeBlock({
++    ...extra,
++    type,
++    content: text,
++    lang: extra.lang ?? detectLanguage(text),
++  });
++}
++
++function parseBlockLine(line, scene) {
++  const meta = line.match(SCENE_META_LINE);
++  if (meta) {
++    if (!scene.blocks.some((block) => block.type !== "free")) {
++      assignSceneMeta(scene, meta[1], meta[2]);
++      return null;
++    }
++    return makeBlock("free", line);
++  }
++  if (DURATION_LINE.test(line)) return makeBlock("free", line);
++
++  if (TRANSITION_HEAD.test(line)) {
++    const label = line.match(
++      /^(?:转场|切至|切到|淡出|淡入|叠化|硬切|黑场|闪白|划像|FADE(?:\s*(?:IN|OUT|TO))?|CUT(?:\s*TO)?|DISSOLVE|TRANSITION)\s*[:：]\s*(.+)$/i,
++    );
++    return makeBlock("transition", label ? label[1] : line);
++  }
++  const sound = line.match(SOUND_LINE);
++  if (sound) return makeBlock("sound", sound[1]);
++  // 字幕不单独成块：并进对白，预览字幕再由对白派生。
++  const subtitle = line.match(SUBTITLE_LINE);
++  if (subtitle) return makeBlock("dialogue", subtitle[1], { speaker: "" });
++  const text = line.match(TEXT_LINE);
++  if (text) return makeBlock("text", text[1]);
++
++  const dialogue = line.match(DIALOGUE_LINE);
++  if (dialogue) {
++    const speaker = dialogue[1].trim();
++    if (!META_SPEAKER.test(speaker)) {
++      return makeBlock("dialogue", dialogue[3], {
++        speaker,
++        emotion: str(dialogue[2]).trim(),
++      });
++    }
++  }
++
++  const action = line.match(ACTION_LINE) || line.match(ACTION_MARK);
++  if (action) return makeBlock("action", action[1]);
++
++  if (META_LINE_START.test(line)) return makeBlock("free", line);
++  return makeBlock("action", line);
++}
++
++/**
++ * AI 返回的剧本（或用户整段输入）解析成场与块。
++ * 认不出的行按原文保留，不丢内容；没有场头时整段归入第 1 场。
++ */
++export function parseScriptText(text) {
++  const source = cleanSource(text);
++  if (!source) return { version: 1, scenes: [] };
++  const chunks = [];
++  const preamble = [];
++  let current = null;
++  for (const raw of source.split("\n")) {
++    const line = raw.trim();
++    if (!line) continue;
++    const head = parseSceneHead(line);
++    if (head) {
++      current = { meta: head, lines: [] };
++      chunks.push(current);
++      continue;
++    }
++    if (current) current.lines.push(line);
++    else preamble.push(line);
++  }
++  if (!chunks.length) chunks.push({ meta: {}, lines: preamble });
++  // 场头前的零散文字并入第一场，避免凭一个空场把场号顶乱。
++  else chunks[0].lines.unshift(...preamble);
++  const scenes = chunks.map((chunk, index) => {
++    const scene = normalizeScene({ ...chunk.meta, no: chunk.meta.no || String(index + 1) }, index);
++    for (const line of chunk.lines) {
++      const block = parseBlockLine(line, scene);
++      if (block) scene.blocks.push(block);
++    }
++    return scene;
++  });
++  return { version: 1, scenes };
++}
++
++/** 回写纯文本，旧的分镜生成、素材与缺口链路继续读 story.script。 */
++export function scriptDocToText(doc) {
++  const next = normalizeScriptDoc(doc);
++  const scenes = next.scenes
++    .map((scene) => {
++      const meta = [scene.space, scene.place, scene.time].filter(Boolean).join("·");
++      const useHead = next.scenes.length > 1 || Boolean(meta || scene.summary);
++      const lines = [];
++      if (useHead) lines.push(meta ? `场 ${scene.no}｜${meta}` : `场 ${scene.no}`);
++      if (scene.summary) lines.push(`摘要：${scene.summary}`);
++      for (const block of scene.blocks) {
++        const content = block.content.trim();
++        if (!content) continue;
++        if (block.type === "dialogue") {
++          const who = block.speaker
++            ? `${block.speaker}${block.emotion ? `（${block.emotion}）` : ""}：`
++            : "字幕：";
++          lines.push(`${who}${content}`);
++        } else if (block.type === "sound") {
++          lines.push(`音效：${content}`);
++        } else if (block.type === "text") {
++          lines.push(`文字：${content}`);
++        } else if (block.type === "transition") {
++          lines.push(TRANSITION_HEAD.test(content) ? content : `转场：${content}`);
++        } else {
++          lines.push(content);
++        }
++      }
++      return lines.join("\n");
++    })
++    .filter(Boolean);
++  return scenes.join("\n\n").trim();
++}
++
++/** 字幕不单独成块，始终由对白派生。 */
++export function deriveCaptions(doc) {
++  return normalizeScriptDoc(doc).scenes.flatMap((scene) =>
++    scene.blocks
++      .filter((block) => block.type === "dialogue" && block.content.trim())
++      .map((block) => ({
++        scene: scene.no,
++        speaker: block.speaker,
++        text: block.content,
++        lang: block.lang,
++      })),
++  );
++}
++
++/** 把所有转场块稳定地移到场尾，返回是否需要提示。 */
++export function settleTransitions(doc, sceneIndex) {
++  const scene = doc?.scenes?.[sceneIndex];
++  if (!scene?.blocks) return "";
++  const transitions = scene.blocks.filter((block) => block.type === "transition");
++  if (!transitions.length) return "";
++  const rest = scene.blocks.filter((block) => block.type !== "transition");
++  const moved = scene.blocks.some(
++    (block, index) => block.type === "transition" && index !== rest.length + transitions.indexOf(block),
++  );
++  scene.blocks = [...rest, ...transitions];
++  return moved ? TRANSITION_NOTICE : "";
++}
++
++export function addScriptBlock(doc, sceneIndex, type = "action") {
++  const scene = doc?.scenes?.[sceneIndex];
++  if (!scene) return null;
++  const block = normalizeBlock({ type });
++  scene.blocks.push(block);
++  settleTransitions(doc, sceneIndex);
++  return block;
++}
++
++export function removeScriptBlock(doc, sceneIndex, blockIndex) {
++  const scene = doc?.scenes?.[sceneIndex];
++  if (!scene || !Number.isInteger(blockIndex)) return false;
++  if (blockIndex < 0 || blockIndex >= scene.blocks.length) return false;
++  scene.blocks.splice(blockIndex, 1);
++  return true;
++}
++
++export function setScriptBlockType(doc, sceneIndex, blockIndex, type) {
++  const scene = doc?.scenes?.[sceneIndex];
++  const block = scene?.blocks?.[blockIndex];
++  if (!block) return { ok: false, notice: "" };
++  block.type = SCRIPT_BLOCK_TYPES.includes(type) ? type : "free";
++  const notice = settleTransitions(doc, sceneIndex);
++  return { ok: true, notice };
++}
++
++export function moveScriptBlock(doc, sceneIndex, blockIndex, delta) {
++  const scene = doc?.scenes?.[sceneIndex];
++  if (!scene || !Number.isInteger(blockIndex)) return { moved: false, notice: "" };
++  const target = blockIndex + delta;
++  if (target < 0 || target >= scene.blocks.length) return { moved: false, notice: "" };
++  const [block] = scene.blocks.splice(blockIndex, 1);
++  scene.blocks.splice(target, 0, block);
++  const notice = settleTransitions(doc, sceneIndex);
++  return { moved: true, notice };
++}
+diff --git a/js/zoom-view.js b/js/zoom-view.js
+new file mode 100644
+index 0000000..ad2c124
+--- /dev/null
++++ b/js/zoom-view.js
+@@ -0,0 +1,62 @@
++// Pure math for the in-canvas image zoom layer: fit, point-anchored wheel
++// zoom and pan. No DOM access so the interaction is unit-testable.
++
++export const ZOOM_MIN = 0.05;
++export const ZOOM_MAX = 8;
++
++export function clampZoom(scale) {
++  const value = Number(scale);
++  if (!Number.isFinite(value)) return 1;
++  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value));
++}
++
++/** Scale that fits a natural image size into the viewport with padding. */
++export function fitScale(width, height, viewWidth, viewHeight, padding = 32) {
++  const w = Number(width);
++  const h = Number(height);
++  const vw = Number(viewWidth);
++  const vh = Number(viewHeight);
++  if (!(w > 0 && h > 0 && vw > 0 && vh > 0)) return 1;
++  const usableW = Math.max(1, vw - padding * 2);
++  const usableH = Math.max(1, vh - padding * 2);
++  return clampZoom(Math.min(usableW / w, usableH / h));
++}
++
++/** Top-left offset that centres the scaled image in the viewport. */
++export function centerPosition(scale, width, height, viewWidth, viewHeight) {
++  return {
++    x: (Number(viewWidth) - Number(width) * scale) / 2,
++    y: (Number(viewHeight) - Number(height) * scale) / 2,
++  };
++}
++
++/**
++ * Wheel zoom around a viewport point: the image pixel under the cursor stays
++ * under the cursor because translate follows the scale ratio.
++ */
++export function zoomAtPoint(view, factor, point) {
++  const current = clampZoom(view.scale);
++  const scale = clampZoom(current * factor);
++  if (scale === current) return { scale: current, x: view.x, y: view.y };
++  const ratio = scale / current;
++  return {
++    scale,
++    x: point.x - (point.x - view.x) * ratio,
++    y: point.y - (point.y - view.y) * ratio,
++  };
++}
++
++export function panBy(view, dx, dy) {
++  return { scale: view.scale, x: view.x + Number(dx || 0), y: view.y + Number(dy || 0) };
++}
++
++/** Wrap-around index for arrow-key navigation inside the same image group. */
++export function stepIndex(index, length, step) {
++  const size = Math.max(0, Number(length) || 0);
++  if (!size) return 0;
++  return (((Number(index) + Number(step)) % size) + size) % size;
++}
++
++export function formatZoom(scale) {
++  return `${Math.round(clampZoom(scale) * 100)}%`;
++}
+diff --git a/scripts/portable.py b/scripts/portable.py
+index 937c68a..01be6d1 100644
+--- a/scripts/portable.py
++++ b/scripts/portable.py
+@@ -24,11 +24,11 @@ vendor/liquid.js vendor/icons.js vendor/LIQUID-GLASS-LICENSE.txt vendor/UI-LICEN
+ index.html
+ styles/style.css styles/skins.css styles/nodes.css styles/setup-ui.css styles/shell-ui.css styles/inspector.css styles/liquid.css
+ js/api.js js/app.js js/board-graph.js js/board-recovery-ui.js
+-js/card-renderer.js js/collection.js js/consistency.js js/director-batch.js js/director.js js/engines.js
++js/card-renderer.js js/collection.js js/consistency.js js/creation-desk.js js/director-batch.js js/director.js js/engines.js
+ js/frame-assets.js js/history.js js/inspector.js js/job-lifecycle.js js/material-gaps.js js/materials.js js/media-import.js
+ js/panel-controllers.js js/persistence.js js/post-production.js js/prompt-format.js js/prompt-templates.js
+-js/prompts.js js/reference-meta.js js/review.js js/setup-view.js js/slop.js js/snapshots.js
+-js/storyboard.js js/take-compare.js js/takes.js js/voice.js js/wires.js js/workflows.js js/writer-flow.js
++js/prompts.js js/reference-meta.js js/review.js js/script-doc.js js/setup-view.js js/slop.js js/snapshots.js
++js/storyboard.js js/take-compare.js js/takes.js js/voice.js js/wires.js js/workflows.js js/writer-flow.js js/zoom-view.js
+ mie-template/app/server.py
+ mie-template/custom_nodes/MieTela-H3Upscale/LICENSE
+ mie-template/custom_nodes/MieTela-H3Upscale/__init__.py
+diff --git a/scripts/preview.mjs b/scripts/preview.mjs
+index a42bafc..5fb0739 100644
+--- a/scripts/preview.mjs
++++ b/scripts/preview.mjs
+@@ -7,6 +7,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { createMockHost } from "../tests/e2e/mock-host.mjs";
++import { parseScriptText, scriptDocToText } from "../js/script-doc.js";
+ 
+ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+ const port = Number(process.env.TELA_PREVIEW_PORT || 4310);
+@@ -25,11 +26,40 @@ A soaked man in a grey trench coat steps onto the platform, neon signs reflectin
+ - 时长：4 秒
+ - 模式：首尾帧
+ - 状态：待生成
+-- 素材：角色·林默｜必需｜参考｜1；道具·黄铜钥匙｜可选｜参考｜2
++- 素材：角色·林默｜必需｜参考｜1；道具·黄铜钥匙｜可选｜参考｜2；道具·旧车票｜可选｜参考｜3
+ - 参考：角色卡·林默；场景卡·S1；首帧·picture1
+ 
+ Close-up of his hand clutching a torn ticket, rain dripping from the sleeve, shallow depth of field, flickering sign light.`;
+ 
++const DEMO_SCRIPT_TEXT = `场 1｜内景·站台·夜
++摘要：雨夜，林默在末班车前找回丢失的车票。
++
++△ 顶灯忽明忽暗，雨水顺着玻璃往下爬。
++林默（低声）：I thought you'd be gone.
++LIN MO: 车票还在我手里。
++广播（画外）：Last train to Harbor, boarding now.
++音效：远处列车进站，铁轨震动。
++转场：切至站台外。
++
++场 2｜外景·站台外·清晨
++摘要：雨停了，站台只剩一盏灯。
++
++CUT TO: 雨停了。
++他抬头看向电子屏，屏幕只剩一行英文。
++字幕：三年前
++转场：切至黑场。
++
++场 3｜内景·车厢·夜
++摘要：车票过期三年，他还是上了车。
++
++乘客（画外）：Mind the gap.
++乘务员：This ticket expired three years ago.
++林默：我知道。
++音效：车门合拢。`;
++
++const DEMO_SCRIPT_DOC = parseScriptText(DEMO_SCRIPT_TEXT);
++const DEMO_SCRIPT_SYNC = scriptDocToText(DEMO_SCRIPT_DOC);
++
+ const DEMO_NODES = [
+   {
+     id: "demo-story",
+@@ -73,6 +103,16 @@ const DEMO_NODES = [
+         requirement: "可选",
+         generate: { kind: "model3d", prompt: "黄铜钥匙 .blend + 三视图" },
+       },
++      {
++        key: "prop.旧车票",
++        role: "道具",
++        name: "旧车票",
++        aliases: ["车票"],
++        brief: "边缘撕裂、雨水浸软",
++        views: ["特写"],
++        requirement: "可选",
++        generate: { kind: "image", prompt: "湿透的旧车票特写，冷光" },
++      },
+     ],
+     textFiles: [{ name: "旁白.md", text: "列车进站时，林默想起了那封没寄出的信。" }],
+     prepTab: "md",
+@@ -80,6 +120,8 @@ const DEMO_NODES = [
+   { id: "demo-text", k: "text", x: 1020, y: 40, links: [], p: {}, text: "霓虹雨夜，镜头缓慢推进，湿润路面反射招牌。" },
+   { id: "demo-ref", k: "file", assetKey: "char.林默", assetName: "林默", x: 1020, y: 300, path: "E:/preview/ref.png", url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='152' height='96'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2367e8f9'/%3E%3Cstop offset='1' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='152' height='96' fill='url(%23g)'/%3E%3Ccircle cx='112' cy='30' r='14' fill='%23fff' opacity='.55'/%3E%3C/svg%3E", links: [], p: {} },
+   { id: "demo-set", k: "shotset", x: 980, y: 900, links: [], p: {}, owner: "demo-story", createdBy: "storyboard", portCount: 3, ports: [] },
++  { id: "demo-desk", k: "story", x: 20, y: 1120, links: [], p: {}, deskSkeleton: true, deskInput: "", assets: [], textFiles: [] },
++  { id: "demo-script", k: "story", x: 20, y: 1760, links: [], p: {}, deskSkeleton: true, deskSent: true, deskInput: "", script: DEMO_SCRIPT_SYNC, scriptDoc: DEMO_SCRIPT_DOC, assets: [], textFiles: [] },
+   { id: "demo-video", k: "video", x: 1430, y: 40, links: ["demo-text", "demo-ref"], p: { aspect: "16:9", mp: "0.5", seconds: 5, video_submode: "standard" } },
+   { id: "demo-extend", k: "video", x: 1430, y: 380, links: ["demo-text"], p: { aspect: "16:9", mp: "0.5", seconds: 5, video_submode: "extend" } },
+   { id: "demo-image", k: "image", x: 1430, y: 720, links: ["demo-text", "demo-ref"], p: { aspect: "16:9", megapixels: "4mp", image_submode: "inpaint" } },
+@@ -90,7 +132,7 @@ const DEMO_NODES = [
+ 
+ const BOOTSTRAP = `<script>
+ (() => {
+-  if (localStorage.getItem("telaPreviewSeed") !== "storyboard-3") {
++  if (localStorage.getItem("telaPreviewSeed") !== "storyboard-5") {
+     localStorage.setItem("telaBoards", JSON.stringify({
+       index: 0,
+       boards: [{
+@@ -102,7 +144,7 @@ const BOOTSTRAP = `<script>
+         nodes: ${JSON.stringify(DEMO_NODES)},
+       }],
+     }));
+-    localStorage.setItem("telaPreviewSeed", "storyboard-3");
++    localStorage.setItem("telaPreviewSeed", "storyboard-5");
+   }
+   localStorage.setItem("themeChoice", "dark");
+ })();
+@@ -315,6 +357,26 @@ const server = http.createServer(async (req, res) => {
+     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+     return res.end(JSON.stringify(SERVICE_MODES[serviceMode]));
+   }
++  // 创作台骨架：预览里给本地模型配置与一份剧本回复，对话流程可点通。
++  if (url.pathname === "/tools/config") {
++    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
++    return res.end(JSON.stringify({ base: "http://127.0.0.1:17888", model: "preview-mock", hasKey: false }));
++  }
++  if (url.pathname === "/prod/ai") {
++    await readBody(req);
++    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
++    return res.end(JSON.stringify({
++      text: JSON.stringify({
++        script:
++          "主线：雨夜里，林默要在列车进站前找回丢失的旧车票，全长约 30 秒。\n\n" +
++          "场 1｜外景·站台·夜｜0–12 秒\n雨水压住顶灯，林默冲上站台，手在风衣口袋里反复摸索，口袋空了。他停住，回头看向刚经过的长椅。\n\n" +
++          "场 2｜外景·站台·夜｜12–24 秒\n长椅下，一张湿透的旧车票贴着地面。林默蹲下，指尖刚碰到车票，列车进站的风把车票掀起。\n\n" +
++          "场 3｜外景·站台·夜｜24–30 秒\n他用手掌把车票按回地面，捏紧。车灯扫过他的脸，他抬头，列车门在身后打开。",
++        inventory: "参考 1 角色卡·林默：黑短发、左侧眉尾旧疤、深灰长风衣。参考 2 场景卡·S1：雨夜站台、冷白顶灯、湿地面反光。",
++        missing: "道具·旧车票：可选，需要一张湿透、边缘撕裂的车票特写。",
++      }),
++    }));
++  }
+   // 资产页 P2：预览里给出一份和 /prod/temp 同结构的清单，保留流程可点通。
+   if (url.pathname === "/prod/temp" && req.method === "GET") {
+     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+diff --git a/styles/style.css b/styles/style.css
+index d12f8a3..8cf3886 100644
+--- a/styles/style.css
++++ b/styles/style.css
+@@ -5117,3 +5117,444 @@ aside:has(.serviceCheck) > .title { margin-bottom: 0; }
+ .assetKept[data-tone="ok"] { background: color-mix(in srgb, var(--success) 12%, transparent); }
+ .assetState[data-state="deleting"] { color: #5a4a00; background: #efe7c8; }
+ .assetState[data-state="missing"] { color: #6b4a8c; background: #ece0f7; }
++
++/* In-canvas image zoom layer */
++.zoomLayer {
++  position: fixed;
++  inset: 0;
++  z-index: 80;
++  background: color-mix(in srgb, #05070b 82%, transparent);
++  backdrop-filter: blur(3px);
++}
++.zoomLayer[hidden] {
++  display: none;
++}
++.zoomCanvas {
++  position: absolute;
++  inset: 0;
++  overflow: hidden;
++  cursor: grab;
++  touch-action: none;
++  user-select: none;
++}
++.zoomLayer.dragging .zoomCanvas {
++  cursor: grabbing;
++}
++#zoomImage {
++  position: absolute;
++  top: 0;
++  left: 0;
++  max-width: none;
++  max-height: none;
++  transform-origin: 0 0;
++  user-select: none;
++  -webkit-user-drag: none;
++}
++.zoomHint {
++  position: absolute;
++  left: 50%;
++  bottom: 88px;
++  transform: translateX(-50%);
++  margin: 0;
++  color: rgba(255, 255, 255, 0.55);
++  font-size: 12px;
++  white-space: nowrap;
++  pointer-events: none;
++}
++.zoomBar {
++  position: absolute;
++  left: 50%;
++  bottom: 24px;
++  transform: translateX(-50%);
++  display: flex;
++  align-items: center;
++  gap: var(--space-1);
++  padding: 8px 10px;
++  border: thin solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14));
++  border-radius: 12px;
++  background: light-dark(rgba(255, 255, 255, 0.94), rgba(24, 26, 31, 0.94));
++  color: light-dark(#1a1a1a, #eee);
++  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
++}
++.zoomBar button {
++  flex: none;
++  width: auto;
++  justify-content: center;
++  padding: 4px 10px;
++  border: thin solid light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16));
++  border-radius: 8px;
++  background: transparent;
++  color: inherit;
++  font-size: 12px;
++  cursor: pointer;
++}
++.zoomBar button:hover {
++  background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
++}
++.zoomBar button:disabled {
++  opacity: 0.4;
++  cursor: default;
++}
++.zoomMeta {
++  min-width: 9em;
++  text-align: center;
++  font-size: 12px;
++  font-variant-numeric: tabular-nums;
++  opacity: 0.75;
++}
++@media (max-width: 640px) {
++  .zoomHint {
++    display: none;
++  }
++  .zoomBar {
++    gap: 4px;
++    padding: 6px;
++  }
++}
++
++#preferences .paletteRow {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: var(--space-1) var(--space-3);
++}
++#preferences .paletteRow > label,
++#preferences .prefCheck {
++  margin: 0;
++}
++#preferences .prefCheck {
++  display: inline-flex;
++  align-items: center;
++  gap: 6px;
++  font-size: var(--text-sm);
++  font-weight: 500;
++  white-space: nowrap;
++}
++#preferences .prefCheck input {
++  width: 16px;
++  height: 16px;
++  margin: 0;
++  accent-color: var(--key);
++}
++
++/* ---------- Creation desk skeleton (phase 1) ---------- */
++.workNode.story.deskSkeleton {
++  --node-default-width: max(640px, 46em);
++}
++.workNode.script {
++  --node-default-width: 420px;
++}
++.deskSkeleton {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-3);
++  padding-block: var(--space-1);
++}
++.deskSkeleton .deskManual {
++  margin: 0;
++}
++.deskSkeleton .deskManual ol {
++  margin: var(--space-1) 0 0;
++  padding-inline-start: var(--space-5);
++  color: var(--muted);
++  font-size: var(--text-sm);
++  line-height: 1.6;
++}
++.deskChat {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-2);
++}
++.deskChat textarea {
++  min-height: 84px;
++}
++.deskChatFoot,
++.deskMaterials {
++  display: flex;
++  align-items: center;
++  gap: var(--space-2);
++}
++.deskChatFoot small {
++  color: var(--muted);
++}
++.deskSend {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--space-1);
++  min-height: var(--space-8);
++  padding-inline: var(--space-3);
++  border-radius: var(--radius-ctrl);
++  background: var(--key);
++  color: var(--actionText);
++  font-weight: 600;
++}
++.deskSend:disabled {
++  opacity: 0.6;
++}
++.deskMaterials {
++  flex-wrap: wrap;
++  padding-top: var(--space-2);
++  border-top: 1px solid var(--line);
++}
++.deskMatLabel {
++  color: var(--muted);
++  font-size: var(--text-xs);
++}
++.deskMaterials button {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--space-1);
++  min-height: var(--space-8);
++  padding-inline: var(--space-2);
++  border: 1px solid var(--line);
++  border-radius: var(--radius-ctrl);
++  background: transparent;
++  color: var(--ink);
++  font-size: var(--text-xs);
++}
++.deskMaterials button:hover {
++  border-color: var(--line-strong);
++}
++.scriptCard {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-2);
++  padding: var(--space-3);
++  border: 1px solid var(--line);
++  border-radius: var(--radius-md);
++  background: var(--sheet);
++}
++.scriptCardHead {
++  display: flex;
++  align-items: center;
++  gap: var(--space-2);
++  min-height: var(--space-6);
++  cursor: grab;
++  user-select: none;
++}
++.scriptCard[data-docked="canvas"] .scriptCardHead {
++  cursor: default;
++}
++.scriptCardHead strong {
++  font-size: var(--text-sm);
++}
++.scriptCardHead small,
++.scriptPos {
++  color: var(--muted);
++  font-size: var(--text-xs);
++}
++.scriptBody {
++  color: var(--ink);
++  font-size: var(--text-sm);
++  line-height: 1.7;
++  white-space: pre-wrap;
++  overflow-wrap: anywhere;
++}
++.scriptEmpty {
++  color: var(--muted);
++}
++.scriptSceneRead + .scriptSceneRead {
++  margin-top: var(--space-3);
++  padding-top: var(--space-3);
++  border-top: 1px solid var(--line);
++}
++.scriptSceneTitle {
++  margin-bottom: var(--space-2);
++  color: var(--muted);
++  font-size: var(--text-xs);
++  font-weight: 600;
++}
++.scriptBody p {
++  margin: 0 0 var(--space-1);
++}
++.scriptDialogue {
++  display: flex;
++  align-items: baseline;
++  gap: var(--space-2);
++}
++.scriptSpeaker {
++  flex: none;
++  color: var(--key);
++  font-weight: 600;
++}
++.scriptSpeaker em {
++  color: var(--muted);
++  font-size: var(--text-xs);
++  font-style: normal;
++  font-weight: 400;
++}
++.scriptLine {
++  white-space: pre-wrap;
++}
++.scriptSound {
++  color: var(--muted);
++  font-style: italic;
++}
++.scriptTransition {
++  color: var(--muted);
++  font-size: var(--text-xs);
++  text-align: right;
++}
++.scriptText {
++  color: var(--key);
++}
++.scriptFree {
++  color: var(--muted);
++}
++.scriptSummary {
++  color: var(--muted);
++  font-size: var(--text-xs);
++}
++.scriptDocEdit {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-3);
++}
++.scriptSceneEdit {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-2);
++  padding: var(--space-2);
++  border: 1px solid var(--line);
++  border-radius: var(--radius-md);
++}
++.scriptSceneHead {
++  display: flex;
++  align-items: baseline;
++  flex-wrap: wrap;
++  gap: var(--space-2);
++  color: var(--muted);
++  font-size: var(--text-xs);
++}
++.scriptSceneHead strong {
++  color: var(--ink);
++  font-size: var(--text-sm);
++}
++.scriptBlockEdit {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-1);
++  padding: var(--space-2);
++  border-left: 2px solid var(--line);
++}
++.scriptBlockEdit:focus-within {
++  border-left-color: var(--key);
++}
++.scriptBlockHead {
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: var(--space-1);
++}
++.scriptBlockHead select,
++.scriptBlockHead input {
++  min-height: var(--space-6);
++}
++.scriptBlockHead input {
++  width: 96px;
++}
++.scriptBlockHead button {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: var(--space-6);
++  height: var(--space-6);
++  border: 1px solid var(--line);
++  border-radius: var(--radius-ctrl);
++  background: transparent;
++  color: var(--ink);
++}
++.scriptBlockEdit textarea {
++  font-size: var(--text-sm);
++  line-height: 1.6;
++}
++.scriptBlockNote {
++  font-size: var(--text-xs);
++}
++.scriptBlockEmpty {
++  color: var(--muted);
++  font-size: var(--text-xs);
++}
++.scriptBlockAdd {
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--space-1);
++}
++.scriptBlockAdd button,
++.scriptPasteFoot button {
++  min-height: var(--space-6);
++  padding-inline: var(--space-2);
++  border: 1px dashed var(--line-strong);
++  border-radius: var(--radius-ctrl);
++  background: transparent;
++  color: var(--muted);
++  font-size: var(--text-xs);
++}
++.scriptBlockAdd button:hover,
++.scriptPasteFoot button:hover {
++  border-color: var(--key);
++  color: var(--ink);
++}
++.scriptPaste {
++  font-size: var(--text-xs);
++}
++.scriptPaste summary {
++  color: var(--muted);
++  cursor: pointer;
++}
++.scriptPaste textarea {
++  margin-top: var(--space-1);
++}
++.scriptPasteFoot {
++  display: flex;
++  align-items: center;
++  gap: var(--space-2);
++  margin-top: var(--space-1);
++  color: var(--muted);
++}
++.scriptCardFoot {
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: var(--space-1);
++}
++.scriptCardFoot button,
++.scriptDockNote button,
++.deskBoardNote button,
++.deskError button {
++  min-height: var(--space-6);
++  padding-inline: var(--space-2);
++  border: 1px solid var(--line);
++  border-radius: var(--radius-ctrl);
++  background: transparent;
++  color: var(--ink);
++  font-size: var(--text-xs);
++}
++.scriptCardFoot button:hover,
++.scriptDockNote button:hover,
++.deskBoardNote button:hover,
++.deskError button:hover {
++  border-color: var(--line-strong);
++}
++.scriptDockNote,
++.deskBoardNote {
++  display: flex;
++  align-items: center;
++  gap: var(--space-2);
++  color: var(--muted);
++  font-size: var(--text-xs);
++}
++.deskError {
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: var(--space-2);
++  padding: var(--space-2) var(--space-3);
++  border: 1px solid var(--danger, var(--line-strong));
++  border-radius: var(--radius-md);
++  color: var(--ink);
++  font-size: var(--text-sm);
++}
++.deskError details {
++  width: 100%;
++}
+diff --git a/tests/e2e/canvas-ui.spec.mjs b/tests/e2e/canvas-ui.spec.mjs
+index 35d60f8..d4466a5 100644
+--- a/tests/e2e/canvas-ui.spec.mjs
++++ b/tests/e2e/canvas-ui.spec.mjs
+@@ -5,6 +5,12 @@
+ const TINY =
+   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23555'/%3E%3C/svg%3E";
+ 
++const TINY2 =
++  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%2367e8f9'/%3E%3C/svg%3E";
++
++const BIG_IMAGE =
++  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect width='400' height='300' fill='%23223'/%3E%3Ccircle cx='200' cy='150' r='90' fill='%2367e8f9'/%3E%3C/svg%3E";
++
+ const PROMPT =
+   "雨夜的深夜咖啡馆，窗外霓虹被雨水拉成长条。她坐在靠窗的位置，手指沿着杯口缓慢划过，抬头看向门口。手持镜头，浅景深，暖色钨丝灯与少量薄荷绿霓虹并存。镜头缓慢推近，停在眼睛的反射上。";
+ 
+@@ -39,13 +45,21 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+   };
+   const close = (a, b, tol, message) => ok(Math.abs(a - b) <= tol, `${message} (${a} vs ${b})`);
+ 
+-  async function open({ theme = "dark", width = 1920, height = 1080, nodes = baseNodes(), zoom = 0.86 } = {}) {
++  async function open({
++    theme = "dark",
++    width = 1920,
++    height = 1080,
++    nodes = baseNodes(),
++    zoom = 0.86,
++    prefs = {},
++    setup = null,
++  } = {}) {
+     const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, locale: "zh-CN" });
+     const page = await context.newPage();
+     const errors = [];
+     page.on("pageerror", (e) => errors.push(String(e)));
+     await page.addInitScript(
+-      ({ nodes, theme }) => {
++      ({ nodes, theme, prefs }) => {
+         if (nodes && !localStorage.telaBoards) localStorage.setItem(
+           "telaBoards",
+           JSON.stringify({ index: 0, boards: [{ title: "咖啡馆 · 镜头 01", x: 30, y: 40, z: 0.86, nodes }] }),
+@@ -53,9 +67,11 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+         localStorage.setItem("themeChoice", theme);
+         localStorage.setItem("canvasPalette", "graphite");
+         localStorage.setItem("telaDock", "bottom");
++        for (const [key, value] of Object.entries(prefs || {})) localStorage.setItem(key, value);
+       },
+-      { nodes, theme },
++      { nodes, theme, prefs },
+     );
++    if (setup) await setup(page, base);
+     await page.goto(base + "/", { waitUntil: "networkidle" });
+     await page.waitForTimeout(600);
+     if (zoom !== 0.86) {
+@@ -1310,20 +1326,39 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+     );
+     const made = await page.evaluate(() => {
+       const nodes = window.telaCanvas.getBoard().nodes;
+-      return nodes
+-        .filter((n) => n.materialKey)
+-        .map((n) => ({
++      const gens = nodes.filter((n) => n.materialKey);
++      const prompts = nodes.filter((n) => n.materialFor);
++      return {
++        gens: gens.map((n) => ({
+           k: n.k,
+           key: n.materialKey,
+           assetKey: n.assetKey,
+           prompt: n.p.prompt,
++          msg: n.msg,
++          job: n.job,
+           createdBy: n.createdBy,
+-        }));
++          linked: n.links.includes(prompts[0]?.id),
++        })),
++        prompts: prompts.map((n) => ({ k: n.k, text: n.text, shot: n.shot })),
++      };
+     });
+-    eq(made.length, 1, "同一 assetKey 只建一个素材节点");
+-    eq(made[0].k, "image", "按素材卡生成列建图片节点");
+-    eq(made[0].assetKey, "prop.黄铜钥匙");
+-    eq(made[0].prompt, "铜钥匙特写", "生成提示词来自素材卡");
++    eq(made.gens.length, 1, "同一 assetKey 只搭一组节点");
++    eq(made.gens[0].k, "image", "按素材卡生成列建图片节点");
++    eq(made.gens[0].assetKey, "prop.黄铜钥匙");
++    eq(made.gens[0].msg, "待运行", "状态停在待运行");
++    eq(made.gens[0].job, undefined, "不自动入队");
++    eq(made.gens[0].prompt, undefined, "提示词不再写进生成节点");
++    eq(made.prompts.length, 1, "同时建一个提示词节点");
++    eq(made.prompts[0].k, "text");
++    ok(made.prompts[0].text.includes("铜钥匙特写"), "提示词来自素材卡");
++    eq(made.gens[0].linked, true, "提示词节点自动接到生成节点");
++    const gapAfter = await page.locator("#story .materialGaps").innerText();
++    ok(gapAfter.includes("节点待运行"), "缺口行显示待运行");
++    eq(
++      await page.locator('#story .materialGaps [data-action="material-gap-gen"]').count(),
++      0,
++      "已搭台不再出现建节点按钮",
++    );
+     await page.locator('#story [data-action="material-gap-all"]').click();
+     await page.waitForTimeout(300);
+     eq(
+@@ -1331,7 +1366,14 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+         () => window.telaCanvas.getBoard().nodes.filter((n) => n.materialKey).length,
+       ),
+       1,
+-      "重复生成复用素材节点",
++      "重复执行复用素材节点",
++    );
++    eq(
++      await page.evaluate(
++        () => window.telaCanvas.getBoard().nodes.filter((n) => n.materialFor).length,
++      ),
++      1,
++      "提示词节点也不重复",
+     );
+   }, {
+     nodes: [
+@@ -1384,6 +1426,370 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+     ],
+   });
+ 
++  await caseRun("建模缺口只提示负责人，不建任何节点", async (page) => {
++    await page.locator("#story .materialGaps").waitFor({ timeout: 5000 });
++    const gapText = await page.locator("#story .materialGaps").innerText();
++    ok(gapText.includes("建模由建模负责人处理，暂不支持自动生成"), "建模缺口给出负责人提示");
++    ok(gapText.includes("厨房"), "缺口保留素材名");
++    eq(
++      await page.locator('#story .materialGaps [data-action="material-gap-gen"]').count(),
++      0,
++      "建模缺口没有生成按钮",
++    );
++    await page.locator('#story [data-action="material-gap-all"]').click();
++    await page.waitForTimeout(300);
++    eq(
++      await page.evaluate(() => window.telaCanvas.getBoard().nodes.length),
++      1,
++      "建模缺口不生成任何节点",
++    );
++    ok(
++      (await page.locator("#toast").innerText()).includes("建模由建模负责人处理"),
++      "全部建节点也跳过建模",
++    );
++  }, {
++    nodes: [
++      {
++        id: "story",
++        k: "story",
++        x: 40,
++        y: 96,
++        links: [],
++        p: {},
++        md: `## 镜头 1
++- 时长：5 秒
++- 素材：模型·厨房｜必需｜模型预览｜1
++- 键：S1
++
++厨房全景。`,
++        assets: [
++          {
++            key: "model.厨房",
++            role: "模型",
++            name: "厨房",
++            aliases: [],
++            requirement: "必需",
++            generate: { kind: "model3d", prompt: "厨房白模" },
++          },
++        ],
++      },
++    ],
++  });
++
++  await caseRun("启动托管入口默认隐藏，设置开关后显示", async (page) => {
++    await page.locator("#story").waitFor({ timeout: 5000 });
++    eq(await page.locator('#story [data-work="auto"]').count(), 0, "默认不显示托管入口");
++    await page.locator('header [data-action="preferences"]').click();
++    const toggle = page.locator('#preferences [data-change="toggle-managed"]');
++    await toggle.waitFor({ timeout: 5000 });
++    eq(await toggle.isChecked(), false, "设置开关默认关闭");
++    await toggle.check();
++    await page.locator("#preferences [data-action='close-dialog']").click();
++    await page.waitForTimeout(250);
++    eq(await page.locator('#story [data-work="auto"]').count(), 1, "打开后显示托管入口");
++    ok(
++      (await page.locator('#story [data-work="auto"]').innerText()).includes("启动托管"),
++      "入口仍使用原有托管逻辑",
++    );
++  }, {
++    nodes: [{ id: "story", k: "story", x: 40, y: 96, links: [], p: {}, md: "", assets: [] }],
++  });
++
++  await caseRun("空创作台只显示使用手册、对话和素材接口", async (page) => {
++    await page.locator("#story .deskSkeleton").waitFor({ timeout: 5000 });
++    eq(await page.locator("#story .prepTabs").count(), 0, "不显示剧本/分镜/素材页签");
++    eq(await page.locator("#story .shotTable").count(), 0, "空态不显示分镜表");
++    eq(await page.locator("#story .materialGaps").count(), 0, "空态不显示素材缺口");
++    eq(await page.locator("#story .scriptCard").count(), 0, "还没有剧本卡");
++    ok((await page.locator("#story .deskManual summary").innerText()).includes("使用手册"), "顶部有使用手册入口");
++    await page.locator("#story .deskManual summary").click();
++    ok((await page.locator("#story .deskManual").innerText()).includes("拖到画布"), "手册展开为静态说明");
++    eq(await page.locator('#story [data-input="desk-chat"]').count(), 1, "有对话输入框");
++    const materials = await page.locator("#story .deskMaterials button").allInnerTexts();
++    eq(materials.join("/"), "图像/视频/音频/文本", "素材接口一排四类");
++    eq(await page.locator('#story [data-work="auto"]').count(), 0, "空态不出现托管入口");
++  }, {
++    nodes: [{ id: "story", k: "story", x: 40, y: 96, links: [], p: {}, deskSkeleton: true, deskInput: "" }],
++  });
++
++  await caseRun("对话生成剧本卡，失败重试保留输入", async (page) => {
++    const prompt = "雨夜站台，男人在列车进站前找回丢失的车票，30 秒。";
++    await page.locator('#story [data-input="desk-chat"]').fill(prompt);
++    await page.locator('#story [data-action="desk-send"]').click();
++    await page.locator("#story .deskError").waitFor({ timeout: 10000 });
++    ok((await page.locator("#story .deskError").innerText()).includes("重试"), "失败给出重试入口");
++    eq(await page.locator('#story [data-input="desk-chat"]').inputValue(), prompt, "失败后输入不丢");
++    await page.locator("#story .scriptCard").waitFor({ timeout: 5000 });
++    ok((await page.locator("#story .scriptBody").innerText()).includes("还没有正文"), "剧本卡先占位");
++    await page.locator('#story [data-action="desk-retry"]').click();
++    await page.waitForFunction(
++      () => document.querySelector("#story .scriptBody")?.textContent.includes("林默"),
++      undefined,
++      { timeout: 10000 },
++    );
++    await page.waitForTimeout(300);
++    eq(await page.locator("#story .deskError").count(), 0, "重试成功后清掉错误");
++    ok((await page.locator("#story .scriptBody").innerText()).includes("雨夜站台"), "阅读显示剧本正文");
++    eq(await page.locator('#story [data-action="script-next"]').count(), 2, "给出两个快捷入口");
++    eq(await page.locator('#story .scriptCard[data-docked="desk"]').count(), 1, "剧本卡放在台内");
++    eq(await page.locator('#story [data-input="desk-chat"]').inputValue(), "", "成功后清空输入");
++    const saved = await page.evaluate(() => {
++      const n = window.telaCanvas.getBoard().nodes.find((x) => x.id === "story");
++      return { script: n.script, busy: n.deskBusy, job: n.job, links: n.links.length };
++    });
++    ok(saved.script.includes("雨夜站台"), "正文写回 story.script");
++    eq(saved.busy, false, "生成完成后解除忙碌");
++    eq(saved.job, undefined, "不自动入队");
++    eq(saved.links, 0, "空态没有额外连线");
++  }, {
++    nodes: [{ id: "story", k: "story", x: 40, y: 96, links: [], p: {}, deskSkeleton: true, deskInput: "" }],
++    setup: async (page, base) => {
++      let calls = 0;
++      await page.route(base + "/tools/config", (route) =>
++        route.fulfill({ json: { base, model: "local-test", hasKey: false } }));
++      await page.route(base + "/prod/ai", (route) => {
++        calls += 1;
++        return route.fulfill({
++          json: calls === 1
++            ? { text: "这次先不按分类返回。" }
++            : { text: JSON.stringify({ script: "雨夜站台，林默在列车进站前找回丢失的车票。", inventory: "暂无", missing: "暂无" }) },
++        });
++      });
++    },
++  });
++
++  await caseRun("剧本卡阅读/编辑/保存，放到画布后收回", async (page) => {
++    await page.locator("#story .scriptCard").waitFor({ timeout: 5000 });
++    eq(await page.locator("#story .scriptBody").innerText(), "第一版正文", "阅读只显示正文");
++    eq(await page.locator("#story .scriptCard textarea").count(), 0, "阅读模式没有编辑框");
++    await page.locator('#story [data-action="script-next"][data-arg="self"]').click();
++    await page.locator("#story .scriptDocEdit").waitFor({ timeout: 3000 });
++    eq(await page.locator("#story .scriptBlockEdit").count(), 1, "编辑按块列出");
++    const editor = page.locator('#story [data-input="script-block"][data-prop="content"]').first();
++    eq(await editor.inputValue(), "第一版正文", "编辑先带入现有正文");
++    await editor.fill("第二版正文\n第二段。");
++    await page.locator('#story [data-action="script-save"]').click();
++    await page.waitForTimeout(250);
++    const reading = await page.locator("#story .scriptBody").innerText();
++    ok(reading.includes("第二版正文") && reading.includes("第二段"), "保存后回到阅读");
++    const saved = await page.evaluate(() => window.telaCanvas.getBoard().nodes.find((n) => n.id === "story").script);
++    eq(saved, "第二版正文\n第二段。", "保存写回现有 story 数据");
++
++    await page.locator('#story [data-action="script-detach"]').click();
++    await page.locator("#cards article.script").waitFor({ timeout: 5000 });
++    eq(await page.locator("#story .scriptCard").count(), 0, "拖到画布后台内不再重复显示");
++    ok((await page.locator("#story .scriptDockNote").innerText()).includes("收回"), "台内保留收回提示");
++    ok((await page.locator("#cards article.script .scriptBody").innerText()).includes("第二段"), "画布卡复用同一份正文");
++    const detached = await page.evaluate(() => {
++      const nodes = window.telaCanvas.getBoard().nodes;
++      const card = nodes.find((n) => n.k === "script");
++      return { owner: card.owner, id: card.id, pos: nodes.find((n) => n.id === "story").scriptPos };
++    });
++    eq(detached.owner, "story", "画布剧本卡归属不变");
++    eq(detached.pos, "canvas");
++
++    await page.locator('#cards article.script [data-action="script-recall"]').click();
++    await page.waitForTimeout(250);
++    eq(await page.locator("#cards article.script").count(), 0, "收回移除画布卡");
++    eq(await page.locator("#story .scriptCard").count(), 1, "正文回到台内");
++
++    const head = await page.locator('#story .scriptCard[data-docked="desk"] .scriptCardHead').boundingBox();
++    const cardBox = await page.locator("#story").boundingBox();
++    await page.mouse.move(head.x + head.width / 2, head.y + head.height / 2);
++    await page.mouse.down();
++    await page.mouse.move(cardBox.x + cardBox.width + 260, cardBox.y + 120, { steps: 12 });
++    await page.mouse.up();
++    await page.waitForTimeout(350);
++    const dragged = await page.evaluate(() => {
++      const nodes = window.telaCanvas.getBoard().nodes;
++      return {
++        cards: nodes.filter((n) => n.k === "script").length,
++        pos: nodes.find((n) => n.id === "story").scriptPos,
++      };
++    });
++    eq(dragged.cards, 1, "拖动剧本卡到画布会生成画布卡");
++    eq(dragged.pos, "canvas", "拖出后位置切到画布");
++  }, {
++    nodes: [{ id: "story", k: "story", x: 40, y: 96, links: [], p: {}, deskSkeleton: true, deskSent: true, script: "第一版正文" }],
++  });
++
++  await caseRun("剧本按场阅读，编辑块并把转场留在场尾", async (page) => {
++    await page.locator("#story .scriptCard").waitFor({ timeout: 5000 });
++    eq(await page.locator("#story .scriptSceneRead").count(), 2, "阅读按场分节");
++    ok(
++      (await page.locator("#story .scriptSceneTitle").first().innerText()).includes("场 1 · 内景 · 站台 · 夜"),
++      "场头显示场号、地点与时间",
++    );
++    eq(
++      await page.locator("#story .scriptDialogue .scriptSpeaker").first().innerText(),
++      "林默（低声）",
++      "对白带说话人",
++    );
++    eq(
++      await page.locator("#story .scriptDialogue .scriptLine").first().innerText(),
++      "I thought you'd be gone.",
++      "对白单独成行",
++    );
++    const reading = await page.locator("#story .scriptBody").innerText();
++    ok(!reading.includes("说话人") && !reading.includes("对白"), "阅读不显示字段名");
++
++    await page.locator('#story [data-action="script-edit"]').click();
++    await page.locator("#story .scriptSceneEdit").first().waitFor({ timeout: 3000 });
++    eq(await page.locator("#story .scriptSceneEdit").count(), 2, "编辑按场列出块");
++
++    const transition = page.locator('#story .scriptBlockEdit[data-type="transition"]').first();
++    eq(
++      await transition.locator('[data-change="script-block-type"]').inputValue(),
++      "transition",
++      "转场块类型正确",
++    );
++    await transition.locator('[data-action="script-block-move"][data-arg="up"]').click();
++    await page.locator("#toast").filter({ hasText: "场尾" }).waitFor({ timeout: 3000 });
++    const lastType = await page
++      .locator("#story .scriptSceneEdit")
++      .first()
++      .locator(".scriptBlockEdit")
++      .last()
++      .locator('[data-change="script-block-type"]')
++      .inputValue();
++    eq(lastType, "transition", "转场自动回到场尾");
++
++    const firstScene = page.locator("#story .scriptSceneEdit").first();
++    await firstScene
++      .locator(".scriptBlockEdit")
++      .first()
++      .locator('[data-input="script-block"][data-prop="content"]')
++      .fill("雨刷停了。");
++    const before = await firstScene.locator(".scriptBlockEdit").count();
++    await firstScene.locator('[data-action="script-add-block"][data-arg="dialogue"]').click();
++    eq(await firstScene.locator(".scriptBlockEdit").count(), before + 1, "可以增加块");
++
++    await page.locator('#story [data-action="script-save"]').click();
++    await page.waitForTimeout(300);
++    const after = await page.evaluate(() => {
++      const n = window.telaCanvas.getBoard().nodes.find((x) => x.id === "story");
++      return {
++        script: n.script,
++        scenes: n.scriptDoc.scenes.length,
++        last: n.scriptDoc.scenes[0].blocks.at(-1).type,
++        dialogue: n.scriptDoc.scenes[0].blocks.find((block) => block.type === "dialogue")?.content,
++      };
++    });
++    eq(after.scenes, 2, "scriptDoc 保留两场");
++    eq(after.last, "transition", "保存后转场仍在场尾");
++    eq(after.dialogue, "I thought you'd be gone.", "结构保留对白");
++    ok(after.script.includes("雨刷停了。"), "正文写回 story.script");
++    ok(after.script.includes("I thought you'd be gone."), "对白同步写回纯文本");
++    ok((await page.locator("#story .scriptBody").innerText()).includes("雨刷停了。"), "保存后回到阅读");
++  }, {
++    nodes: [{
++      id: "story",
++      k: "story",
++      x: 40,
++      y: 96,
++      links: [],
++      p: {},
++      deskSkeleton: true,
++      deskSent: true,
++      script: [
++        "场 1｜内景·站台·夜",
++        "摘要：雨夜，林默在站台等车。",
++        "",
++        "△ 雨刷扫过玻璃。",
++        "林默（低声）：I thought you'd be gone.",
++        "音效：远处列车进站。",
++        "转场：切至站台外。",
++        "",
++        "场 2｜外景·站台外·清晨",
++        "他抬头看向电子屏。",
++      ].join("\n"),
++    }],
++  });
++
++  await caseRun("图片缩略图双击放大、滚轮拖动与键盘切换", async (page) => {
++    const view = await page.evaluate(() => {
++      const board = window.telaCanvas.getBoard();
++      return { z: board.z, x: board.x, y: board.y };
++    });
++    await page.locator("#img1 img.media").dblclick();
++    eq(await page.locator("#zoomLayer").isVisible(), true, "画布内浮层打开");
++    const fitted = await page.locator("#zoomImage").evaluate((img) => img.style.transform);
++    ok(/scale\(/.test(fitted), "打开后适应窗口");
++    const box = await page.locator("#zoomCanvas").boundingBox();
++    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
++    await page.mouse.wheel(0, -240);
++    await page.waitForTimeout(150);
++    const afterWheel = await page.evaluate(() => {
++      const board = window.telaCanvas.getBoard();
++      return {
++        z: board.z,
++        x: board.x,
++        y: board.y,
++        transform: document.querySelector("#zoomImage").style.transform,
++        meta: document.querySelector("#zoomMeta").textContent,
++      };
++    });
++    eq(afterWheel.z, view.z, "放大时滚轮不缩放画布");
++    eq(afterWheel.x, view.x, "滚轮不横向平移画布");
++    eq(afterWheel.y, view.y, "滚轮不纵向平移画布");
++    ok(afterWheel.transform !== fitted, "滚轮放大了图片");
++    ok(afterWheel.meta.includes("·"), "状态栏显示张数与比例");
++
++    await page.mouse.move(box.x + 300, box.y + 300);
++    await page.mouse.down();
++    await page.mouse.move(box.x + 380, box.y + 340, { steps: 8 });
++    await page.mouse.up();
++    await page.waitForTimeout(120);
++    const afterDrag = await page.evaluate(() => {
++      const board = window.telaCanvas.getBoard();
++      return { x: board.x, y: board.y, transform: document.querySelector("#zoomImage").style.transform };
++    });
++    eq(afterDrag.x, view.x, "拖动不横向平移画布");
++    eq(afterDrag.y, view.y, "拖动不纵向平移画布");
++    ok(afterDrag.transform !== afterWheel.transform, "拖动平移了图片");
++
++    await page.locator('[data-action="zoom-reset"]').click();
++    ok(
++      /scale\(1\)$/.test(await page.locator("#zoomImage").evaluate((img) => img.style.transform)),
++      "复位到 100%",
++    );
++    await page.locator('[data-action="zoom-fit"]').click();
++    ok(
++      (await page.locator("#zoomMeta").innerText()).includes("339%"),
++      "适应窗口重新计算比例",
++    );
++    await page.keyboard.press("Escape");
++    eq(await page.locator("#zoomLayer").isVisible(), false, "Esc 关闭浮层");
++
++    await page.locator("#v1 .pictures img").first().dblclick();
++    eq(await page.locator("#zoomMeta").innerText(), "1 / 2 · 800%", "参考组从第一张开始");
++    const firstSrc = await page.locator("#zoomImage").getAttribute("src");
++    await page.keyboard.press("ArrowRight");
++    const secondSrc = await page.locator("#zoomImage").getAttribute("src");
++    ok(secondSrc !== firstSrc, "方向键切换同组图片");
++    eq(await page.locator("#zoomMeta").innerText(), "2 / 2 · 800%", "切到第二张");
++    await page.mouse.click(box.x + 20, box.y + 20);
++    await page.waitForTimeout(100);
++    eq(await page.locator("#zoomLayer").isVisible(), false, "点击遮罩关闭");
++
++    await page.locator("#img1 img.media").dblclick();
++    await page.locator('[data-action="zoom-close"]').click();
++    eq(await page.locator("#zoomLayer").isVisible(), false, "关闭按钮生效");
++  }, {
++    nodes: [
++      { id: "f1", k: "file", x: 40, y: 96, links: [], p: {}, path: "ref.png", url: TINY },
++      { id: "f2", k: "file", x: 40, y: 400, links: [], p: {}, path: "next.png", url: TINY2 },
++      {
++        id: "v1", k: "video", x: 460, y: 96, links: ["f1", "f2"],
++        p: { aspect: "16:9", mp: "0.5", seconds: 5 }, url: TINY, path: "out.mp4",
++      },
++      {
++        id: "img1", k: "image", x: 1120, y: 96, links: [], url: BIG_IMAGE, path: "out.png",
++        completed: true, p: { aspect: "16:9", megapixels: "4mp" },
++      },
++    ],
++  });
++
+   await caseRun("节点选择器按工作流分组，插入即带预设", async (page) => {
+     const picker = page.locator("#nodePicker");
+     await page.locator('[data-action="menu"]').click();
+@@ -1512,6 +1918,43 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+     eq(edited.scrolls, true, "超长提示词在分区内滚动");
+   }, { nodes: [{ id: "pic", k: "image", x: 80, y: 120, links: [], p: { image_submode: "inpaint", aspect: "16:9", megapixels: 4 } }] });
+ 
++  await caseRun("视频卡不显示提示词，缺提示词给出接线提示", async (page) => {
++    const withPrompt = page.locator("#vid");
++    const bare = page.locator("#vid2");
++    await withPrompt.waitFor({ timeout: 5000 });
++    eq(await withPrompt.locator("textarea, .inlinePrompt").count(), 0, "视频卡没有提示词输入框");
++    eq(await bare.locator("textarea, .inlinePrompt").count(), 0, "空态视频卡也没有提示词框");
++    eq(
++      (await withPrompt.innerText()).includes("SECRET_PROMPT_XYZ"),
++      false,
++      "视频卡一个字也不显示提示词",
++    );
++    ok((await withPrompt.innerText()).includes("生成结果将在这里显示"), "空态只保留结果占位");
++    await bare.locator('[data-action="run"]').click();
++    await page.waitForTimeout(300);
++    ok(
++      (await page.locator("#toast").innerText()).includes("接一个提示词节点，或从分镜节点生成"),
++      "缺提示词语义改为接线提示",
++    );
++    ok(
++      (await bare.locator(".validationHint").innerText()).includes("接一个提示词节点"),
++      "卡内提示不再指向输入框",
++    );
++    eq(await bare.locator(".inlinePrompt").count(), 0, "校验后仍不出现提示词输入框");
++  }, {
++    nodes: [
++      { id: "t1", k: "text", x: 40, y: 96, links: [], p: {}, text: "SECRET_PROMPT_XYZ" },
++      {
++        id: "vid", k: "video", x: 520, y: 96, links: ["t1"],
++        p: { aspect: "16:9", mp: "0.5", seconds: 5 },
++      },
++      {
++        id: "vid2", k: "video", x: 520, y: 420, links: [],
++        p: { aspect: "16:9", mp: "0.5", seconds: 5 },
++      },
++    ],
++  });
++
+   await caseRun("AI 创作卡把托管与场景按钮并进底部主操作行", async (page) => {
+     await page.locator("#story").waitFor({ timeout: 5000 });
+     const row = await page.evaluate(() => {
+@@ -1543,6 +1986,7 @@ export async function runCanvasUiSuite({ base, chromePath }) {
+     eq(row.audit, true, "托管与审核折叠区保留");
+     eq(row.gates, 1, "审核开关仍在折叠区里");
+   }, {
++    prefs: { managedEntry: "on" },
+     nodes: [{
+       id: "story",
+       k: "story",
+diff --git a/tests/js/board-graph.test.mjs b/tests/js/board-graph.test.mjs
+index 8a09e68..32eedce 100644
+--- a/tests/js/board-graph.test.mjs
++++ b/tests/js/board-graph.test.mjs
+@@ -102,6 +102,24 @@ test("新画布创作台只连分镜节点，旧画布保留既有素材连线",
+   assert.equal(connectionRule(strict, file, story).ok, true, "已有连线允许移除");
+ });
+ 
++test("剧本卡是托管卡，任何方向都不参与自由连线", () => {
++  const story = createNode("story", 0, 0);
++  const card = createNode("script", 0, 0);
++  card.owner = story.id;
++  const video = createNode("video", 0, 0);
++  const board = { storyStrict: true, nodes: [story, card, video] };
++  for (const [from, to] of [
++    [video, card],
++    [card, video],
++    [story, card],
++    [card, story],
++  ]) {
++    const rule = connectionRule(board, from, to);
++    assert.equal(rule.ok, false);
++    assert.match(rule.reason, /剧本卡.*托管卡/);
++  }
++});
++
+ test("computeLayout handles DAGs and tolerates malformed cycles without stack overflow", () => {
+   const a = createNode("text", 0, 0);
+   const b = createNode("video", 0, 0, [a.id]);
+diff --git a/tests/js/creation-desk.test.mjs b/tests/js/creation-desk.test.mjs
+new file mode 100644
+index 0000000..392ae7b
+--- /dev/null
++++ b/tests/js/creation-desk.test.mjs
+@@ -0,0 +1,102 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++
++import {
++  DESK_MANUAL,
++  DESK_MATERIALS,
++  beginScriptEdit,
++  cancelScriptEdit,
++  deskStarted,
++  detachScriptCard,
++  dockScriptCard,
++  isDeskStory,
++  overlapRatio,
++  saveScriptDraft,
++  scriptNodeOf,
++  scriptStoryOf,
++  scriptText,
++} from "../../js/creation-desk.js";
++
++let seq = 0;
++const uid = () => `d${++seq}`;
++
++const story = (over = {}) => ({
++  id: "story-1",
++  k: "story",
++  x: 40,
++  y: 60,
++  links: [],
++  p: {},
++  deskSkeleton: true,
++  ...over,
++});
++
++test("空创作台只识别骨架卡，素材接口覆盖图像/视频/音频/文本", () => {
++  assert.equal(isDeskStory(story()), true);
++  assert.equal(isDeskStory({ k: "story" }), false, "旧创作台保持原界面");
++  assert.equal(isDeskStory({ k: "text", deskSkeleton: true }), false);
++  assert.deepEqual(
++    DESK_MATERIALS.map((item) => item.kind),
++    ["image", "video", "audio", "text"],
++  );
++  assert.ok(DESK_MANUAL.length >= 3, "使用手册有静态说明");
++  assert.equal(deskStarted(story()), false);
++  assert.equal(deskStarted(story({ deskSent: true })), true);
++  assert.equal(deskStarted(story({ script: "正文" })), true);
++});
++
++test("剧本阅读/编辑/保存复用 story.script，取消不覆盖正文", () => {
++  const n = story({ script: "旧正文" });
++  beginScriptEdit(n);
++  assert.equal(n.scriptMode, "edit");
++  assert.equal(n.scriptDraft, "旧正文");
++  assert.equal(n.scriptDraftDoc.scenes[0].blocks[0].content, "旧正文");
++  n.scriptDraftDoc.scenes[0].blocks[0].content = "新正文";
++  cancelScriptEdit(n);
++  assert.equal(n.scriptMode, "read");
++  assert.equal(n.script, "旧正文", "取消不写回");
++  assert.equal("scriptDraft" in n, false);
++  assert.equal("scriptDraftDoc" in n, false);
++
++  beginScriptEdit(n);
++  n.scriptDraftDoc.scenes[0].blocks[0].content = "新正文";
++  saveScriptDraft(n);
++  assert.equal(n.script, "新正文");
++  assert.equal(n.scriptMode, "read");
++  assert.equal(n.deskSent, true);
++  assert.equal(n.scriptDoc.scenes[0].blocks[0].content, "新正文", "结构化数据同步保存");
++  assert.equal("scriptDraft" in n, false);
++  assert.equal("scriptDraftDoc" in n, false);
++  assert.equal(scriptText(n), "新正文");
++});
++
++test("剧本卡拖到画布归属不变，重复拖出复用同一张卡，收回移除节点", () => {
++  const n = story({ script: "正文" });
++  const board = { nodes: [n] };
++  const first = detachScriptCard(board, n, 300, 220, uid);
++  assert.equal(first.k, "script");
++  assert.equal(first.owner, n.id, "归属仍是创作台");
++  assert.equal(first.createdBy, "desk");
++  assert.equal(n.scriptPos, "canvas");
++  assert.equal(scriptNodeOf(board.nodes, n.id), first);
++  assert.equal(scriptStoryOf(board.nodes, first), n);
++
++  const again = detachScriptCard(board, n, 520, 320, uid);
++  assert.equal(again, first, "同一创作台只有一张剧本卡");
++  assert.equal(board.nodes.filter((node) => node.k === "script").length, 1);
++  assert.equal(again.x, 520);
++  assert.equal(again.y, 320);
++
++  dockScriptCard(board, n);
++  assert.equal(n.scriptPos, "desk");
++  assert.equal(board.nodes.filter((node) => node.k === "script").length, 0);
++  assert.equal(scriptNodeOf(board.nodes, n.id), null);
++});
++
++test("收回判定使用重叠面积比例", () => {
++  const card = { left: 100, top: 100, width: 200, height: 100 };
++  assert.equal(overlapRatio(card, { left: 100, top: 100, width: 200, height: 100 }), 1);
++  assert.equal(overlapRatio(card, { left: 300, top: 100, width: 200, height: 100 }), 0);
++  assert.ok(overlapRatio(card, { left: 120, top: 120, width: 200, height: 100 }) > 0.35);
++  assert.equal(overlapRatio(null, card), 0);
++});
+diff --git a/tests/js/engines.test.mjs b/tests/js/engines.test.mjs
+index 7e9e755..be9ea59 100644
+--- a/tests/js/engines.test.mjs
++++ b/tests/js/engines.test.mjs
+@@ -62,6 +62,13 @@ test("buildInput & validate work across Studio, Mie, and SeedVR2 edge cases", ()
+   v.links.push(vidFile.id);
+   assert.match(studioAdapter.validate(v, studioAdapter.buildInput(v, getNode), getNode), /两帧/);
+ 
++  // 视频卡没有内联提示词：缺提示词时指向提示词节点或分镜生成
++  const bareVideo = createNode("video", 600, 0, []);
++  assert.equal(
++    studioAdapter.validate(bareVideo, studioAdapter.buildInput(bareVideo, getNode), getNode),
++    "接一个提示词节点，或从分镜节点生成",
++  );
++
+   // Mie rejects non-image ref
+   const mie = createNode("mie", 400, 0, [txt.id, vidFile.id]);
+   assert.match(mieAdapter.validate(mie, mieAdapter.buildInput(mie, getNode), getNode), /只支持参考图片/);
+diff --git a/tests/js/material-gaps.test.mjs b/tests/js/material-gaps.test.mjs
+index 81764df..54d9aa6 100644
+--- a/tests/js/material-gaps.test.mjs
++++ b/tests/js/material-gaps.test.mjs
+@@ -112,31 +112,63 @@ test("缺口按 assetKey 去重，合并镜头、必需性与节点状态", () =
+   assert.equal(gaps[0].key, "char.林默", "必需缺口排前");
+ });
+ 
+-test("素材节点按生成列建图片/建模/视频，materialKey 稳定且复用", () => {
++test("素材缺口只搭台：提示词 + 图片/视频节点连好待运行，建模不建节点", () => {
+   const story = { id: "story-1", k: "story", md: "", assets: [] };
+   const board = { nodes: [story] };
+   const base = {
+     key: "char.林默",
+     name: "林默",
+     role: "角色",
++    card: { brief: "黑短发、眉尾旧疤", views: ["正", "侧"] },
+     generate: { kind: "image", prompt: "灰底三视图" },
++    sample: { seconds: 4, aspect: "9:16", resolution: "0.98", mode: "multiref" },
+   };
+   const first = ensureMaterialNode(board, story, base, uid);
+   assert.equal(first.created, true);
++  assert.equal(first.createdPrompt, true);
+   assert.equal(first.node.k, "image");
+-  assert.equal(first.node.materialKey, materialKeyFor("story-1", "char.林默"));
+-  assert.equal(first.node.p.prompt, "灰底三视图");
++  assert.equal(first.prompt.k, "text");
++  assert.equal(first.node.links.includes(first.prompt.id), true, "提示词自动接到生成节点");
++  assert.match(first.prompt.text, /角色·林默/);
++  assert.match(first.prompt.text, /黑短发、眉尾旧疤/);
++  assert.match(first.prompt.text, /视图：正、侧/);
++  assert.match(first.prompt.text, /灰底三视图/);
++  assert.equal(first.prompt.materialFor, materialKeyFor("story-1", "char.林默"));
++  assert.equal(first.node.p.prompt, undefined, "提示词只放在提示词节点");
++  assert.equal(first.node.p.aspect, "9:16", "画幅从分镜带过来");
++  assert.equal(first.node.msg, "待运行");
++  assert.equal(first.node.job, undefined, "不自动入队");
+   assert.equal(first.node.createdBy, "material");
++
+   const again = ensureMaterialNode(board, story, base, uid);
+   assert.equal(again.created, false);
+   assert.equal(again.node, first.node);
++  assert.equal(again.prompt, first.prompt);
+   assert.equal(board.nodes.filter((node) => node.materialKey).length, 1);
++  assert.equal(board.nodes.filter((node) => node.createdBy === "material" && node.k === "text").length, 1);
+ 
+-  const model = ensureMaterialNode(board, story, { ...base, key: "prop.钥匙", generate: { kind: "model3d", prompt: "钥匙" } }, uid);
+-  assert.equal(model.node.k, "scene");
+-  assert.equal(model.node.msg, "待搭建 3D 场景");
+-  const video = ensureMaterialNode(board, story, { ...base, key: "char.阿默", generate: { kind: "video", prompt: "走路" } }, uid);
++  const video = ensureMaterialNode(
++    board,
++    story,
++    { ...base, key: "char.阿默", generate: { kind: "video", prompt: "走路" } },
++    uid,
++  );
+   assert.equal(video.node.k, "video");
++  assert.equal(video.node.links.includes(video.prompt.id), true);
++  assert.equal(video.node.p.seconds, 4);
++  assert.equal(video.node.p.mp, "0.98");
++  assert.equal(video.node.p.video_submode, "multiref");
++
++  const before = board.nodes.length;
++  const model = ensureMaterialNode(
++    board,
++    story,
++    { ...base, key: "prop.钥匙", generate: { kind: "model3d", prompt: "钥匙" } },
++    uid,
++  );
++  assert.equal(model.node, null);
++  assert.equal(model.created, false);
++  assert.equal(board.nodes.length, before, "建模缺口不生成任何节点");
+ 
+   const modelGap = materialGaps(
+     [shot(1, [{ key: "prop.钥匙", role: "道具", name: "钥匙", requirement: "必需", usage: "参考", order: 1 }])],
+@@ -147,8 +179,9 @@ test("素材节点按生成列建图片/建模/视频，materialKey 稳定且复
+       storyId: "story-1",
+     },
+   )[0];
+-  assert.equal(modelGap.nodeKind, "scene");
+-  assert.equal(modelGap.canGenerate, false, "建模节点已建，等待手动搭建");
++  assert.equal(modelGap.nodeKind, "");
++  assert.equal(modelGap.nodeState, "missing");
++  assert.equal(modelGap.canGenerate, false, "建模不进入自动生成");
+ });
+ 
+ test("外部命中建只读引用节点，按 assetRef 复用", () => {
+diff --git a/tests/js/script-doc.test.mjs b/tests/js/script-doc.test.mjs
+new file mode 100644
+index 0000000..f674c8f
+--- /dev/null
++++ b/tests/js/script-doc.test.mjs
+@@ -0,0 +1,219 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++
++import {
++  SCRIPT_BLOCK_LABELS,
++  SCRIPT_BLOCK_TYPES,
++  TRANSITION_NOTICE,
++  addScriptBlock,
++  cloneScriptDoc,
++  deriveCaptions,
++  detectLanguage,
++  ensureScriptScene,
++  moveScriptBlock,
++  normalizeScriptDoc,
++  parseScriptText,
++  removeScriptBlock,
++  scriptDocOf,
++  scriptDocToText,
++  setScriptBlockType,
++} from "../../js/script-doc.js";
++
++const SAMPLE = `主线：一个男人在列车进站前找回丢失的车票。
++
++场 1｜内景·站台·夜
++摘要：雨夜，林默在站台等车。
++
++△ 雨刷扫过玻璃，站台空荡。
++林默（低声）：I thought you'd be gone.
++LIN MO: 车票还在我手里。
++音效：远处列车进站。
++字幕：三年前
++转场：切至站台外。
++
++场 2｜外景·站台外·清晨
++CUT TO: 雨停了。
++他抬头看向电子屏，屏幕只剩一行英文。`;
++
++test("解析场字段：场号、内外景、地点、时间与摘要", () => {
++  const doc = parseScriptText(SAMPLE);
++  assert.equal(doc.scenes.length, 2);
++  const [first, second] = doc.scenes;
++  assert.equal(first.no, "1");
++  assert.equal(first.space, "内景");
++  assert.equal(first.place, "站台");
++  assert.equal(first.time, "夜");
++  assert.equal(first.summary, "雨夜，林默在站台等车。");
++  assert.equal(second.no, "2");
++  assert.equal(second.space, "外景");
++  assert.equal(second.place, "站台外");
++  assert.equal(second.time, "清晨");
++});
++
++test("块类型覆盖动作、对白、声音、文字与转场，并识别中英语言", () => {
++  const doc = parseScriptText(SAMPLE);
++  const blocks = doc.scenes[0].blocks;
++  assert.deepEqual(
++    blocks.map((block) => block.type),
++    ["free", "action", "dialogue", "dialogue", "sound", "dialogue", "transition"],
++  );
++  const [, action, cnDialogue, enDialogue, sound, subtitle, transition] = blocks;
++  assert.equal(action.content, "雨刷扫过玻璃，站台空荡。");
++  assert.equal(cnDialogue.speaker, "林默");
++  assert.equal(cnDialogue.emotion, "低声");
++  assert.equal(cnDialogue.content, "I thought you'd be gone.");
++  assert.equal(cnDialogue.lang, "en");
++  assert.equal(enDialogue.speaker, "LIN MO");
++  assert.equal(enDialogue.lang, "zh");
++  assert.equal(sound.content, "远处列车进站。");
++  assert.equal(subtitle.content, "三年前");
++  assert.equal(subtitle.speaker, "", "字幕并入对白，不单独成块");
++  assert.equal(parseScriptText("文字：屏幕标题").scenes[0].blocks[0].type, "text");
++  assert.equal(transition.content, "切至站台外。");
++  assert.deepEqual(SCRIPT_BLOCK_TYPES, ["action", "dialogue", "sound", "transition", "text", "free"]);
++  assert.equal(SCRIPT_BLOCK_LABELS.free, "原文");
++});
++
++test("认不出的段落保留为原文块，不丢内容", () => {
++  const doc = parseScriptText(SAMPLE);
++  const logline = doc.scenes[0].blocks.find((block) => block.content.includes("主线："));
++  assert.ok(logline, "场头前的主线保留");
++  assert.equal(logline.type, "free");
++  assert.equal(logline.content, "主线：一个男人在列车进站前找回丢失的车票。");
++
++  const notes = parseScriptText("备注：这句不一定拍\n| 角色 | 道具 |");
++  assert.equal(notes.scenes[0].blocks.length, 2);
++  assert.ok(notes.scenes[0].blocks.every((block) => block.type === "free"));
++  assert.equal(notes.scenes[0].blocks[1].content, "| 角色 | 道具 |");
++});
++
++test("没有场头时整段归入第 1 场，用户输入也能存下来", () => {
++  const doc = parseScriptText("第一版正文\n第二段。");
++  assert.equal(doc.scenes.length, 1);
++  assert.equal(doc.scenes[0].no, "1");
++  assert.equal(doc.scenes[0].blocks.length, 2);
++  assert.deepEqual(
++    doc.scenes[0].blocks.map((block) => block.content),
++    ["第一版正文", "第二段。"],
++  );
++  assert.equal(scriptDocToText(doc), "第一版正文\n第二段。", "单场无场头时原样回写");
++});
++
++test("序列化写回 story.script 后可再次解析出场与块", () => {
++  const first = parseScriptText(SAMPLE);
++  const text = scriptDocToText(first);
++  assert.ok(text.includes("场 1｜内景·站台·夜"));
++  assert.ok(text.includes("林默（低声）：I thought you'd be gone."));
++  assert.ok(text.includes("音效：远处列车进站。"));
++  assert.ok(text.includes("字幕：三年前"), "无说话人的对白按字幕写回");
++  assert.ok(text.includes("切至站台外。"));
++
++  const second = parseScriptText(text);
++  assert.equal(second.scenes.length, 2);
++  assert.deepEqual(
++    second.scenes.map((scene) => [scene.no, scene.space, scene.place, scene.time]),
++    first.scenes.map((scene) => [scene.no, scene.space, scene.place, scene.time]),
++  );
++  assert.deepEqual(
++    second.scenes[0].blocks.filter((block) => block.type !== "free").map((block) => [block.type, block.content]),
++    first.scenes[0].blocks
++      .filter((block) => block.type !== "free")
++      .map((block) => [block.type, block.content]),
++  );
++});
++
++test("字幕由对白派生，不单独成块", () => {
++  const doc = parseScriptText(SAMPLE);
++  const captions = deriveCaptions(doc);
++  assert.equal(captions.length, 3);
++  assert.deepEqual(captions[0], {
++    scene: "1",
++    speaker: "林默",
++    text: "I thought you'd be gone.",
++    lang: "en",
++  });
++  assert.equal(captions[1].speaker, "LIN MO");
++  assert.deepEqual(captions[2], {
++    scene: "1",
++    speaker: "",
++    text: "三年前",
++    lang: "zh",
++  });
++  assert.ok(!SCRIPT_BLOCK_TYPES.includes("subtitle"), "没有字幕块类型");
++  assert.ok(
++    !doc.scenes[0].blocks.some((block) => block.type === "text"),
++    "字幕不会单独留在文字块里",
++  );
++});
++
++test("转场只能在场尾：移动或改类型时自动挪到最后并给出提示", () => {
++  const doc = parseScriptText(SAMPLE);
++  const scene = doc.scenes[0];
++  const transitionIndex = scene.blocks.length - 1;
++  const result = moveScriptBlock(doc, 0, transitionIndex, -1);
++  assert.equal(result.moved, true);
++  assert.equal(result.notice, TRANSITION_NOTICE);
++  assert.equal(scene.blocks.at(-1).type, "transition", "转场回到场尾");
++
++  const middle = scene.blocks.length - 2;
++  const changed = setScriptBlockType(doc, 0, middle, "transition");
++  assert.equal(changed.ok, true);
++  assert.equal(scene.blocks.at(-1).type, "transition");
++  assert.ok(scene.blocks.filter((block) => block.type === "transition").length >= 2);
++  assert.ok(changed.notice || scene.blocks.at(-2)?.type === "transition");
++});
++
++test("增删块、上下移动与规范化", () => {
++  const doc = ensureScriptScene({ scenes: [] });
++  assert.equal(doc.scenes.length, 1);
++  const dialogue = addScriptBlock(doc, 0, "dialogue");
++  assert.equal(dialogue.type, "dialogue");
++  dialogue.speaker = "林默";
++  dialogue.content = "Ready?";
++  addScriptBlock(doc, 0, "action");
++  assert.equal(doc.scenes[0].blocks.length, 2);
++
++  moveScriptBlock(doc, 0, 1, -1);
++  assert.equal(doc.scenes[0].blocks[0].type, "action");
++  assert.equal(doc.scenes[0].blocks[1].type, "dialogue");
++
++  removeScriptBlock(doc, 0, 0);
++  assert.equal(doc.scenes[0].blocks.length, 1);
++  assert.equal(removeScriptBlock(doc, 0, 9), false, "越界删除不生效");
++  assert.equal(moveScriptBlock(doc, 0, 0, -1).moved, false, "已到头不能再上移");
++
++  const normalized = normalizeScriptDoc({
++    scenes: [{ blocks: [{ type: "subtitle", content: 42, lang: "fr" }] }],
++  });
++  assert.equal(normalized.scenes[0].no, "1");
++  assert.deepEqual(normalized.scenes[0].blocks[0], {
++    type: "free",
++    content: "42",
++    lang: "",
++    speaker: "",
++    emotion: "",
++    note: "",
++  });
++
++  const copy = cloneScriptDoc(doc);
++  copy.scenes[0].blocks[0].content = "改过的";
++  assert.notEqual(doc.scenes[0].blocks[0].content, "改过的", "草稿副本不污染原数据");
++});
++
++test("story.scriptDoc 优先，缺失时按纯文本解析；语言检测覆盖中英混排", () => {
++  const stored = normalizeScriptDoc({
++    scenes: [{ no: "3", place: "天台", blocks: [{ type: "dialogue", content: "走吧", speaker: "她" }] }],
++  });
++  const story = { script: "旧正文", scriptDoc: stored };
++  const doc = scriptDocOf(story);
++  assert.equal(doc.scenes[0].no, "3");
++  assert.equal(doc.scenes[0].blocks[0].content, "走吧");
++
++  const fallback = scriptDocOf({ script: "旧正文" });
++  assert.equal(fallback.scenes[0].blocks[0].content, "旧正文");
++
++  assert.equal(detectLanguage("雨夜站台"), "zh");
++  assert.equal(detectLanguage("Hold the ticket"), "en");
++  assert.equal(detectLanguage("车票 ticket"), "mixed");
++  assert.equal(detectLanguage("123"), "");
++});
+diff --git a/tests/js/zoom-view.test.mjs b/tests/js/zoom-view.test.mjs
+new file mode 100644
+index 0000000..8c811fd
+--- /dev/null
++++ b/tests/js/zoom-view.test.mjs
+@@ -0,0 +1,56 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++
++import {
++  centerPosition,
++  clampZoom,
++  fitScale,
++  formatZoom,
++  panBy,
++  stepIndex,
++  ZOOM_MAX,
++  ZOOM_MIN,
++  zoomAtPoint,
++} from "../../js/zoom-view.js";
++
++test("适应窗口按比例缩放并留出边距", () => {
++  assert.equal(fitScale(1600, 900, 1000, 600), 0.585);
++  assert.ok(Math.abs(fitScale(400, 300, 1000, 600) - 536 / 300) < 1e-9);
++  assert.equal(fitScale(0, 0, 1000, 600), 1);
++  assert.equal(fitScale(100, 100, 0, 0), 1);
++  assert.equal(fitScale(1, 1, 1000, 1000), ZOOM_MAX, "极小图不无限放大");
++});
++
++test("缩放钳制与百分比显示", () => {
++  assert.equal(clampZoom(1.5), 1.5);
++  assert.equal(clampZoom(0), ZOOM_MIN);
++  assert.equal(clampZoom(1000), ZOOM_MAX);
++  assert.equal(clampZoom(Number.NaN), 1);
++  assert.equal(formatZoom(0.585), "59%");
++  assert.equal(formatZoom(1), "100%");
++  assert.equal(formatZoom(0), "5%");
++});
++
++test("以鼠标位置为中心缩放保持该点不动", () => {
++  const view = { scale: 1, x: 100, y: 50 };
++  const point = { x: 300, y: 200 };
++  const next = zoomAtPoint(view, 2, point);
++  assert.equal(next.scale, 2);
++  const before = { x: (point.x - view.x) / view.scale, y: (point.y - view.y) / view.scale };
++  const after = { x: (point.x - next.x) / next.scale, y: (point.y - next.y) / next.scale };
++  assert.deepEqual(after, before);
++  assert.deepEqual(zoomAtPoint({ scale: ZOOM_MAX, x: 0, y: 0 }, 2, point), {
++    scale: ZOOM_MAX,
++    x: 0,
++    y: 0,
++  });
++});
++
++test("平移叠加、居中与同组图片循环切换", () => {
++  assert.deepEqual(panBy({ scale: 2, x: 10, y: 20 }, 5, -8), { scale: 2, x: 15, y: 12 });
++  assert.deepEqual(centerPosition(2, 400, 200, 1000, 600), { x: 100, y: 100 });
++  assert.equal(stepIndex(0, 3, 1), 1);
++  assert.equal(stepIndex(2, 3, 1), 0);
++  assert.equal(stepIndex(0, 3, -1), 2);
++  assert.equal(stepIndex(5, 0, 1), 0);
++});
