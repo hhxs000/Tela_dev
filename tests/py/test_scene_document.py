@@ -1,0 +1,94 @@
+import copy
+import unittest
+
+from backend.scene_document import validate_scene_document, validate_scene_shot
+
+
+def valid_doc():
+    return {
+        "version": 2,
+        "objects": [
+            {
+                "id": "ground",
+                "name": "地面",
+                "role": "environment",
+                "shape": "box",
+                "center": [0, 0, -0.1],
+                "size": [10, 8, 0.2],
+                "yaw": 0,
+                "color": "#8f9aa6",
+            },
+            {
+                "id": "hero",
+                "name": "人偶",
+                "role": "mannequin",
+                "shape": "mannequin",
+                "center": [0, 0, 0.85],
+                "size": [0.6, 0.45, 1.7],
+                "yaw": 15,
+                "color": "#7fb0d0",
+            },
+        ],
+        "camera": {
+            "lens_mm": 35,
+            "start": {"position": [5, -9, 6], "target": [0, 0, 1]},
+            "end": {"position": [4, -7, 5], "target": [0, 0, 1]},
+            "motion": "push_in",
+            "easing": "ease_in_out",
+        },
+    }
+
+
+class SceneDocumentTests(unittest.TestCase):
+    def test_valid_document_normalizes_hex_color(self):
+        doc = copy.deepcopy(valid_doc())
+        doc["objects"][0]["color"] = "#8F9AA6"
+        out = validate_scene_document(doc)
+        self.assertEqual(out["objects"][0]["color"], "#8f9aa6")
+        self.assertEqual(out["version"], 2)
+        self.assertNotIn("shot", out)
+
+    def test_rejects_bool_nan_duplicate_and_bad_size(self):
+        cases = []
+        d = copy.deepcopy(valid_doc())
+        d["objects"][0]["center"][0] = True
+        cases.append(d)
+        d = copy.deepcopy(valid_doc())
+        d["objects"][0]["size"][0] = float("nan")
+        cases.append(d)
+        d = copy.deepcopy(valid_doc())
+        d["objects"][1]["id"] = d["objects"][0]["id"]
+        cases.append(d)
+        d = copy.deepcopy(valid_doc())
+        d["objects"][0]["size"][2] = 0
+        cases.append(d)
+        d = copy.deepcopy(valid_doc())
+        d["objects"][0]["role"] = "mannequin"
+        cases.append(d)
+        for value in cases:
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "场景数据无效"):
+                    validate_scene_document(value)
+
+    def test_rejects_camera_with_position_equal_to_target(self):
+        d = copy.deepcopy(valid_doc())
+        d["camera"]["end"]["position"] = list(d["camera"]["end"]["target"])
+        with self.assertRaises(ValueError):
+            validate_scene_document(d)
+
+    def test_shot_limits_and_frames(self):
+        shot = validate_scene_shot({"seconds": 5, "fps": 24, "width": 540, "height": 960})
+        self.assertEqual(shot["frames"], 120)
+        for bad in (
+            {"seconds": 5, "fps": 30, "width": 960, "height": 540},
+            {"seconds": 5, "fps": 24, "width": 541, "height": 960},
+            {"seconds": 31, "fps": 24, "width": 960, "height": 540},
+            {"seconds": 0, "fps": 24, "width": 960, "height": 540},
+        ):
+            with self.subTest(shot=bad):
+                with self.assertRaises(ValueError):
+                    validate_scene_shot(bad)
+
+
+if __name__ == "__main__":
+    unittest.main()
