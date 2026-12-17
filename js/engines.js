@@ -418,6 +418,7 @@ export const studioAdapter = {
         p.ref_items = [guide.path];
         p.first_frame = first.path;
         p.last_frame = last.path;
+        p.prompt = prompt || "";
         p.seconds = seconds;
         p.shots = [{ prompt: prompt || "", seconds }];
       }
