@@ -2348,6 +2348,113 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     eq(await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.camera.motion), "static", "拖动预览不写相机");
   }, { nodes: sceneEditorNodes() });
 
+  const sceneRenderNodes = (extra = []) => [
+    {
+      id: "sc", k: "scene", x: 40, y: 96, links: [], p: {}, idea: "雨夜街道", targetId: "v1",
+      boxes: [[0, 0, -0.1, 10, 8, 0.2], [-3, 1, 1.5, 2, 3, 3]], angle: 35,
+    },
+    {
+      id: "v1", k: "video", x: 620, y: 96, links: [], p: { aspect: "16:9", seconds: 5, mp: "0.5", video_submode: "standard" },
+      note: "镜头一", width: 340,
+    },
+    ...extra,
+  ];
+
+  await caseRun("场景渲染后创建并复用三个引用文件节点", async (page) => {
+    await page.locator('#sc [data-action="scene-render"]').click();
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪"));
+    const state1 = await (await fetch(base + "/__state")).json();
+    const req = state1.sceneRenders.at(-1);
+    eq(req.scene.version, 2, "渲染请求携带 v2 场景");
+    eq(req.shot.fps, 24, "镜头帧率 24fps");
+    eq(req.shot.frames, 120, "5 秒目标为 120 帧");
+    eq(req.shot.width, 960, "16:9 预览宽 960");
+    eq(req.shot.height, 540, "16:9 预览高 540");
+    const refs1 = await page.evaluate(() =>
+      window.telaCanvas.getBoard().nodes
+        .filter((n) => n.sceneOwner === "sc")
+        .map((n) => ({ id: n.id, role: n.sceneRole, path: n.path, url: n.url, render: n.sceneRenderId })),
+    );
+    eq(refs1.length, 3, "创建首帧、尾帧、引导三个文件节点");
+    ok(refs1.some((n) => n.role === "first" && n.path.endsWith("_first.png")), "首帧节点路径");
+    ok(refs1.some((n) => n.role === "guide" && n.url.endsWith("_guide.mp4")), "引导视频 URL");
+    ok(await page.locator(`[id="${refs1.find((n) => n.role === "guide").id}"]`).count() === 1, "引导视频节点出现在画布");
+    const idsBefore = refs1.map((n) => n.id).sort();
+    const oldRenderId = refs1[0].render;
+    const name = page.locator('#sc [data-change="scene-field"][data-field="center.0"]');
+    await name.fill("1");
+    await name.blur();
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("已过期"));
+    eq(await page.locator('#sc [data-action="scene-attach"]').isDisabled(), true, "过期参考包禁止接入");
+    await page.locator('#sc [data-action="scene-render"]').click();
+    await page.waitForFunction(
+      (old) => {
+        const n = window.telaCanvas.getNode("sc");
+        return n?.sceneRender?.id !== old && document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪");
+      },
+      oldRenderId,
+    );
+    const refs2 = await page.evaluate(() =>
+      window.telaCanvas.getBoard().nodes.filter((n) => n.sceneOwner === "sc").map((n) => ({ id: n.id, render: n.sceneRenderId })),
+    );
+    eq(JSON.stringify(refs2.map((n) => n.id).sort()), JSON.stringify(idsBefore), "重新渲染复用原三个节点");
+    ok(refs2.every((n) => n.render !== oldRenderId), "文件节点更新为新渲染");
+    eq(await (await fetch(base + "/__state")).json().then((s) => s.sceneRenders.length >= 2), true, "记录两次渲染请求");
+  }, { nodes: sceneRenderNodes() });
+
+  const multiTargetNodes = sceneRenderNodes([
+      { id: "v2", k: "video", x: 620, y: 500, links: [], p: { aspect: "9:16", seconds: 8, mp: "0.5", video_submode: "standard" }, note: "竖屏镜头", width: 340 },
+  ]);
+  await caseRun("场景目标变化后参考包过期，重新渲染按新目标出片", async (page) => {
+    await page.locator('#sc [data-action="scene-render"]').click();
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪"));
+    await page.locator('#sc [data-change="scene-target"]').selectOption("v2");
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("已过期"));
+    eq(await page.locator('#sc [data-action="scene-attach"]').isDisabled(), true, "目标改变后旧参考包不可接入");
+    ok((await page.locator("#sc .sceneShotInfo").innerText()).includes("540×960"), "目标画幅信息更新");
+    await page.locator('#sc [data-action="scene-render"]').click();
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪"));
+    const req = (await (await fetch(base + "/__state")).json()).sceneRenders.at(-1);
+    eq(req.shot.width, 540, "竖屏宽 540");
+    eq(req.shot.height, 960, "竖屏高 960");
+    eq(req.shot.frames, 192, "8 秒 192 帧");
+  }, { nodes: multiTargetNodes });
+
+  const manualLinkNodes = sceneRenderNodes([
+      { id: "g1", k: "file", x: 1050, y: 96, links: [], p: {}, path: "D:/manual/ref.png", note: "手工参考" },
+  ]);
+  manualLinkNodes[1].links = ["g1"];
+  await caseRun("接入视频节点保留手工链接并切换场景参考工作流", async (page) => {
+    eq(await page.locator('#sc [data-action="scene-attach"]').isDisabled(), true, "未渲染时不可接入");
+    await page.locator('#sc [data-action="scene-render"]').click();
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪"));
+    eq(await page.locator('#sc [data-action="scene-attach"]').isEnabled(), true, "渲染后可以接入");
+    await page.locator('#sc [data-action="scene-attach"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("v1").p.video_submode === "scene_ref");
+    const target = await page.evaluate(() => {
+      const v = window.telaCanvas.getNode("v1");
+      const refs = v.links.map((id) => window.telaCanvas.getNode(id));
+      return {
+        ids: v.links,
+        manual: refs.filter((n) => n.sceneOwner !== "sc").map((n) => n.id),
+        roles: refs.filter((n) => n.sceneOwner === "sc").map((n) => n.sceneRole).sort(),
+      };
+    });
+    eq(JSON.stringify(target.manual), JSON.stringify(["g1"]), "保留用户手工链接");
+    eq(JSON.stringify(target.roles), JSON.stringify(["first", "guide", "last"]), "接入首尾帧与引导视频");
+    await page.locator('#sc [data-action="scene-attach"]').click();
+    const again = await page.evaluate(() => window.telaCanvas.getNode("v1").links.length);
+    eq(again, 4, "重复接入不重复追加链接");
+  }, { nodes: manualLinkNodes });
+
+  await caseRun("保存 .blend 调用新文档导出接口", async (page) => {
+    await page.locator('#sc [data-action="scene-export"]').click();
+    await page.waitForFunction(() => (window.telaCanvas.getNode("sc").note || "").includes(".blend"));
+    const state = await (await fetch(base + "/__state")).json();
+    eq(state.sceneExports.at(-1).scene.version, 2, "导出请求携带 v2 场景");
+    ok((await page.locator("#sc .workNote").innerText()).includes(".blend"), "节点显示保存路径");
+  }, { nodes: sceneRenderNodes() });
+
   await browser.close();
   return counts;
 }

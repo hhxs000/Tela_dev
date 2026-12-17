@@ -2292,6 +2292,9 @@ aside.matrix {
 .scenePreviewBar input { flex: 1; min-width: 0; }
 .scenePreviewBar span, .sceneShotInfo { color: var(--muted); font-size: 11px; }
 .sceneShotInfo { display: block; margin-bottom: 6px; }
+.sceneRenderBar { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; flex-wrap: wrap; }
+.sceneRenderBar .sp { flex: 1; }
+.sceneRenderState { color: var(--muted); font-size: 11px; }
 .sceneEditor { margin-top: 10px; border-top: 1px solid var(--edge); padding-top: 8px; }
 .sceneSectionHead { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; flex-wrap: wrap; }
 .sceneSectionHead strong { font-size: 12px; }

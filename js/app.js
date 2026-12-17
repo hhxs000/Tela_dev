@@ -2242,6 +2242,7 @@ function materialListHtml(n) {
 const collectionPicks = new Map();
 const sceneSelection = new Map();
 const scenePreviewT = new Map();
+const sceneBusy = new Set();
 const SCENE_ROLE_LABELS = { environment: "环境", prop: "道具", mannequin: "人偶" };
 const SCENE_SHAPE_LABELS = { box: "方体", cylinder: "圆柱", mannequin: "人偶" };
 const SCENE_MOTION_LABELS = {
@@ -6174,10 +6175,27 @@ function sceneNodeHtml(n) {
   ]
     .map(([field, label, value, step]) => sceneCameraField(n, field, label, value, step))
     .join("");
+  const busy = sceneBusy.has(n.id);
+  const stale = Boolean(n.sceneRender) && isSceneRenderStale(n);
+  const status = busy
+    ? "正在渲染参考包…"
+    : !n.sceneRender
+      ? "尚未渲染参考包"
+      : stale
+        ? "场景或目标已改动，参考包已过期，请重新渲染"
+        : `参考包已就绪 · ${n.sceneRender.id}`;
+  const refs = Object.fromEntries(sceneRefNodes(n).map((m) => [m.sceneRole, m]));
+  const canAttach = Boolean(
+    target && n.sceneRender && !stale && !busy && refs.first && refs.last && refs.guide,
+  );
+  const renderButton = `<button type="button" class="dark" data-action="scene-render" data-node="${n.id}" ${busy || !shotInfo.shot ? "disabled" : ""}>${icon("film")}渲染参考包</button>`;
+  const exportButton = `<button type="button" data-action="scene-export" data-node="${n.id}" ${busy ? "disabled" : ""}>${icon("download")}保存 .blend</button>`;
+  const attachButton = `<button type="button" data-action="scene-attach" data-node="${n.id}" ${canAttach ? "" : "disabled"}>${icon("link")}接入视频节点</button>`;
   return `<canvas width="400" height="232"></canvas>
     <div class="scenePreviewBar"><input aria-label="预览相机时间" type="range" min="0" max="100" step="1" value="${pt}" data-input="scene-preview-t" data-node="${n.id}"><span>${pt}%</span></div>
     <small class="sceneShotInfo">参考画面：${esc(shotText)}</small>
-    <div class="workBtns">${actionBtn("work", "AI 布景", "box", { node: n.id, work: "layout" })}${actionBtn("work", "保存 .blend", "download", { node: n.id, work: "blend" })}</div>
+    <div class="workBtns">${actionBtn("work", "AI 布景", "box", { node: n.id, work: "layout" })}${exportButton}${renderButton}</div>
+    <div class="sceneRenderBar"><small class="sceneRenderState" role="status">${esc(status)}</small><div class="sp"></div>${attachButton}</div>
     <section class="sceneEditor" aria-label="场景编辑">
       <div class="sceneSectionHead"><strong>场景对象 · ${doc.objects.length}</strong><div class="sp"></div><button type="button" data-action="scene-add-box" data-node="${n.id}">+ 体块</button><button type="button" data-action="scene-add-prop" data-node="${n.id}">+ 道具</button><button type="button" data-action="scene-add-mannequin" data-node="${n.id}">+ 人偶</button></div>
       <div class="sceneObjects">${rows}</div>
@@ -6278,6 +6296,127 @@ function updateSceneCamera(n, field, value) {
     doc.camera[half][part][Number(index)] = valueNum;
   }
   return commitSceneDoc(n, doc, "scene-camera");
+}
+
+function sceneShotOf(n) {
+  return sceneShotForTarget(sceneTargetOf(n));
+}
+
+function sceneRenderKeyFor(n, doc = sceneDocFromNode(n)) {
+  return JSON.stringify({ target: n.targetId || "", scene: doc, shot: sceneShotOf(n).shot });
+}
+
+function isSceneRenderStale(n) {
+  return !n.sceneRender || n.sceneRender.inputKey !== sceneRenderKeyFor(n);
+}
+
+function sceneRefNodes(n) {
+  return store.current.nodes.filter((m) => m.k === "file" && m.sceneOwner === n.id);
+}
+
+function ensureSceneRefNodes(n, res) {
+  const roles = [
+    ["first", "场景首帧参考"],
+    ["last", "场景尾帧参考"],
+    ["guide", "场景镜头引导"],
+  ];
+  for (let i = 0; i < roles.length; i++) {
+    const [role, note] = roles[i];
+    let node = store.current.nodes.find(
+      (m) => m.k === "file" && m.sceneOwner === n.id && m.sceneRole === role,
+    );
+    if (!node) {
+      const spot = freeSpot(n.x + 430 + (i % 2) * 320, n.y + i * 24, 300, 220);
+      node = createNode("file", spot.x, spot.y, [], uid);
+      store.current.nodes.push(node);
+    }
+    Object.assign(node, {
+      path: res.files[role],
+      url: res.urls[role],
+      note,
+      sceneOwner: n.id,
+      sceneRole: role,
+      sceneRenderId: res.id,
+    });
+  }
+}
+
+async function exportSceneDocument(n) {
+  if (sceneBusy.has(n.id)) return;
+  const doc = sceneDocFromNode(n);
+  const check = validateSceneDoc(doc);
+  if (!check.ok) return toast(check.issues[0] || "场景数据无效");
+  sceneBusy.add(n.id);
+  draw();
+  try {
+    const res = await prod("scene/export", { scene: doc });
+    const node = get(n.id);
+    if (!node) return;
+    node.note = "已保存 " + res.file;
+    save();
+    toast("已保存 .blend · " + res.file);
+  } catch (error) {
+    toast("保存场景失败 · " + error.message);
+  } finally {
+    sceneBusy.delete(n.id);
+    if (get(n.id)) draw();
+  }
+}
+
+async function renderSceneReference(n) {
+  if (sceneBusy.has(n.id)) return;
+  const doc = sceneDocFromNode(n);
+  const check = validateSceneDoc(doc);
+  if (!check.ok) return toast(check.issues[0] || "场景数据无效");
+  const shotInfo = sceneShotOf(n);
+  if (!shotInfo.shot) return toast(shotInfo.issues[0] || "目标镜头参数无效");
+  const inputKey = sceneRenderKeyFor(n, doc);
+  sceneBusy.add(n.id);
+  draw();
+  try {
+    const res = await prod("scene/render", { scene: doc, shot: shotInfo.shot });
+    const node = get(n.id);
+    if (!node) return;
+    sceneBusy.delete(n.id);
+    snapshot();
+    node.sceneRender = {
+      id: res.id,
+      inputKey,
+      files: res.files,
+      urls: res.urls,
+      shot: res.shot,
+    };
+    ensureSceneRefNodes(node, res);
+    save();
+    draw();
+    toast("参考包已渲染 · " + res.id);
+  } catch (error) {
+    toast("渲染参考包失败 · " + error.message);
+  } finally {
+    if (sceneBusy.delete(n.id) && get(n.id)) draw();
+  }
+}
+
+function attachSceneReference(n) {
+  const target = sceneTargetOf(n);
+  if (!target) return toast("请先选择目标视频节点");
+  if (!n.sceneRender) return toast("请先渲染参考包");
+  if (isSceneRenderStale(n)) return toast("场景或目标已改动，请重新渲染参考包");
+  const byRole = Object.fromEntries(sceneRefNodes(n).map((m) => [m.sceneRole, m]));
+  if (!byRole.first || !byRole.last || !byRole.guide) {
+    return toast("参考包文件节点不完整，请重新渲染");
+  }
+  snapshot();
+  target.links = (target.links || []).filter((id) => get(id)?.sceneOwner !== n.id);
+  for (const role of ["first", "last", "guide"]) {
+    if (!target.links.includes(byRole[role].id)) target.links.push(byRole[role].id);
+  }
+  target.p ??= {};
+  target.p.video_submode = "scene_ref";
+  target.sceneRef = { sceneId: n.id, renderId: n.sceneRender.id };
+  save();
+  draw();
+  toast("已接入目标视频节点 · 场景参考");
 }
 
 async function askDirector(instruction, text, path, story, split = false, signal = undefined) {
@@ -7059,6 +7198,18 @@ document.addEventListener("click", (e) => {
       sceneSelection.set(n.id, next.id);
       commitSceneDoc(n, doc, "scene-delete");
       return;
+    }
+    case "scene-export": {
+      const n = get(nodeId);
+      return n ? exportSceneDocument(n) : undefined;
+    }
+    case "scene-render": {
+      const n = get(nodeId);
+      return n ? renderSceneReference(n) : undefined;
+    }
+    case "scene-attach": {
+      const n = get(nodeId);
+      return n ? attachSceneReference(n) : undefined;
     }
     case "work": return director.execute(nodeId, workAct, arg);
     case "voice-measure": {
