@@ -89,6 +89,28 @@ class SceneDocumentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_scene_document(d)
 
+    def test_references_are_validated(self):
+        d = copy.deepcopy(valid_doc())
+        d["references"] = [
+            {"id": "ref_scene", "kind": "scene", "label": "场景图", "fileNodeId": "f1", "sendToVideo": False},
+            {"id": "ref_char", "kind": "character", "label": "小林", "fileNodeId": "f2", "sendToVideo": True},
+        ]
+        out = validate_scene_document(d)
+        self.assertEqual(len(out["references"]), 2)
+        self.assertEqual(out["references"][1]["sendToVideo"], True)
+        bad = copy.deepcopy(d)
+        bad["references"][0]["kind"] = "poster"
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad)
+        bad = copy.deepcopy(d)
+        bad["references"][1]["fileNodeId"] = "f1"
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad)
+        bad = copy.deepcopy(d)
+        bad["references"][0].pop("sendToVideo")
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad)
+
     def test_shot_limits_and_frames(self):
         shot = validate_scene_shot({"seconds": 5, "fps": 24, "width": 540, "height": 960})
         self.assertEqual(shot["frames"], 120)

@@ -2311,6 +2311,20 @@ aside.matrix {
 .sceneAiInstruction { display: flex; flex: 1 1 180px; align-items: center; gap: 5px; min-width: 0; font-size: 11px; color: var(--muted); }
 .sceneAiInstruction input { flex: 1; min-width: 0; font-size: 11px; padding: 4px 6px; }
 .sceneAiBusy { color: var(--muted); font-size: 11px; }
+.sceneRefPanel { margin: 6px 0; padding: 7px; border: 1px solid var(--edge); border-radius: 8px; }
+.sceneRefPanel .sceneSectionHead { margin-bottom: 4px; }
+.sceneRefPanel .sceneSectionHead small, .sceneRefPanel > small { color: var(--muted); font-size: 10px; }
+.sceneRefAdd { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 5px; }
+.sceneRefAdd select { flex: 1 1 160px; min-width: 0; font-size: 11px; }
+.sceneRefUpload { position: relative; overflow: hidden; padding: 3px 7px; border: 1px solid var(--edge); border-radius: 6px; font-size: 11px; white-space: nowrap; cursor: pointer; }
+.sceneRefUpload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.sceneRefList { display: grid; gap: 4px; margin-bottom: 4px; }
+.sceneRefRow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-size: 11px; }
+.sceneRefKind { font-weight: 600; }
+.sceneRefRow label { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
+.sceneRefRow input[type="text"], .sceneRefRow select { min-width: 0; padding: 2px 4px; font-size: 11px; }
+.sceneRefRow input[type="text"] { width: 96px; }
+.sceneRefRow button { padding: 2px 6px; font-size: 11px; }
 .sceneRenderBar { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; flex-wrap: wrap; }
 .sceneRenderBar .sp { flex: 1; }
 .sceneRenderState { color: var(--muted); font-size: 11px; }

@@ -3,6 +3,7 @@
 
 import { BASE_SCENE_BOXES } from "./board-graph.js";
 import { normalizeSceneComponent } from "./scene-components.js";
+import { SCENE_LIMITS } from "./scene-standards.js";
 
 export const SCENE_VERSION = 3;
 export const SCENE_LEGACY_VERSION = 2;
@@ -166,6 +167,47 @@ export function validateSceneDoc(value) {
     });
   }
   cameraIssues(value.camera, (message) => issues.push(message));
+  let references;
+  if (value.references !== undefined) {
+    if (!Array.isArray(value.references)) {
+      issues.push("场景参考图列表无效");
+    } else {
+      references = [];
+      const ids = new Set();
+      const fileIds = new Set();
+      const counts = { scene: 0, character: 0, sketch: 0 };
+      value.references.forEach((ref, index) => {
+        const tag = `参考图 ${index + 1}`;
+        if (!ref || typeof ref !== "object" || Array.isArray(ref)) {
+          issues.push(`${tag} 格式无效`);
+          return;
+        }
+        if (typeof ref.id !== "string" || !ID_RE.test(ref.id)) issues.push(`${tag} 的 ID 无效`);
+        else if (ids.has(ref.id)) issues.push(`${tag} 的 ID 重复`);
+        else ids.add(ref.id);
+        if (!["scene", "character", "sketch"].includes(ref.kind)) issues.push(`${tag} 的用途无效`);
+        else counts[ref.kind]++;
+        if (typeof ref.label !== "string" || !ref.label.trim() || ref.label.trim().length > 80) {
+          issues.push(`${tag} 的名称必须为 1–80 字`);
+        }
+        if (typeof ref.fileNodeId !== "string" || !ref.fileNodeId || ref.fileNodeId.length > 128) {
+          issues.push(`${tag} 的文件节点无效`);
+        } else if (fileIds.has(ref.fileNodeId)) issues.push(`${tag} 重复引用同一文件节点`);
+        else fileIds.add(ref.fileNodeId);
+        if (typeof ref.sendToVideo !== "boolean") issues.push(`${tag} 的送视频标记无效`);
+        references.push({
+          id: ref.id,
+          kind: ref.kind,
+          label: ref.label.trim(),
+          fileNodeId: ref.fileNodeId,
+          sendToVideo: ref.sendToVideo,
+        });
+      });
+      if (counts.scene > SCENE_LIMITS.sceneImagesMax) issues.push("场景图最多 1 张");
+      if (counts.sketch > SCENE_LIMITS.sketchImagesMax) issues.push("草图最多 1 张");
+      if (counts.character > SCENE_LIMITS.characterImagesMax) issues.push("人物参考图最多 6 张");
+    }
+  }
   if (issues.length) return { ok: false, issues };
   const doc = clone(value);
   doc.version = SCENE_VERSION;
@@ -175,6 +217,7 @@ export function validateSceneDoc(value) {
     color: normalizedColor(obj.color),
     ...(normalizedComponents.has(index) ? { component: normalizedComponents.get(index) } : {}),
   }));
+  if (references !== undefined) doc.references = references;
   return { ok: true, issues: [], doc };
 }
 

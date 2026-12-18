@@ -52,6 +52,35 @@ test("v2 sceneDoc 读取迁移为 v3，对象与相机逐字段不变", () => {
   assert.equal(validateSceneDoc({ ...legacy, version: 1 }).ok, false);
 });
 
+test("SceneDoc v3 接受参考图并校验角色、唯一性与配额", () => {
+  const doc = defaultSceneDoc();
+  doc.references = [
+    { id: "ref_scene", kind: "scene", label: "场景图", fileNodeId: "f1", sendToVideo: false },
+    { id: "ref_char", kind: "character", label: "小林", fileNodeId: "f2", sendToVideo: true },
+    { id: "ref_sketch", kind: "sketch", label: "手绘草图", fileNodeId: "f3", sendToVideo: false },
+  ];
+  const checked = validateSceneDoc(doc);
+  assert.equal(checked.ok, true, checked.issues?.join("; "));
+  assert.equal(checked.doc.references.length, 3);
+  const badKind = structuredClone(doc);
+  badKind.references[0].kind = "poster";
+  assert.equal(validateSceneDoc(badKind).ok, false);
+  const duplicate = structuredClone(doc);
+  duplicate.references[1].fileNodeId = "f1";
+  assert.equal(validateSceneDoc(duplicate).ok, false);
+  const noSend = structuredClone(doc);
+  delete noSend.references[0].sendToVideo;
+  assert.equal(validateSceneDoc(noSend).ok, false);
+  const tooManyScenes = structuredClone(doc);
+  tooManyScenes.references.push({ id: "ref_scene2", kind: "scene", label: "另一张", fileNodeId: "f4", sendToVideo: false });
+  assert.equal(validateSceneDoc(tooManyScenes).ok, false);
+  const tooManyPeople = structuredClone(doc);
+  for (let i = 0; i < 6; i++) {
+    tooManyPeople.references.push({ id: `ref_p${i}`, kind: "character", label: `角色${i}`, fileNodeId: `fp${i}`, sendToVideo: true });
+  }
+  assert.equal(validateSceneDoc(tooManyPeople).ok, false);
+});
+
 test("校验拒绝重复 ID、坏尺寸、非有限数、布尔与无效相机", () => {
   const base = defaultSceneDoc();
   const badSize = structuredClone(base);

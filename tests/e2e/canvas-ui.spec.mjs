@@ -2576,6 +2576,57 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     },
   });
 
+  await caseRun("场景参考图可从画布添加或上传，并作为 refs 交给 AI", async (page) => {
+    await page.locator('#sc select[data-change="scene-ref-add"]').selectOption("character:f1");
+    await page.locator('#sc .sceneRefRow').waitFor();
+    eq(await page.locator('#sc .sceneRefRow').count(), 1, "从画布添加一张人物参考图");
+    let ref = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.references[0]);
+    eq(ref.kind, "character", "参考用途写入文档");
+    eq(ref.fileNodeId, "f1", "文档记录文件节点 ID");
+    eq(ref.label, "角色 1", "人物图默认命名");
+    eq(ref.sendToVideo, true, "人物图默认送视频");
+    eq(await page.evaluate(() => window.telaCanvas.getNode("f1").sceneRefOwner), "sc", "文件节点归属场景");
+    const labelInput = page.locator(`#sc .sceneRefRow[data-ref-id="${ref.id}"] [data-change="scene-ref-label"]`);
+    await labelInput.fill("小林");
+    await labelInput.blur();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.references[0].label === "小林");
+    await page.locator('#sc [data-change="scene-ref-upload"][data-kind="scene"]').setInputFiles({
+      name: "scene.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("89504e470d0a1a0a", "hex"),
+    });
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.references.length === 2);
+    const refs = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.references.map((r) => ({ kind: r.kind, label: r.label, send: r.sendToVideo })));
+    ok(refs.some((r) => r.kind === "scene" && r.label === "场景图" && r.send === false), "上传的场景图默认只作 AI 参考");
+    ok(refs.some((r) => r.kind === "character" && r.label === "小林" && r.send === true), "人物参考保留送视频标记");
+    await page.locator('#sc [data-action="scene-ai-run"]').click();
+    await page.locator("#sc .sceneCandidateBar").waitFor();
+    eq(globalThis.__sceneRefAiSeen[0].refs.length, 2, "AI 请求携带两张参考图");
+    ok(globalThis.__sceneRefAiSeen[0].refs.some((r) => r.note.includes("character：小林")), "人物图用途传给模型");
+    ok(globalThis.__sceneRefAiSeen[0].refs.some((r) => r.note.includes("scene：场景图")), "场景图用途传给模型");
+    await page.locator('#sc [data-action="scene-candidate-discard"]').click();
+    await page.waitForFunction(() => !document.querySelector("#sc .sceneCandidateBar"));
+    await page.locator(`#sc .sceneRefRow[data-ref-id="${ref.id}"] [data-action="scene-ref-remove"]`).click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.references.length === 1);
+    eq(await page.evaluate(() => window.telaCanvas.getNode("f1").sceneRefOwner), undefined, "移除后文件节点不再归场景");
+  }, {
+    nodes: [
+      { id: "sc", k: "scene", x: 40, y: 96, links: [], p: {}, idea: "雨夜街道" },
+      { id: "f1", k: "file", x: 1200, y: 96, links: [], p: {}, path: "D:/pics/hero.png", url: TINY, note: "角色图" },
+    ],
+    setup: async (page, base) => {
+      globalThis.__sceneRefAiSeen = [];
+      await page.route(base + "/tools/config", (route) => route.fulfill({ json: { base, model: "local-test", hasKey: false } }));
+      await page.route(base + "/t/api/upload", (route) => route.fulfill({
+        json: { path: "D:/studio/uploads/canvas_ref_scene.png", url: "/t/api/file?path=scene" },
+      }));
+      await page.route(base + "/prod/ai", (route) => {
+        globalThis.__sceneRefAiSeen.push(JSON.parse(route.request().postData() || "{}"));
+        return route.fulfill({ json: { text: JSON.stringify(SCENE_AI_PLAN) } });
+      });
+    },
+  });
+
   await browser.close();
   return counts;
 }

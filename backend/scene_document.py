@@ -27,6 +27,8 @@ SCENE_MOTIONS = frozenset(
     }
 )
 SCENE_EASINGS = frozenset({"linear", "ease_in_out"})
+REFERENCE_KINDS = frozenset({"scene", "character", "sketch"})
+REFERENCE_LIMITS = {"scene": 1, "sketch": 1, "character": 6}
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -143,7 +145,50 @@ def validate_scene_document(value: object) -> dict[str, Any]:
         raise _invalid("未知的相机缓动方式")
     camera["motion"] = motion
     camera["easing"] = easing
-    return {"version": SCENE_VERSION, "objects": objects, "camera": camera}
+    normalized: dict[str, Any] = {"version": SCENE_VERSION, "objects": objects, "camera": camera}
+    if "references" in value:
+        raw_refs = value.get("references")
+        if not isinstance(raw_refs, list):
+            raise _invalid("场景参考图列表无效")
+        refs: list[dict[str, Any]] = []
+        ref_ids: set[str] = set()
+        file_ids: set[str] = set()
+        counts = {"scene": 0, "sketch": 0, "character": 0}
+        for i, raw in enumerate(raw_refs, 1):
+            if not isinstance(raw, dict):
+                raise _invalid(f"参考图 {i} 格式无效")
+            rid = raw.get("id")
+            if not isinstance(rid, str) or not ID_RE.fullmatch(rid) or rid in ref_ids:
+                raise _invalid(f"参考图 {i} 的 ID 无效或重复")
+            ref_ids.add(rid)
+            kind = raw.get("kind")
+            if not isinstance(kind, str) or kind not in REFERENCE_KINDS:
+                raise _invalid(f"参考图 {i} 的用途无效")
+            counts[kind] += 1
+            label = raw.get("label")
+            if not isinstance(label, str) or not label.strip() or len(label.strip()) > 80:
+                raise _invalid(f"参考图 {i} 的名称必须为 1–80 字")
+            file_id = raw.get("fileNodeId")
+            if not isinstance(file_id, str) or not file_id or len(file_id) > 128 or file_id in file_ids:
+                raise _invalid(f"参考图 {i} 的文件节点无效或重复")
+            file_ids.add(file_id)
+            send = raw.get("sendToVideo")
+            if not isinstance(send, bool):
+                raise _invalid(f"参考图 {i} 的送视频标记无效")
+            refs.append(
+                {
+                    "id": rid,
+                    "kind": kind,
+                    "label": label.strip(),
+                    "fileNodeId": file_id,
+                    "sendToVideo": send,
+                }
+            )
+        for kind, limit in REFERENCE_LIMITS.items():
+            if counts[kind] > limit:
+                raise _invalid(f"{kind} 参考图超过上限 {limit}")
+        normalized["references"] = refs
+    return normalized
 
 
 def validate_scene_shot(shot: object) -> dict[str, Any]:

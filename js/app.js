@@ -178,6 +178,7 @@ import {
   validateSceneDoc,
 } from "./scene-doc.js";
 import { runSceneAi, sceneAiRefs, sceneContextText } from "./scene-ai.js";
+import { SCENE_LIMITS } from "./scene-standards.js";
 import { paintSceneCanvas } from "./scene-view.js";
 import {
   SHOT_ASPECTS,
@@ -2249,6 +2250,8 @@ const sceneAiBusy = new Set();
 const sceneCandidates = new Map();
 const SCENE_ROLE_LABELS = { environment: "环境", prop: "道具", mannequin: "人偶" };
 const SCENE_SHAPE_LABELS = { box: "方体", cylinder: "圆柱", mannequin: "人偶", component: "构件", billboard: "立牌" };
+const SCENE_REF_KINDS = { scene: "场景图", character: "人物图", sketch: "草图" };
+const SCENE_REF_IMAGES_RE = /\.(png|jpe?g|webp|bmp)$/i;
 const SCENE_MOTION_LABELS = {
   static: "静止",
   push_in: "推近",
@@ -6149,6 +6152,130 @@ function sceneReferenceNodes(n) {
   return store.current.nodes.filter((m) => m.k === "file" && m.sceneRefOwner === n.id);
 }
 
+function sceneRefLimit(kind) {
+  if (kind === "scene") return SCENE_LIMITS.sceneImagesMax;
+  if (kind === "sketch") return SCENE_LIMITS.sketchImagesMax;
+  return SCENE_LIMITS.characterImagesMax;
+}
+
+function sceneRefCounts(n) {
+  const counts = { scene: 0, character: 0, sketch: 0 };
+  for (const m of sceneReferenceNodes(n)) {
+    if (counts[m.sceneRefKind] !== undefined) counts[m.sceneRefKind] += 1;
+  }
+  return counts;
+}
+
+function syncSceneRefs(n) {
+  const doc = sceneDocFromNode(n);
+  const references = sceneReferenceNodes(n).map((m) => ({
+    id: m.sceneRefId,
+    kind: m.sceneRefKind,
+    label: m.sceneRefLabel,
+    fileNodeId: m.id,
+    sendToVideo: Boolean(m.sceneRefSend),
+  }));
+  if (references.length) doc.references = references;
+  else delete doc.references;
+  return commitSceneDoc(n, doc, "scene-refs");
+}
+
+function addSceneRefFromCanvas(n, token) {
+  if (sceneEditLocked(n)) return toast("请先应用或放弃 AI 候选");
+  const at = String(token).indexOf(":");
+  if (at < 0) return;
+  const kind = String(token).slice(0, at);
+  const nodeId = String(token).slice(at + 1);
+  const source = get(nodeId);
+  if (!SCENE_REF_KINDS[kind] || !source || source.k !== "file" || !source.path || !SCENE_REF_IMAGES_RE.test(source.path)) {
+    return toast("请选择一张图片素材");
+  }
+  if (source.sceneRefOwner && source.sceneRefOwner !== n.id) return toast("该素材已属于另一个场景的参考图");
+  if (source.sceneRefOwner === n.id) return toast("这张图已经在参考图里");
+  const counts = sceneRefCounts(n);
+  if (counts[kind] >= sceneRefLimit(kind)) {
+    return toast(kind === "character" ? "人物参考图最多 6 张" : kind === "scene" ? "场景图最多 1 张" : "草图最多 1 张");
+  }
+  source.sceneRefOwner = n.id;
+  source.sceneRefId = `ref_${uid()}`;
+  source.sceneRefKind = kind;
+  source.sceneRefLabel = kind === "character" ? `角色 ${counts.character + 1}` : SCENE_REF_KINDS[kind];
+  source.sceneRefSend = kind === "character";
+  return syncSceneRefs(n);
+}
+
+function updateSceneRef(n, refId, field, value) {
+  if (sceneEditLocked(n)) return toast("请先应用或放弃 AI 候选");
+  const ref = sceneReferenceNodes(n).find((m) => m.sceneRefId === refId);
+  if (!ref) return;
+  if (field === "kind") {
+    if (!SCENE_REF_KINDS[value]) return;
+    const counts = sceneRefCounts(n);
+    counts[ref.sceneRefKind] -= 1;
+    if (counts[value] >= sceneRefLimit(value)) {
+      toast(value === "character" ? "人物参考图最多 6 张" : value === "scene" ? "场景图最多 1 张" : "草图最多 1 张");
+      draw();
+      return;
+    }
+    ref.sceneRefKind = value;
+  } else if (field === "label") {
+    const label = String(value).trim().slice(0, 80);
+    if (!label) {
+      toast("参考图名称不能为空");
+      draw();
+      return;
+    }
+    ref.sceneRefLabel = label;
+  } else if (field === "send") {
+    ref.sceneRefSend = Boolean(value);
+  } else {
+    return;
+  }
+  return syncSceneRefs(n);
+}
+
+function removeSceneRef(n, refId) {
+  if (sceneEditLocked(n)) return toast("请先应用或放弃 AI 候选");
+  const ref = sceneReferenceNodes(n).find((m) => m.sceneRefId === refId);
+  if (!ref) return;
+  for (const key of ["sceneRefOwner", "sceneRefId", "sceneRefKind", "sceneRefLabel", "sceneRefSend"]) delete ref[key];
+  return syncSceneRefs(n);
+}
+
+async function uploadSceneRefFile(n, file, kind) {
+  if (sceneEditLocked(n)) return toast("请先应用或放弃 AI 候选");
+  if (!SCENE_REF_KINDS[kind] || !file) return;
+  if (!String(file.type || "").startsWith("image/")) return toast("请上传图片文件");
+  const counts = sceneRefCounts(n);
+  if (counts[kind] >= sceneRefLimit(kind)) {
+    return toast(kind === "character" ? "人物参考图最多 6 张" : kind === "scene" ? "场景图最多 1 张" : "草图最多 1 张");
+  }
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const uploaded = await api("/t/api/upload", form);
+    if (!uploaded?.path || !uploaded?.url) throw Error("上传未返回文件路径");
+    const label = kind === "character" ? `角色 ${counts.character + 1}` : kind === "scene" ? "场景图" : "手绘草图";
+    const spot = freeSpot(n.x + 430, n.y + 240 * (sceneReferenceNodes(n).length + 1), 300, 220);
+    const node = {
+      ...createNode("file", spot.x, spot.y, [], uid),
+      path: uploaded.path,
+      url: typeof uploaded.url === "string" && uploaded.url.trim() ? STUDIO_ORIGIN + uploaded.url : "",
+      note: label,
+      sceneRefOwner: n.id,
+      sceneRefId: `ref_${uid()}`,
+      sceneRefKind: kind,
+      sceneRefLabel: label,
+      sceneRefSend: kind === "character",
+    };
+    store.current.nodes.push(node);
+    syncSceneRefs(n);
+    toast(`已添加参考图 · ${label}`);
+  } catch (error) {
+    toast("上传参考图失败 · " + (error?.message || "请稍后重试"));
+  }
+}
+
 function sceneAiInput(n) {
   return el(n)?.querySelector('[data-input="scene-ai-instruction"]')?.value.trim() || "";
 }
@@ -6336,11 +6463,51 @@ function sceneNodeHtml(n) {
       <button type="button" data-action="scene-ai-revise" data-node="${n.id}" ${aiBusy ? "disabled" : ""}>修改</button>
       ${aiBusy ? '<small class="sceneAiBusy" role="status">AI 正在布景…</small>' : '<small class="sceneAiBusy" role="status"></small>'}
     </div>`;
+  const refNodes = sceneReferenceNodes(n);
+  const refCounts = sceneRefCounts(n);
+  const eligibleRefs = store.current.nodes.filter(
+    (m) =>
+      m.k === "file" &&
+      m.path &&
+      SCENE_REF_IMAGES_RE.test(m.path) &&
+      m.sceneRefOwner !== n.id &&
+      !m.sceneOwner &&
+      !m.sceneRefOwner,
+  );
+  const refOptions = eligibleRefs.length
+    ? `<option value="">从画布图片素材添加…</option>` +
+      Object.entries(SCENE_REF_KINDS)
+        .map(
+          ([kind, label]) =>
+            `<optgroup label="作为${label}">${eligibleRefs.map((m) => `<option value="${kind}:${esc(m.id)}">${esc(m.note || m.path.split(/[\\/]/).pop() || m.id)}</option>`).join("")}</optgroup>`,
+        )
+        .join("")
+    : `<option value="">画布上没有其他图片素材</option>`;
+  const refRows = refNodes.length
+    ? refNodes
+        .map(
+          (m) =>
+            `<div class="sceneRefRow" data-ref-id="${esc(m.sceneRefId)}"><span class="sceneRefKind">${esc(SCENE_REF_KINDS[m.sceneRefKind] || m.sceneRefKind)}</span><label>类别<select data-change="scene-ref-kind" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>${optionsHtml(SCENE_REF_KINDS, m.sceneRefKind)}</select></label><label>名称<input type="text" maxlength="80" value="${esc(m.sceneRefLabel || "")}" data-change="scene-ref-label" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}></label><label class="sceneRefSend"><input type="checkbox" ${m.sceneRefSend ? "checked" : ""} data-change="scene-ref-send" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>送视频</label><button type="button" data-action="scene-ref-remove" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>移除</button></div>`,
+        )
+        .join("")
+    : "<small>还没有参考图。</small>";
+  const referencePanel = `<section class="sceneRefPanel" aria-label="场景参考图">
+    <div class="sceneSectionHead"><strong>AI 参考图</strong><small>场景 ${refCounts.scene}/1 · 人物 ${refCounts.character}/6 · 草图 ${refCounts.sketch}/1</small></div>
+    <div class="sceneRefAdd">
+      <select data-change="scene-ref-add" data-node="${n.id}" aria-label="从画布添加参考图" ${dis}>${refOptions}</select>
+      <label class="sceneRefUpload">上传场景图<input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" data-change="scene-ref-upload" data-node="${n.id}" data-kind="scene" ${dis}></label>
+      <label class="sceneRefUpload">上传人物图<input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" data-change="scene-ref-upload" data-node="${n.id}" data-kind="character" ${dis}></label>
+      <label class="sceneRefUpload">上传草图<input type="file" accept="image/png,image/jpeg,image/webp,image/bmp" data-change="scene-ref-upload" data-node="${n.id}" data-kind="sketch" ${dis}></label>
+    </div>
+    <div class="sceneRefList">${refRows}</div>
+    <small>参考图给 AI 看；勾选“送视频”的原图会随首尾帧一起送进目标视频。</small>
+  </section>`;
   return `<canvas width="400" height="232"></canvas>
     ${candidateBar}
     <div class="scenePreviewBar"><input aria-label="预览相机时间" type="range" min="0" max="100" step="1" value="${pt}" data-input="scene-preview-t" data-node="${n.id}"><span>${pt}%</span></div>
     <small class="sceneShotInfo">参考画面：${esc(shotText)}</small>
     ${aiBar}
+    ${referencePanel}
     <div class="workBtns">${exportButton}${renderButton}</div>
     <div class="sceneRenderBar"><small class="sceneRenderState" role="status">${esc(status)}</small><div class="sp"></div>${attachButton}</div>
     <section class="sceneEditor" aria-label="场景编辑">
@@ -7385,6 +7552,10 @@ document.addEventListener("click", (e) => {
       const n = get(nodeId);
       return n ? discardSceneCandidate(n) : undefined;
     }
+    case "scene-ref-remove": {
+      const n = get(nodeId);
+      return n ? removeSceneRef(n, ref) : undefined;
+    }
     case "work": return director.execute(nodeId, workAct, arg);
     case "voice-measure": {
       const n = get(nodeId);
@@ -7911,6 +8082,34 @@ document.addEventListener("change", async (e) => {
       else delete n.targetId;
       save();
       draw();
+      return;
+    }
+    case "scene-ref-add": {
+      const n = get(nodeId);
+      if (n && target.value) addSceneRefFromCanvas(n, target.value);
+      return;
+    }
+    case "scene-ref-upload": {
+      const n = get(nodeId);
+      const kind = target.dataset.kind || "scene";
+      const file = target.files?.[0];
+      target.value = "";
+      if (n && file) await uploadSceneRefFile(n, file, kind);
+      return;
+    }
+    case "scene-ref-kind": {
+      const n = get(nodeId);
+      if (n) updateSceneRef(n, ref, "kind", target.value);
+      return;
+    }
+    case "scene-ref-label": {
+      const n = get(nodeId);
+      if (n) updateSceneRef(n, ref, "label", target.value);
+      return;
+    }
+    case "scene-ref-send": {
+      const n = get(nodeId);
+      if (n) updateSceneRef(n, ref, "send", target.checked);
       return;
     }
     case "edit-lora": return editLora(nodeId, Number(idx), prop, target.value);
