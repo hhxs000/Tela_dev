@@ -6350,7 +6350,8 @@ async function uploadSceneRefFile(n, file, kind) {
 }
 
 function sceneAiInput(n) {
-  return el(n)?.querySelector('[data-input="scene-ai-instruction"]')?.value.trim() || "";
+  const input = el(n)?.querySelector('[data-input="scene-ai-instruction"]');
+  return input instanceof HTMLInputElement ? input.value.trim() : "";
 }
 
 async function askSceneModel(instruction, text, refs) {
