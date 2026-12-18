@@ -144,7 +144,7 @@ export const WORKFLOW_GROUPS = [
         value: "scene_ref",
         label: "场景参考（首尾帧+视频）",
         title: "Tela 视频（场景参考）",
-        accepts: "由场景接入：首尾帧锚定 + 引导视频软参考",
+        accepts: "由场景接入：首尾帧 + 引导视频 + 原始人物/场景参考图",
         refs: null,
         requires: [],
         limits: [],

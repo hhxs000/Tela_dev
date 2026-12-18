@@ -6880,9 +6880,16 @@ function attachSceneReference(n) {
     return toast("参考包文件节点不完整，请重新渲染");
   }
   snapshot();
-  target.links = (target.links || []).filter((id) => get(id)?.sceneOwner !== n.id);
+  target.links = (target.links || []).filter((id) => {
+    const linked = get(id);
+    return linked?.sceneOwner !== n.id && linked?.sceneRefOwner !== n.id;
+  });
   for (const role of ["first", "last", "guide"]) {
     if (!target.links.includes(byRole[role].id)) target.links.push(byRole[role].id);
+  }
+  for (const ref of sceneReferenceNodes(n)) {
+    if (!ref.sceneRefSend || !["character", "scene"].includes(ref.sceneRefKind) || !ref.path) continue;
+    if (!target.links.includes(ref.id)) target.links.push(ref.id);
   }
   target.p ??= {};
   target.p.video_submode = "scene_ref";

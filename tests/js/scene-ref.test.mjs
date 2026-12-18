@@ -71,3 +71,43 @@ test("scene_ref 不把首尾静帧塞进 ref_items，也不影响普通工作流
   assert.equal(normalPayload.video_submode, "multiref");
   assert.deepEqual(normalPayload.ref_items, ["C:/场景/scene_0123456789_guide.mp4"]);
 });
+
+test("scene_ref 同时送引导视频、原始人物图和场景图", () => {
+  const extras = [
+    { id: "char", k: "file", path: "C:/refs/hero.png", sceneRefOwner: "sc", sceneRefKind: "character", sceneRefLabel: "小林", sceneRefSend: true },
+    { id: "sceneref", k: "file", path: "C:/refs/city.png", sceneRefOwner: "sc", sceneRefKind: "scene", sceneRefLabel: "场景图", sceneRefSend: true },
+  ];
+  const { nodes, get } = makeNodes(["char", "sceneref"], extras);
+  nodes.v.sceneRef = { sceneId: "sc", renderId: "scene_1" };
+  const payload = studioAdapter.buildInput(nodes.v, get);
+  assert.deepEqual(payload.ref_items, [
+    "C:/场景/scene_0123456789_guide.mp4",
+    "C:/refs/hero.png",
+    "C:/refs/city.png",
+  ]);
+  assert.equal(payload.first_frame, "C:/场景/scene_0123456789_first.png");
+  assert.equal(payload.last_frame, "C:/场景/scene_0123456789_last.png");
+  assert.equal(studioAdapter.validate(nodes.v, payload, get), null);
+});
+
+test("scene_ref 拒绝其他场景、未送视频、非图片和缺少角色名的额外参考", () => {
+  const good = [
+    { id: "char", k: "file", path: "C:/refs/hero.png", sceneRefOwner: "sc", sceneRefKind: "character", sceneRefLabel: "小林", sceneRefSend: true },
+  ];
+  const cases = [
+    [{ ...good[0], id: "otherscene", sceneRefOwner: "sc2" }, /只支持|本场景/],
+    [{ ...good[0], id: "unsent", sceneRefSend: false }, /只支持|本场景/],
+    [{ ...good[0], id: "wrongkind", sceneRefKind: "sketch" }, /只支持|本场景/],
+    [{ ...good[0], id: "notimage", path: "C:/refs/hero.mp4" }, /只支持|本场景|图片/],
+    [{ ...good[0], id: "noname", sceneRefLabel: "  " }, /角色名/],
+  ];
+  for (const [extra, pattern] of cases) {
+    const { nodes, get } = makeNodes([extra.id], [extra]);
+    nodes.v.sceneRef = { sceneId: "sc", renderId: "scene_1" };
+    const message = studioAdapter.validate(nodes.v, studioAdapter.buildInput(nodes.v, get), get) || "";
+    assert.match(message, pattern, extra.id);
+  }
+  const { nodes, get } = makeNodes(["char"], good);
+  const message = studioAdapter.validate(nodes.v, studioAdapter.buildInput(nodes.v, get), get) || "";
+  assert.match(message, /只支持|本场景/, "没有 sceneRef 归属的额外引用仍拒绝");
+});

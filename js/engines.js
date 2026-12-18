@@ -414,8 +414,18 @@ export const studioAdapter = {
       const guide = refsByRole.get("guide");
       if (first?.path && last?.path && guide?.path) {
         const seconds = Number(node.p.seconds) || 5;
+        const sceneId = node.sceneRef?.sceneId || "";
+        const extras = up.filter(
+          (item) =>
+            item.path &&
+            !item.sceneRole &&
+            sceneId &&
+            item.sceneRefOwner === sceneId &&
+            (item.sceneRefKind === "character" || item.sceneRefKind === "scene") &&
+            item.sceneRefSend === true,
+        );
         p.video_submode = "shots";
-        p.ref_items = [guide.path];
+        p.ref_items = [guide.path, ...extras.map((item) => item.path)];
         p.first_frame = first.path;
         p.last_frame = last.path;
         p.prompt = prompt || "";
@@ -468,8 +478,27 @@ export const studioAdapter = {
       if (!first || !last || !guide) {
         return "场景参考需要首帧、尾帧和引导视频三个引用节点";
       }
-      if (linked.some((item) => item.path && !item.sceneRole)) {
-        return "场景参考只支持首尾帧和引导视频，请断开其他参考";
+      const sceneId = node.sceneRef?.sceneId || "";
+      const extras = [];
+      for (const item of linked) {
+        if (item.sceneRole || !item.path) continue;
+        if (
+          sceneId &&
+          item.sceneRefOwner === sceneId &&
+          (item.sceneRefKind === "character" || item.sceneRefKind === "scene") &&
+          item.sceneRefSend === true
+        ) {
+          extras.push(item);
+        } else {
+          return "场景参考只支持首尾帧、引导视频和来自本场景的原始人物/场景参考图";
+        }
+      }
+      if (extras.length > 9) return "场景参考的原始图片最多 9 张";
+      for (const item of extras) {
+        if (!/\.(png|jpe?g|webp|bmp)$/i.test(item.path || "")) return "场景参考的原始人物/场景参考必须是图片";
+        if (item.sceneRefKind === "character" && !String(item.sceneRefLabel || "").trim()) {
+          return "人物参考图需要角色名";
+        }
       }
       if (!/\.(png|jpe?g|webp|bmp)$/i.test(first.path || "") || !/\.(png|jpe?g|webp|bmp)$/i.test(last.path || "")) {
         return "场景参考的首帧/尾帧必须是图片";

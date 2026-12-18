@@ -2661,6 +2661,11 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     await page.waitForFunction(() => (window.telaCanvas.getNode("sc").note || "").includes(".blend"));
     const exportReq = (await (await fetch(base + "/__state")).json()).sceneExports.at(-1);
     ok(exportReq.assets[sceneRef.id] && exportReq.assets[charRef.id], "导出请求携带 assets");
+    await page.locator('#sc [data-action="scene-attach"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("v1").p.video_submode === "scene_ref");
+    const linked = await page.evaluate(() => window.telaCanvas.getNode("v1").links);
+    ok(linked.includes("f2"), "接入时连上送视频的人物图");
+    ok(!linked.includes("f1"), "未勾选送视频的场景图不接入目标视频");
   }, {
     nodes: [
       {
