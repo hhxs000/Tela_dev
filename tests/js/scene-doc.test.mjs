@@ -110,6 +110,32 @@ test("SceneDoc v3 校验背景板与人物立牌的参考类型", () => {
   assert.equal(validateSceneDoc(badRole).ok, false);
 });
 
+test("SceneDoc v3 人物走位接受两端整体位姿并拒绝非人物/缺字段", () => {
+  const doc = defaultSceneDoc();
+  doc.objects.push({
+    id: "hero", name: "人偶", role: "mannequin", shape: "mannequin",
+    center: [0, 0, 0.85], size: [0.6, 0.45, 1.7], yaw: 0, color: "#7fb0d0",
+    motion: {
+      start: { center: [-2, 0, 0.85], yaw: 0 },
+      end: { center: [2, 0, 0.85], yaw: 90 },
+      easing: "ease_in_out",
+    },
+  });
+  const checked = validateSceneDoc(doc);
+  assert.equal(checked.ok, true, checked.issues?.join("; "));
+  assert.deepEqual(checked.doc.objects.at(-1).motion.start.center, [-2, 0, 0.85]);
+  const box = structuredClone(doc);
+  box.objects.at(-1).role = "prop";
+  box.objects.at(-1).shape = "box";
+  assert.equal(validateSceneDoc(box).ok, false);
+  const missing = structuredClone(doc);
+  delete missing.objects.at(-1).motion.end;
+  assert.equal(validateSceneDoc(missing).ok, false);
+  const badEase = structuredClone(doc);
+  badEase.objects.at(-1).motion.easing = "spring";
+  assert.equal(validateSceneDoc(badEase).ok, false);
+});
+
 test("校验拒绝重复 ID、坏尺寸、非有限数、布尔与无效相机", () => {
   const base = defaultSceneDoc();
   const badSize = structuredClone(base);

@@ -597,6 +597,7 @@ export function compileScenePlan(plan, options = {}) {
       yaw: pose.yaw,
       color: raw.color,
       ...(raw.component ? { component: clone(raw.component) } : {}),
+      ...(raw.motion ? { motion: clone(raw.motion) } : {}),
     };
     placed.set(id, obj);
     state.set(id, "done");
@@ -791,7 +792,14 @@ export function applySceneEdit(baseDoc, edit, options = {}) {
       issues.push(...solved.issues);
       if (solved.camera) doc.camera = solved.camera;
     } else if (op.op === "set_motion") {
-      issues.push(issue("editMotion", "人物走位将在后续任务中支持", op.id));
+      const obj = doc.objects.find((item) => item.id === op.id);
+      if (!obj || obj.role !== "mannequin") {
+        issues.push(issue("editMotion", `走位只能设置给人物：${op.id}`, op.id));
+      } else if (op.motion === null || op.motion === undefined) {
+        delete obj.motion;
+      } else {
+        obj.motion = clone(op.motion);
+      }
     }
   }
   if (issues.length) return { ok: false, issues, warnings: [] };

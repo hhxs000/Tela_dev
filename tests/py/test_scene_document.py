@@ -142,6 +142,28 @@ class SceneDocumentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "场景数据无效"):
             validate_scene_document(bad, assets)
 
+    def test_character_motion_is_limited_to_integer_characters_with_both_poses(self):
+        d = copy.deepcopy(valid_doc())
+        d["objects"][1]["motion"] = {
+            "start": {"center": [-2, 0, 0.85], "yaw": 0},
+            "end": {"center": [2, 0, 0.85], "yaw": 90},
+            "easing": "ease_in_out",
+        }
+        out = validate_scene_document(d)
+        self.assertEqual(out["objects"][1]["motion"]["end"]["yaw"], 90)
+        bad = copy.deepcopy(d)
+        bad["objects"][0]["motion"] = d["objects"][1]["motion"]
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad)
+        bad = copy.deepcopy(d)
+        del bad["objects"][1]["motion"]["end"]
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad)
+        bad = copy.deepcopy(d)
+        bad["objects"][1]["motion"]["easing"] = "spring"
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad)
+
     def test_shot_limits_and_frames(self):
         shot = validate_scene_shot({"seconds": 5, "fps": 24, "width": 540, "height": 960})
         self.assertEqual(shot["frames"], 120)

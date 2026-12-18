@@ -182,9 +182,11 @@ def build_scene(payload, spec_path):
         scene.collection.children.link(collection)
     target_col = {"environment": cols["ENV"], "prop": cols["PROPS"], "mannequin": cols["CAST"]}
     centers = []
+    built = []
     for spec in objects:
         material = make_material(spec["color"])
-        build_object(spec, len(centers) + 1, target_col[spec["role"]], material, assets)
+        obj = build_object(spec, len(centers) + 1, target_col[spec["role"]], material, assets)
+        built.append((spec, obj))
         centers.append(
             [
                 spec["center"][i] - spec["size"][i] / 2
@@ -222,6 +224,18 @@ def build_scene(payload, spec_path):
     constraint.track_axis = "TRACK_NEGATIVE_Z"
     constraint.up_axis = "UP_Y"
 
+    moving = [(spec, obj) for spec, obj in built if spec.get("motion") and spec["role"] == "mannequin"]
+
+    def set_motion_pose(obj, motion, t):
+        eased = ease(t, motion.get("easing", "ease_in_out"))
+        start, end = motion["start"], motion["end"]
+        obj.location = lerp(start["center"], end["center"], eased)
+        yaw = start["yaw"] + (end["yaw"] - start["yaw"]) * eased
+        obj.rotation_euler = (0.0, 0.0, math.radians(yaw))
+
+    for spec, obj in moving:
+        set_motion_pose(obj, spec["motion"], 0.0)
+
     if shot:
         frames = int(shot["frames"])
         scene.render.fps = int(shot["fps"])
@@ -236,6 +250,13 @@ def build_scene(payload, spec_path):
             target.keyframe_insert(data_path="location", frame=frame)
         cam.location = camera["start"]["position"]
         target.location = camera["start"]["target"]
+        for spec, obj in moving:
+            for frame in range(1, frames + 1):
+                t = 0.0 if frames <= 1 else (frame - 1) / (frames - 1)
+                set_motion_pose(obj, spec["motion"], t)
+                obj.keyframe_insert(data_path="location", frame=frame)
+                obj.keyframe_insert(data_path="rotation_euler", frame=frame)
+            set_motion_pose(obj, spec["motion"], 0.0)
     else:
         cam.location = camera["start"]["position"]
         target.location = camera["start"]["target"]

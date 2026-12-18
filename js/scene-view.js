@@ -54,6 +54,16 @@ export function cameraPoseAt(doc, t = 0) {
   };
 }
 
+export function sceneObjectPoseAt(object, t = 0) {
+  const base = { center: Array.isArray(object?.center) ? [...object.center] : [0, 0, 0], yaw: Number(object?.yaw) || 0 };
+  if (!object?.motion) return base;
+  const eased = easeSceneTime(t, object.motion.easing);
+  return {
+    center: lerpVec3(object.motion.start.center, object.motion.end.center, eased),
+    yaw: object.motion.start.yaw + (object.motion.end.yaw - object.motion.start.yaw) * eased,
+  };
+}
+
 function basis(pose) {
   const forward = norm(sub(pose.target, pose.position));
   let right = norm(cross(forward, [0, 0, 1]));
@@ -145,20 +155,22 @@ export function paintSceneCanvas(canvas, doc, t = 0, options = {}) {
   }
   const faces = [];
   for (const object of doc?.objects || []) {
-    if (object.shape === "billboard") {
-      const image = images[object.imageRef];
+    const poseAt = sceneObjectPoseAt(object, t);
+    const moving = { ...object, center: poseAt.center, yaw: poseAt.yaw };
+    if (moving.shape === "billboard") {
+      const image = images[moving.imageRef];
       if (imageReady(image)) {
-        const quad = quadFromBillboard(object, viewBasis);
+        const quad = quadFromBillboard(moving, viewBasis);
         const projected = quad.map((pt) => projectScenePoint(pt, pose, lens, width, height));
         if (projected.every((pt) => pt)) {
-          const depth = Math.hypot(...sub(object.center, pose.position));
+          const depth = Math.hypot(...sub(moving.center, pose.position));
           faces.push({ kind: "image", image, p: projected, depth });
           continue;
         }
       }
     }
-    for (const box of previewParts(object)) {
-      const pts = yawBox(box, object);
+    for (const box of previewParts(moving)) {
+      const pts = yawBox(box, moving);
       for (let i = 0; i < FACES.length; i++) {
         const p = FACES[i].map((j) => pts[j]);
         const projected = p.map((pt) => projectScenePoint(pt, pose, lens, width, height));

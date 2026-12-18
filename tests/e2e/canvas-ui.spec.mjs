@@ -2673,6 +2673,34 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     ],
   });
 
+  await caseRun("人物可设置整体走位两端字段，渲染请求携带 motion", async (page) => {
+    await page.locator('#sc [data-action="scene-add-mannequin"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.objects.some((o) => o.role === "mannequin"));
+    const heroId = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.objects.find((o) => o.role === "mannequin").id);
+    await page.locator('#sc [data-action="scene-motion-enable"]').click();
+    await page.waitForFunction((id) => Boolean(window.telaCanvas.getNode("sc").sceneDoc.objects.find((o) => o.id === id)?.motion), heroId);
+    const endX = page.locator('#sc [data-change="scene-motion"][data-part="end"][data-field="center.0"]');
+    await endX.fill("2");
+    await endX.blur();
+    await page.waitForFunction((id) => window.telaCanvas.getNode("sc").sceneDoc.objects.find((o) => o.id === id)?.motion.end.center[0] === 2, heroId);
+    await page.locator('#sc [data-change="scene-motion"][data-part="end"][data-field="yaw"]').fill("45");
+    await page.locator('#sc [data-change="scene-motion"][data-part="end"][data-field="yaw"]').blur();
+    await page.waitForFunction((id) => window.telaCanvas.getNode("sc").sceneDoc.objects.find((o) => o.id === id)?.motion.end.yaw === 45, heroId);
+    await page.locator('#sc [data-action="scene-render"]').click();
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪"));
+    const req = (await (await fetch(base + "/__state")).json()).sceneRenders.at(-1);
+    const hero = req.scene.objects.find((o) => o.id === heroId);
+    eq(hero.motion.end.center[0], 2, "渲染携带走位终点 X");
+    eq(hero.motion.end.yaw, 45, "渲染携带走位终点朝向");
+    await page.locator('#sc [data-action="scene-motion-clear"]').click();
+    await page.waitForFunction((id) => !window.telaCanvas.getNode("sc").sceneDoc.objects.find((o) => o.id === id).motion, heroId);
+  }, {
+    nodes: [
+      { id: "sc", k: "scene", x: 40, y: 96, links: [], p: {}, idea: "雨夜街道", targetId: "v1", sceneDoc: defaultSceneDoc() },
+      { id: "v1", k: "video", x: 620, y: 96, links: [], p: { aspect: "16:9", seconds: 5, mp: "0.5", video_submode: "standard" }, note: "镜头一", width: 340 },
+    ],
+  });
+
   await browser.close();
   return counts;
 }

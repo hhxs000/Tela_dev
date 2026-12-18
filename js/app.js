@@ -6117,6 +6117,10 @@ function sceneCameraField(n, field, label, value, step = "0.1", disabled = false
   return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-camera" data-node="${n.id}" data-field="${field}" ${disabled ? "disabled" : ""}></label>`;
 }
 
+function sceneMotionField(n, part, field, label, value, step = "0.1", disabled = false) {
+  return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-motion" data-node="${n.id}" data-part="${part}" data-field="${field}" ${disabled ? "disabled" : ""}></label>`;
+}
+
 function sceneTargetOf(n) {
   const target = n.targetId ? get(n.targetId) : null;
   return target?.k === "video" ? target : null;
@@ -6471,6 +6475,12 @@ function sceneNodeHtml(n) {
         `<button type="button" class="sceneObjectRow${obj.id === selectedId ? " selected" : ""}" data-action="scene-select" data-node="${n.id}" data-arg="${esc(obj.id)}" aria-pressed="${obj.id === selectedId}"><i class="sceneSwatch" style="--swatch:${esc(obj.color)}"></i><span>${esc(obj.name)}</span><small>${SCENE_ROLE_LABELS[obj.role] || obj.role}</small></button>`,
     )
     .join("");
+  const motionFields =
+    selected?.role === "mannequin"
+      ? selected.motion
+        ? `<div class="sceneMotionFields"><div class="sceneSectionHead"><strong>人物走位（整体）</strong><div class="sp"></div><button type="button" data-action="scene-motion-clear" data-node="${n.id}" ${dis}>清除走位</button></div><div class="sceneMotionGrid">${sceneMotionField(n, "start", "center.0", "起 X", selected.motion.start.center[0], "0.1", locked)}${sceneMotionField(n, "start", "center.1", "起 Y", selected.motion.start.center[1], "0.1", locked)}${sceneMotionField(n, "start", "center.2", "起 Z", selected.motion.start.center[2], "0.1", locked)}${sceneMotionField(n, "start", "yaw", "起朝向°", selected.motion.start.yaw, "1", locked)}${sceneMotionField(n, "end", "center.0", "终 X", selected.motion.end.center[0], "0.1", locked)}${sceneMotionField(n, "end", "center.1", "终 Y", selected.motion.end.center[1], "0.1", locked)}${sceneMotionField(n, "end", "center.2", "终 Z", selected.motion.end.center[2], "0.1", locked)}${sceneMotionField(n, "end", "yaw", "终朝向°", selected.motion.end.yaw, "1", locked)}</div><small>只做整体平移和转身；步伐与表演交给视频模型。</small></div>`
+        : `<div class="sceneObjectActions"><button type="button" data-action="scene-motion-enable" data-node="${n.id}" ${dis}>+ 设置人物走位</button></div>`
+      : "";
   const fields = selected
     ? `<div class="sceneObjectFields">
       <label>名称<input type="text" maxlength="80" value="${esc(selected.name)}" data-change="scene-field" data-node="${n.id}" data-field="name" ${dis}></label>
@@ -6588,6 +6598,7 @@ function sceneNodeHtml(n) {
       <div class="sceneSectionHead"><strong>场景对象 · ${doc.objects.length}</strong><div class="sp"></div><button type="button" data-action="scene-add-box" data-node="${n.id}" ${dis}>+ 体块</button><button type="button" data-action="scene-add-prop" data-node="${n.id}" ${dis}>+ 道具</button><button type="button" data-action="scene-add-mannequin" data-node="${n.id}" ${dis}>+ 人偶</button></div>
       <div class="sceneObjects">${rows}</div>
       ${fields}
+      ${motionFields}
       <div class="sceneCameraFields">
         <div class="sceneSectionHead"><strong>相机与运镜</strong></div>
         <label>目标视频<select data-change="scene-target" data-node="${n.id}" ${dis}>${targetOptions}</select></label>
@@ -6712,6 +6723,43 @@ function updateSceneCamera(n, field, value) {
     doc.camera[half][part][Number(index)] = valueNum;
   }
   return commitSceneDoc(n, doc, "scene-camera");
+}
+
+function selectedSceneObject(doc, n) {
+  return doc.objects.find((o) => o.id === sceneSelection.get(n.id)) || doc.objects[0] || null;
+}
+
+function enableSceneMotion(n) {
+  const doc = sceneDocFromNode(n);
+  const obj = selectedSceneObject(doc, n);
+  if (!obj || obj.role !== "mannequin") return toast("只有人物可以设置走位");
+  if (obj.motion) return;
+  obj.motion = {
+    start: { center: [...obj.center], yaw: Number(obj.yaw) || 0 },
+    end: { center: [...obj.center], yaw: Number(obj.yaw) || 0 },
+    easing: "ease_in_out",
+  };
+  return commitSceneDoc(n, doc, "scene-motion-enable");
+}
+
+function clearSceneMotion(n) {
+  const doc = sceneDocFromNode(n);
+  const obj = selectedSceneObject(doc, n);
+  if (!obj?.motion) return;
+  delete obj.motion;
+  return commitSceneDoc(n, doc, "scene-motion-clear");
+}
+
+function updateSceneMotion(n, part, field, value) {
+  const doc = sceneDocFromNode(n);
+  const obj = selectedSceneObject(doc, n);
+  if (!obj?.motion || !["start", "end"].includes(part)) return;
+  const num = Number(value);
+  if (!Number.isFinite(num)) return toast("请输入有效数字");
+  if (field === "yaw") obj.motion[part].yaw = num;
+  else if (field.startsWith("center.")) obj.motion[part].center[Number(field.slice(7))] = num;
+  else return;
+  return commitSceneDoc(n, doc, "scene-motion");
 }
 
 function sceneShotOf(n) {
@@ -7624,6 +7672,14 @@ document.addEventListener("click", (e) => {
       commitSceneDoc(n, doc, "scene-delete");
       return;
     }
+    case "scene-motion-enable": {
+      const n = get(nodeId);
+      return n ? enableSceneMotion(n) : undefined;
+    }
+    case "scene-motion-clear": {
+      const n = get(nodeId);
+      return n ? clearSceneMotion(n) : undefined;
+    }
     case "scene-export": {
       const n = get(nodeId);
       return n ? exportSceneDocument(n) : undefined;
@@ -8164,6 +8220,11 @@ document.addEventListener("change", async (e) => {
       const n = get(nodeId);
       if (!n) return;
       return updateSceneCamera(n, target.dataset.field, target.value);
+    }
+    case "scene-motion": {
+      const n = get(nodeId);
+      if (!n) return;
+      return updateSceneMotion(n, target.dataset.part, target.dataset.field, target.value);
     }
     case "scene-camera-easing": {
       const n = get(nodeId);

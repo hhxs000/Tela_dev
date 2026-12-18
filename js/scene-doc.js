@@ -119,6 +119,7 @@ export function validateSceneDoc(value) {
   }
   const ids = new Set();
   const normalizedComponents = new Map();
+  const normalizedMotions = new Map();
   if (Array.isArray(value.objects)) {
     value.objects.forEach((obj, index) => {
       const tag = `对象 ${index + 1}`;
@@ -143,6 +144,30 @@ export function validateSceneDoc(value) {
       }
       if (obj.shape === "billboard" && (typeof obj.imageRef !== "string" || !obj.imageRef)) {
         issues.push(`${tag} 的立牌缺少人物参考图`);
+      }
+      if (obj.motion !== undefined) {
+        if (obj.role !== "mannequin") {
+          issues.push(`${tag} 只有人物可以设置走位`);
+        } else if (!obj.motion || typeof obj.motion !== "object" || Array.isArray(obj.motion)) {
+          issues.push(`${tag} 的走位格式无效`);
+        } else {
+          const easing = obj.motion.easing ?? "ease_in_out";
+          if (!SCENE_EASINGS.includes(easing)) issues.push(`${tag} 的走位缓动无效`);
+          const poses = {};
+          for (const part of ["start", "end"]) {
+            const pose = obj.motion[part];
+            if (!pose || typeof pose !== "object" || !isVec3(pose.center) || pose.center.some((v) => Math.abs(v) > 100)) {
+              issues.push(`${tag} 的走位${part === "start" ? "起点" : "终点"}无效`);
+              continue;
+            }
+            if (!isNum(pose.yaw) || Math.abs(pose.yaw) > 360) {
+              issues.push(`${tag} 的走位${part === "start" ? "起点" : "终点"}朝向无效`);
+              continue;
+            }
+            poses[part] = { center: [...pose.center], yaw: pose.yaw };
+          }
+          if (poses.start && poses.end) normalizedMotions.set(index, { ...poses, easing });
+        }
       }
       if (obj.shape === "component") {
         const source = obj.component;
@@ -240,6 +265,7 @@ export function validateSceneDoc(value) {
     name: obj.name.trim(),
     color: normalizedColor(obj.color),
     ...(normalizedComponents.has(index) ? { component: normalizedComponents.get(index) } : {}),
+    ...(normalizedMotions.has(index) ? { motion: normalizedMotions.get(index) } : {}),
   }));
   if (references !== undefined) doc.references = references;
   if (backplate !== undefined) doc.backplate = backplate;

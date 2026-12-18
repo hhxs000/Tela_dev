@@ -2345,6 +2345,12 @@ aside.matrix {
 .sceneObjectFields input[type="text"] { flex: 1; }
 .sceneCameraGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .sceneCameraGrid label { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+.sceneMotionFields { margin-top: 7px; padding: 7px; border: 1px solid var(--edge); border-radius: 8px; background: color-mix(in srgb, var(--edge) 30%, transparent); }
+.sceneMotionFields .sceneSectionHead { margin-bottom: 4px; }
+.sceneMotionFields small { color: var(--muted); font-size: 10px; }
+.sceneMotionGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 4px; }
+.sceneMotionGrid label { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--muted); }
+.sceneMotionGrid input { min-width: 0; font-size: 11px; padding: 3px 5px; }
 .sceneObjectActions { display: flex; gap: 5px; }
 .sceneObjectActions button { font-size: 11px; }
 .workNode .media {

@@ -176,3 +176,28 @@ test("回答解析容忍代码围栏并拒绝非 JSON", () => {
   assert.equal(scenePlanFromAnswer("not json").ok, false);
   assert.equal(sceneEditFromAnswer("not json").ok, false);
 });
+
+test("SceneEdit set_motion 只给人物整体起止位姿，非法走位被拒", () => {
+  const base = compileScenePlan(basePlan(), { shot: SHOT }).doc;
+  const motion = {
+    start: { center: [-1, 0, 0.85], yaw: 0 },
+    end: { center: [1.5, 0.5, 0.85], yaw: 45 },
+    easing: "ease_in_out",
+  };
+  const out = applySceneEdit(base, {
+    version: 1, summary: "让人物走到右边",
+    ops: [{ op: "set_motion", id: "hero", motion }],
+  }, { shot: SHOT });
+  assert.equal(out.ok, true, out.issues?.map((i) => i.message).join("; "));
+  assert.deepEqual(out.doc.objects.find((o) => o.id === "hero").motion, motion);
+  const bad = applySceneEdit(base, {
+    version: 1, summary: "给路灯设走位",
+    ops: [{ op: "set_motion", id: "lamp", motion }],
+  }, { shot: SHOT });
+  assert.equal(bad.ok, false);
+  const badPose = applySceneEdit(base, {
+    version: 1, summary: "缺终点",
+    ops: [{ op: "set_motion", id: "hero", motion: { start: motion.start } }],
+  }, { shot: SHOT });
+  assert.equal(badPose.ok, false);
+});

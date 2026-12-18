@@ -96,6 +96,29 @@ def validate_scene_document(value: object, assets: object = None) -> dict[str, A
                 normalized_component = normalize_scene_component(raw.get("component"))
             except ValueError as exc:
                 raise _invalid(f"对象 {i}：{exc}") from exc
+        normalized_motion = None
+        if "motion" in raw:
+            if role != "mannequin":
+                raise _invalid(f"对象 {i} 只有人物可以设置走位")
+            motion_raw = raw.get("motion")
+            if not isinstance(motion_raw, dict):
+                raise _invalid(f"对象 {i} 的走位格式无效")
+            easing = motion_raw.get("easing", "ease_in_out")
+            if easing not in SCENE_EASINGS:
+                raise _invalid(f"对象 {i} 的走位缓动无效")
+            poses: dict[str, dict[str, Any]] = {}
+            for part in ("start", "end"):
+                pose = motion_raw.get(part)
+                if not isinstance(pose, dict) or not _vec3(pose.get("center"), -100.0, 100.0):
+                    raise _invalid(f"对象 {i} 的走位位置无效")
+                yaw_value = pose.get("yaw")
+                if not _num(yaw_value) or abs(float(yaw_value)) > 360:
+                    raise _invalid(f"对象 {i} 的走位朝向无效")
+                poses[part] = {
+                    "center": [float(v) for v in pose["center"]],
+                    "yaw": float(yaw_value),
+                }
+            normalized_motion = {**poses, "easing": easing}
         if not _vec3(raw.get("center"), -100.0, 100.0):
             raise _invalid(f"对象 {i} 位置无效")
         if not _vec3(raw.get("size"), 0.05, 100.0):
@@ -120,6 +143,8 @@ def validate_scene_document(value: object, assets: object = None) -> dict[str, A
             normalized_object["component"] = normalized_component
         if shape == "billboard":
             normalized_object["imageRef"] = raw["imageRef"]
+        if normalized_motion is not None:
+            normalized_object["motion"] = normalized_motion
         objects.append(normalized_object)
 
     raw_camera = value.get("camera")
