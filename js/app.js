@@ -254,6 +254,7 @@ import { createWireRenderer } from "./wires.js";
 import { createMediaImports, linkImportedFile, replaceFileMedia } from "./media-import.js";
 import { activeHistoryJobs, createHistoryActions, historyDate as dateOf, historyPath, loadHistory } from "./history.js";
 import { createJobController, jobFeedback } from "./job-lifecycle.js";
+import { createWhiteboxRecipeRunner } from "./whitebox-recipe.js";
 import {
   WHITEBOX_ROLE_LABELS,
   clearWhiteboxNodeRunState,
@@ -642,6 +643,7 @@ function swapBoardDb(db) {
   if (!db?.boards?.length) fit();
   session.state.reloading = false;
   if (whiteboxReconciled) persistBoard();
+  void whiteboxRunner?.resume?.();
   lines();
 }
 
@@ -4156,6 +4158,8 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+let whiteboxRunner = null;
+
 const jobs = createJobController({
   getBoards: () => store.db.boards,
   getCurrentBoard: () => store.current,
@@ -4175,6 +4179,10 @@ const jobs = createJobController({
     return director.onNodeCompleted(board, node);
   },
   onNodeSettled: (board, node) => {
+    if (node?.k === "whitebox" && node.result) {
+      materializeWhiteboxRun(board, node, node.result);
+      persistBoard();
+    }
     const story = node?.owner
       ? board.nodes.find((item) => item.id === node.owner && item.k === "story")
       : null;
@@ -4186,6 +4194,8 @@ const jobs = createJobController({
         toast(`素材已产出 · 更新 ${result.updated} 个视频节点，${result.stale} 个已有产物待同步`);
       }
     }
+    whiteboxRunner?.onNodeSettled(board, node);
+    whiteboxRunner?.onIdle();
   },
   getAdapter,
   validateUpstreamReady,
@@ -4220,6 +4230,26 @@ const jobs = createJobController({
   },
   onLoopNode: () => {
     if (!drag) lines();
+  },
+});
+
+whiteboxRunner = createWhiteboxRecipeRunner({
+  getBoard: (id) =>
+    store.db.boards.find((b) => b?.id === id || b?.recipe?.id === id) ||
+    store.db.boards.find((b) => b?.recipe?.boardId === id),
+  boards: () => store.db.boards,
+  persistBoard: () => persistBoard(),
+  runNode: (nodeId, board) => jobs.runNode(nodeId, board),
+  getNode: (nodeId, board) => store.getNode(nodeId, board || store.current),
+  isBusy: () => store.hasRunningJobs() || Boolean(director.isBusy),
+  api,
+  now: () => Date.now(),
+  onBoardChanged: (boardId) => {
+    const board = store.db.boards.find((b) => b?.id === boardId || b?.recipe?.id === boardId);
+    if (board && board === store.current) draw();
+    try {
+      whiteboxUi?.refreshRecipe?.();
+    } catch {}
   },
 });
 
@@ -7401,11 +7431,29 @@ function whiteboxStoryShots() {
   return out;
 }
 
+function openRecipeBoard(boardId, focusNodeId) {
+  const index = store.db.boards.findIndex(
+    (b) => b?.id === boardId || b?.recipe?.id === boardId || b?.recipe?.boardId === boardId,
+  );
+  if (index < 0) return toast("白模节点图不存在或已被移除");
+  if (store.db.index !== index) changeBoard(index);
+  const board = store.current;
+  const target =
+    board.nodes.find((n) => n.id === focusNodeId) ||
+    board.nodes.find((n) => n.id === board.recipe?.nodes?.modelId) ||
+    board.nodes[0];
+  if (target) jump(target);
+  toast("已打开白模出片节点图");
+}
+
 const whiteboxUi = createWhiteboxUi({
   api,
   notify: toast,
   getShots: whiteboxStoryShots,
   root: document,
+  runner: whiteboxRunner,
+  getBoards: () => store.db.boards,
+  openRecipeBoard,
 });
 
 document.addEventListener("click", (e) => {
@@ -8733,6 +8781,7 @@ session.markBooted();
 refreshAll();
 pollMetrics();
 jobs.start();
+whiteboxRunner.resume().catch(() => {});
 repairPaths().catch(() => toast("目录服务未连接，请重新双击启动画布"));
 if (readPref("telaPendingModels")) setupView.pollModels();
 renderSaveState();

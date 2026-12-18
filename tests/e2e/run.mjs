@@ -28,6 +28,7 @@ import { runCanvasUiSuite } from "./canvas-ui.spec.mjs";
 import { runDay3Suite } from "./day3.spec.mjs";
 import { runReviewSuite } from "./review.spec.mjs";
 import { runWhiteboxNodeSuite } from "./whitebox-node.spec.mjs";
+import { runWhiteboxRecipeSuite } from "./whitebox-recipe.spec.mjs";
 import { runStorageRecoverySuite } from "./storage-recovery.spec.mjs";
 import { runVisualSuite } from "./visual.spec.mjs";
 import { resetArtifacts, writeIndex } from "./artifacts.mjs";
@@ -56,7 +57,8 @@ try {
     runRenderingSuite, runWriterSuite, runSubmissionSuite, runSnapshotSuite, runRecoverySuite, runCanvasUiSuite,
     runDay3Suite,
     runReviewSuite,
-    runWhiteboxNodeSuite]) {
+    runWhiteboxNodeSuite,
+    runWhiteboxRecipeSuite]) {
     const { cases, assertions } = await suite({ base, chromePath });
     if (!(cases > 0 && assertions > 0)) throw Error(suite.name + " 没有返回用例或断言");
     existing.cases += cases;

@@ -200,3 +200,14 @@
 .wbStale { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border: 1px solid #d8b56a; border-radius: 9px; background: #fff7e2; color: #6b4c05; font-size: 12px; line-height: 1.4; }
 .wbStale .wbUseLatest { margin-left: auto; padding: 4px 8px; border: 1px solid #b58b32; border-radius: 8px; background: #fff; color: #4e3700; font-size: 11px; }
 .wbInputDirty { padding: 5px 8px; border: 1px solid #c9c1ac; border-radius: 8px; background: #f6f1e3; color: #5e4a13; font-size: 12px; line-height: 1.4; }
+
+/* Quick-entry colored recipe progress (one-click new pipeline). */
+.wbRecipe { margin-top: 10px; }
+.wbRecipe:empty { display: none; }
+.wbRecipeCard { border: 1px solid var(--edge, #e2e2e2); border-radius: 12px; padding: 10px 11px; background: #fbfbfb; font-size: 12px; line-height: 1.5; }
+.wbRecipeHead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wbRecipeHead .wbMeta { margin-left: auto; }
+.wbRecipeNodes { margin: 6px 0 0; color: var(--mut, #666); font-size: 11px; }
+.wbRecipeIssues { margin: 6px 0 0 16px; padding: 0; color: #694b08; }
+.wbRecipeActions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.wbRecipeActions button { border: 1px solid #171717; padding: 6px 10px; border-radius: 9px; font-size: 12px; }

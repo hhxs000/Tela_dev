@@ -34,6 +34,97 @@ const STATUS_LABELS = Object.freeze({
   cancelled: "已取消",
 });
 
+export const RECIPE_STAGE_LABELS = Object.freeze({
+  queued: "排队中",
+  modeling: "白模建模",
+  visual_plan: "生成下游提示词",
+  colorizing: "Tela 图片 · 彩色定妆",
+  color_review: "静帧颜色复核",
+  video: "Tela 视频 · 首帧续演",
+  final_review: "成片颜色复核",
+  finalizing: "裁剪 5 秒交付副本",
+  done: "已完成 · 成片可交付",
+  modeling_failed: "白模建模失败",
+  visual_plan_failed: "下游提示词生成失败",
+  colorizing_failed: "彩色定妆失败",
+  color_review_failed: "静帧颜色复核未通过",
+  video_failed: "视频生成失败",
+  final_review_failed: "成片颜色复核未通过",
+  finalize_failed: "交付裁剪失败",
+  failed: "失败",
+});
+
+export function whiteboxRecipeStageLabel(recipe) {
+  if (!recipe) return "尚未创建";
+  if (recipe.status === "waiting") return "等待本机空闲";
+  if (recipe.status === "done") return RECIPE_STAGE_LABELS.done;
+  return RECIPE_STAGE_LABELS[recipe.stage] || recipe.stage || "排队中";
+}
+
+function recipeNodeState(node) {
+  if (!node) return "—";
+  if (node.job || node.busy || node.submissionId) return "运行中";
+  if (node.failed || node.cancelled) return "失败";
+  if (node.completed) return "已完成";
+  return "待运行";
+}
+
+function recipeFocusNode(recipe) {
+  const nodes = recipe?.nodes || {};
+  switch (recipe?.stage) {
+    case "modeling":
+    case "modeling_failed":
+    case "visual_plan_failed":
+      return nodes.modelId || "";
+    case "visual_plan":
+    case "colorizing":
+    case "colorizing_failed":
+    case "color_review":
+    case "color_review_failed":
+      return nodes.colorImageId || "";
+    default:
+      return nodes.videoId || nodes.modelId || "";
+  }
+}
+
+// Pure progress card for the one-click recipe: stage, failed reason/issues,
+// per-node state, final export link and the explicit "open node graph" action
+// (clicking it is the only way this recipe changes the current canvas).
+export function whiteboxRecipeProgressHtml(board) {
+  const recipe = board?.recipe;
+  if (!recipe) return "";
+  const id = board.id || recipe.id;
+  const failed = recipe.status === "failed";
+  const done = recipe.status === "done";
+  const stageText = whiteboxRecipeStageLabel(recipe);
+  const dot =
+    recipe.status === "done" ? "succeeded" : recipe.status === "waiting" ? "queued" : recipe.status;
+  const nodes = recipe.nodes || {};
+  const states = [
+    ["建模", nodes.modelId],
+    ["彩色定妆", nodes.colorImageId],
+    ["视频", nodes.videoId],
+  ]
+    .map(([label, nodeId]) => `${label}：${recipeNodeState((board.nodes || []).find((n) => n.id === nodeId))}`)
+    .join(" · ");
+  const issues = Array.isArray(recipe.issues) && recipe.issues.length
+    ? `<ul class="wbRecipeIssues">${recipe.issues.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+    : "";
+  const finalReport = done && recipe.finalReport
+    ? `<p class="wbSuccessNote">交付副本 ${esc(recipe.finalReport.frames ?? 120)} 帧 · ${esc(recipe.finalReport.seconds ?? 5)} 秒${recipe.finalReport.url ? ` · <a class="wbDownload" href="${esc(recipe.finalReport.url)}" download="final.mp4" target="_blank" rel="noopener">下载成片</a>` : ""}</p>`
+    : "";
+  const label = done ? "打开节点图" : failed ? "打开节点图处理" : "查看节点图";
+  return `<div class="wbRecipeCard" data-recipe-status="${esc(recipe.status)}" data-recipe-stage="${esc(recipe.stage)}">
+    <div class="wbProgressHead wbRecipeHead"><span class="wbDot wbDot-${esc(dot)}"></span><strong>${esc(stageText)}</strong><span class="wbMeta">${esc(recipe.id)}</span></div>
+    ${recipe.msg ? `<p class="wbProgressMessage">${esc(recipe.msg)}</p>` : ""}
+    ${recipe.error ? `<p class="wbError" role="alert">${esc(recipe.error)}</p>` : ""}
+    ${issues}
+    <p class="wbRecipeNodes">${esc(states)}</p>
+    ${finalReport}
+    <div class="wbRecipeActions"><button type="button" data-wb-action="open-recipe" data-board="${esc(id)}" data-focus="${esc(recipeFocusNode(recipe))}">${label}</button></div>
+  </div>`;
+}
+
 function esc(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -216,10 +307,23 @@ function renderHistory(jobs, currentId) {
  *   getShots?: () => Array<{key:string,label:string,text:string,aspect?:string}>,
  *   root?: Document,
  *   confirmFn?: ((message: string) => boolean) | null,
+ *   runner?: any,
+ *   getBoards?: () => any[],
+ *   openRecipeBoard?: (boardId: string, focusNodeId?: string) => void,
  * }} options
  */
-export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = () => [], root = globalThis.document, confirmFn = null }) {
+export function createWhiteboxUi({
+  api,
+  notify = (_message) => {},
+  getShots = () => [],
+  root = globalThis.document,
+  confirmFn = null,
+  runner = null,
+  getBoards = () => [],
+  openRecipeBoard = () => {},
+}) {
   const listener = root?.defaultView || null;
+  const timers = root?.defaultView || globalThis;
   const create = (tag) => root.createElement(tag);
   const state = {
     jobs: [],
@@ -232,6 +336,8 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
     error: "",
     shots: [],
     notified: new Set(),
+    recipeBoardId: "",
+    recipeTimer: null,
   };
 
   const dialog = create("dialog");
@@ -252,6 +358,7 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
           <div class="wbSpecRow"><span>首版规格</span><b>5 秒</b><b>单镜头</b><b>无声</b><b>16:9</b></div>
           <div class="wbFormActions"><button type="button" id="whiteboxGenerate" class="dark">生成并出片</button><span id="whiteboxHealth" class="wbHealth"></span></div>
           <details class="wbImport"><summary>已有 .blend？导入继续出片</summary><p>用独立后台 Blender 打开受管副本，不执行其中嵌入的脚本；需要文件里已有相机和可见网格。输出不会覆盖原文件。</p><input id="whiteboxBlend" type="file" accept=".blend"><button type="button" id="whiteboxImport" class="wbSecondary">导入并继续出片</button></details>
+          <div id="whiteboxRecipe" class="wbRecipe" role="status" aria-live="polite"></div>
           <div id="whiteboxProgress" class="wbProgress" role="status" aria-live="polite"></div>
         </section>
         <section class="wbWorkspace" aria-label="白模出片结果">
@@ -272,6 +379,7 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
   const resultEl = $("#whiteboxResult");
   const historyEl = $("#whiteboxHistory");
   const healthEl = $("#whiteboxHealth");
+  const recipeEl = $("#whiteboxRecipe");
 
   function stopTimer() {
     if (state.timer) clearTimeout(state.timer);
@@ -299,6 +407,47 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
       : state.busy
         ? `<p class="wbProgressMessage">正在上传素材并创建任务…</p>`
         : "";
+  }
+
+  function recipeBoard() {
+    let boards = [];
+    try {
+      boards = (getBoards() || []).filter((board) => board?.recipe);
+    } catch {
+      boards = [];
+    }
+    if (state.recipeBoardId) {
+      const hit = boards.find((board) => (board.id || board.recipe.id) === state.recipeBoardId);
+      if (hit) return hit;
+    }
+    const active = boards.find((board) => ["queued", "waiting", "running"].includes(board.recipe.status));
+    if (active) {
+      state.recipeBoardId = active.id || active.recipe.id;
+      return active;
+    }
+    const latest = boards[boards.length - 1];
+    if (latest) {
+      state.recipeBoardId = latest.id || latest.recipe.id;
+      return latest;
+    }
+    return null;
+  }
+
+  function renderRecipeView() {
+    if (!recipeEl) return;
+    const board = recipeBoard();
+    recipeEl.innerHTML = board ? whiteboxRecipeProgressHtml(board) : "";
+  }
+
+  function startRecipeTimer() {
+    if (state.recipeTimer) return;
+    state.recipeTimer = timers.setInterval(renderRecipeView, 600);
+  }
+
+  function stopRecipeTimer() {
+    if (!state.recipeTimer) return;
+    timers.clearInterval(state.recipeTimer);
+    state.recipeTimer = null;
   }
 
   function renderResultView() {
@@ -417,6 +566,7 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
 
   async function refreshAll() {
     await Promise.allSettled([loadHealth(), refreshJobs(true)]);
+    renderRecipeView();
     if (state.current && isWhiteboxActive(state.current)) schedulePoll(state.current.id, 600);
   }
 
@@ -464,32 +614,44 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
       showError(new Error("请先填写镜头描述"));
       return;
     }
+    if (!runner) return showError(new Error("白模配方编排器未连接"));
     const files = Array.from(refsEl.files || []);
     if (files.length > 9) return showError(new Error("参考图最多 9 张"));
     setBusy(true);
     state.error = "";
-    progressEl.innerHTML = `<p class="wbProgressMessage">${files.length ? "正在上传参考图…" : "正在创建白模出片任务…"}</p>`;
+    progressEl.innerHTML = `<p class="wbProgressMessage">${files.length ? "正在上传参考图…" : "正在创建彩色白模节点图…"}</p>`;
     try {
-      const assetIds = [];
+      const refs = [];
       for (const file of files) {
         const form = new FormData();
         form.append("file", file);
         const uploaded = await api("/prod/whitebox/assets", form, "POST");
-        if (uploaded?.asset?.id) assetIds.push(uploaded.asset.id);
+        const asset = uploaded?.asset || {};
+        const id = asset.id || uploaded?.id || "";
+        if (!id) throw new Error("参考图上传没有返回素材编号");
+        refs.push({
+          id,
+          name: asset.name || file.name || "",
+          path: uploaded?.path || asset.path || "",
+          url: uploaded?.url || asset.url || "",
+        });
       }
-      const job = await api("/prod/whitebox/jobs", {
-        description,
-        refAssetIds: assetIds,
-        aspect: "16:9",
-        mp: "0.5",
-        shot: currentShot(),
-      }, "POST");
+      const boardId = await runner.start({ description, refs }, { fromDialog: true });
+      state.recipeBoardId = boardId || "";
+      stopTimer();
+      state.current = null;
+      state.currentId = "";
+      renderProgressView();
+      renderResultView();
+      renderHistoryView();
+      renderRecipeView();
       refsEl.value = "";
-      await startFromJob(job);
+      notify("已在后台创建彩色白模节点图 · 不切换当前画布");
     } catch (error) {
       showError(error);
     } finally {
       setBusy(false);
+      renderRecipeView();
     }
   }
 
@@ -497,24 +659,44 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
     if (state.busy) return;
     const file = blendEl.files?.[0];
     if (!file) return showError(new Error("请选择一个 .blend 文件"));
+    if (!runner) return showError(new Error("白模配方编排器未连接"));
     setBusy(true);
-    progressEl.innerHTML = `<p class="wbProgressMessage">正在上传 .blend 并创建渲染任务…</p>`;
+    progressEl.innerHTML = `<p class="wbProgressMessage">正在上传 .blend 并创建彩色白模节点图…</p>`;
     try {
       const form = new FormData();
       form.append("file", file);
       const uploaded = await api("/prod/whitebox/assets", form, "POST");
-      const job = await api("/prod/whitebox/jobs/import", {
-        blendAssetId: uploaded.asset.id,
-        description: descEl.value.trim(),
-        aspect: "16:9",
-        mp: "0.5",
-      }, "POST");
+      const asset = uploaded?.asset || {};
+      const id = asset.id || uploaded?.id || "";
+      if (!id) throw new Error(".blend 上传没有返回素材编号");
+      const boardId = await runner.start(
+        {
+          description: descEl.value.trim() || "导入 .blend 白模",
+          refs: [],
+          blend: {
+            id,
+            name: asset.name || file.name || "scene.blend",
+            path: uploaded?.path || asset.path || "",
+            url: uploaded?.url || asset.url || "",
+          },
+        },
+        { fromDialog: true },
+      );
+      state.recipeBoardId = boardId || "";
+      stopTimer();
+      state.current = null;
+      state.currentId = "";
+      renderProgressView();
+      renderResultView();
+      renderHistoryView();
+      renderRecipeView();
       blendEl.value = "";
-      await startFromJob(job);
+      notify("已用 .blend 创建白模节点图 · 不切换当前画布");
     } catch (error) {
       showError(error);
     } finally {
       setBusy(false);
+      renderRecipeView();
     }
   }
 
@@ -586,6 +768,18 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
     if (action === "retry") return doRetry();
     if (action === "retry-video") return doRetryVideo();
     if (action === "delete") return doDelete();
+    if (action === "open-recipe") {
+      const boardId = target.getAttribute("data-board") || "";
+      const focus = target.getAttribute("data-focus") || "";
+      try {
+        openRecipeBoard(boardId, focus);
+      } catch (error) {
+        showError(error);
+        return;
+      }
+      dialog.close();
+      return;
+    }
   });
   shotEl.addEventListener("change", () => {
     const shot = currentShot();
@@ -594,11 +788,14 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
   generateEl.addEventListener("click", doGenerate);
   importEl.addEventListener("click", doImport);
   dialog.addEventListener("close", () => stopTimer());
+  dialog.addEventListener("close", () => stopRecipeTimer());
 
   return {
     open() {
       populateShots();
       if (!dialog.open) dialog.showModal();
+      startRecipeTimer();
+      renderRecipeView();
       refreshAll().catch(showError);
     },
     close() {
@@ -607,9 +804,13 @@ export function createWhiteboxUi({ api, notify = (_message) => {}, getShots = ()
     refresh() {
       return refreshAll();
     },
+    refreshRecipe() {
+      renderRecipeView();
+    },
     destroy() {
       state.destroyed = true;
       stopTimer();
+      stopRecipeTimer();
       dialog.remove();
     },
   };
