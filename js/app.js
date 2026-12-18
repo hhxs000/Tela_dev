@@ -4228,8 +4228,13 @@ const jobs = createJobController({
     titleNotice = notice;
     document.title = `${notice} — Tela`;
   },
-  onLoopNode: () => {
+  onLoopNode: (node) => {
     if (!drag) lines();
+    if (node) {
+      const board = store.db.boards.find((b) => b?.nodes?.includes(node));
+      if (board?.recipe) whiteboxRunner?.onNodeSettled?.(board, node);
+    }
+    whiteboxRunner?.onIdle?.();
   },
 });
 

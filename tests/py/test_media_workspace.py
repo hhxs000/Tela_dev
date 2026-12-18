@@ -255,6 +255,20 @@ class MediaWorkspaceTests(unittest.TestCase):
         self.assertEqual(staged.parent, (self.tela / "outputs" / "uploads").resolve())
         self.assertTrue(staged.name.startswith("canvas_"))
 
+        # Server-owned whitebox uploads are a safe staging source for the
+        # whitebox node workflow (modeling refPaths), copied into Tela uploads.
+        wb_upload = self.ws.here / "whitebox" / "uploads" / "asset_test000001" / "source.png"
+        make_rgba_png(wb_upload)
+        wb_staged = Path(self.ws.stage_media(str(wb_upload)))
+        self.assertTrue(wb_staged.is_file())
+        self.assertEqual(wb_staged.parent, (self.tela / "outputs" / "uploads").resolve())
+        self.assertTrue(wb_staged.name.startswith("canvas_"))
+        # Arbitrary files elsewhere under TelaCanvas remain rejected.
+        rogue = self.ws.here / "rogue.png"
+        make_rgba_png(rogue)
+        with self.assertRaises(ValueError):
+            self.ws.stage_media(str(rogue))
+
         # Unregistered directory rejected
         outside = self.root / "rogue.png"
         make_rgba_png(outside)

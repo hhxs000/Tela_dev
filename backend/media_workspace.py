@@ -713,7 +713,12 @@ class MediaWorkspace:
     def stage_media(self, raw: str) -> str:
         """Validate, copy into ASCII Tela uploads if needed, and ffprobe-verify."""
         try:
-            src = self.resolve_in_allowed(raw, self._media_allowed_roots())
+            # Whitebox uploads/artifacts live in TelaCanvas/whitebox (outside
+            # the user library roots). They are server-owned files referenced
+            # by the whitebox node workflow (modeling refPaths, review/finalize)
+            # and must be stageable into Tela uploads like any other input.
+            allowed = [*self._media_allowed_roots(), (self.here / "whitebox").resolve()]
+            src = self.resolve_in_allowed(raw, allowed)
         except PathSecurityError:
             raise ValueError("素材不存在或不在已接入的目录中：" + Path(str(raw)).name)
         if not src.is_file() or src.suffix[1:].lower() not in MEDIA_TYPES:

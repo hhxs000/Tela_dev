@@ -440,6 +440,37 @@ test("modeling failure stops before any downstream stage", async () => {
   assert.equal(boards.find((b) => b.id === boardId).recipe.issues, undefined);
 });
 
+test("a submission awaiting receipt confirmation does not hang forever when the receipt is rejected", async () => {
+  let waiting = null;
+  const { runner, boards, calls } = makeRunner({
+    runNode: async (nodeId, board, r) => {
+      const node = findBoardEntry(board, nodeId);
+      if (nodeId !== board.recipe.nodes.modelId) return;
+      node.submissionId = "token-waiting";
+      node.msg = "提交结果待确认 · 请先核对队列，避免重复生成";
+      waiting = { board, node, runner: r };
+    },
+  });
+  const boardId = await runner.start({ description: "等待回执", refs: [] });
+  const recipe = recipeOf(boards, boardId);
+  assert.equal(recipe.status, "running");
+  assert.equal(recipe.stage, "modeling");
+  assert.deepEqual(calls.run, [recipe.nodes.modelId]);
+  assert.equal(waiting.node.job, undefined);
+  // The job loop's receipt check settles the node as failed (and reports the
+  // state change through onLoopNode -> onNodeSettled).
+  delete waiting.node.submissionId;
+  waiting.node.failed = "提交未通过 · 请核对生成参数和服务设置";
+  waiting.node.msg = "提交未通过 · 请核对生成参数和服务设置";
+  waiting.runner.onNodeSettled(waiting.board, waiting.node);
+  await runner.resume();
+  assert.equal(recipe.status, "failed");
+  assert.equal(recipe.stage, "modeling_failed");
+  assert.match(recipe.error, /提交未通过/);
+  assert.deepEqual(calls.run, [recipe.nodes.modelId]);
+  assert.equal(calls.api.length, 0);
+});
+
 test("still color-review failure stops before video and keeps gray artifacts and the still path", async () => {
   const { runner, boards, calls } = makeRunner({
     stillReview: { verdict: "fail", issues: ["仍是灰模分面人偶"], warnings: ["局部肢体过渡略僵"] },
