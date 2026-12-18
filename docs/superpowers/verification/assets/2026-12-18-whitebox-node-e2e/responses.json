@@ -1,0 +1,884 @@
+[
+  {
+    "at": "2026-12-18T07:42:22.746Z",
+    "method": "GET",
+    "path": "/prod/whitebox/health",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:22.749Z",
+    "method": "GET",
+    "path": "/prod/whitebox/jobs",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:22.801Z",
+    "method": "GET",
+    "path": "/prod/whitebox/jobs/wb_ba225d1c01",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:22.825Z",
+    "method": "POST",
+    "path": "/prod/whitebox/assets",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:22.839Z",
+    "method": "GET",
+    "path": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/first.png",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:22.839Z",
+    "method": "GET",
+    "path": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/mid.png",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:22.839Z",
+    "method": "GET",
+    "path": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/last.png",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:22.839Z",
+    "method": "GET",
+    "path": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/guide.mp4",
+    "status": 206
+  },
+  {
+    "at": "2026-12-18T07:42:22.845Z",
+    "method": "GET",
+    "path": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/guide.mp4",
+    "status": 206
+  },
+  {
+    "at": "2026-12-18T07:42:22.845Z",
+    "method": "GET",
+    "path": "/prod/whitebox/file/wb_ba225d1c01/final/final.mp4",
+    "status": 206
+  },
+  {
+    "at": "2026-12-18T07:42:22.850Z",
+    "method": "GET",
+    "path": "/prod/whitebox/file/wb_ba225d1c01/final/final.mp4",
+    "status": 206
+  },
+  {
+    "at": "2026-12-18T07:42:23.139Z",
+    "method": "POST",
+    "path": "/prod/whitebox/model-jobs",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:23.320Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:24.431Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:25.537Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:26.642Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:27.750Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:28.856Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:29.960Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:31.065Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:32.170Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:33.275Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:34.378Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:35.481Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:36.587Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:37.699Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:38.802Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:39.907Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:41.018Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:42.123Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:43.226Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:44.330Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:45.438Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:46.542Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:47.651Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:48.760Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:49.865Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:50.972Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:52.082Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:53.190Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:54.297Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:55.402Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:56.505Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:57.608Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:58.712Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:42:59.815Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:00.924Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:02.037Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:03.142Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:04.248Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:05.356Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:06.463Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:07.566Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:08.669Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:09.773Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:10.884Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:11.991Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:13.094Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:14.199Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:15.306Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:16.409Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:17.511Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:18.615Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:19.722Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:20.827Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:21.930Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:23.039Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:24.142Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:25.245Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:26.349Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:27.457Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:28.560Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:29.663Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:30.768Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:31.882Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:32.987Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:34.094Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:35.197Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:36.300Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:37.407Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:38.512Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:39.621Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:40.724Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:41.827Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:42.930Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:44.033Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:45.143Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:46.251Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:47.355Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:48.464Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:49.574Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:50.677Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:51.785Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:52.888Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:54.000Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:55.108Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:56.215Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:57.319Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:58.428Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:43:59.538Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:00.646Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:01.755Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:02.863Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:03.967Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:05.070Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:06.179Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:07.293Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:08.399Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:09.504Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:10.610Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:11.716Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:12.820Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:13.925Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:15.028Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:16.131Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:17.238Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:18.343Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:19.448Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:20.557Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:21.667Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:22.772Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:23.877Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:24.980Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:26.082Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:27.186Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:28.289Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:29.392Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:30.495Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:31.598Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:32.701Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:33.804Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:34.921Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:36.020Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:37.125Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:38.235Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:39.352Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:40.469Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:41.574Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:42.680Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:43.788Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:44.895Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:46.009Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:47.127Z",
+    "method": "GET",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:44:51.726Z",
+    "method": "POST",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7/visual-plan",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:45:21.131Z",
+    "method": "POST",
+    "path": "/prod/whitebox/color-review",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:47:12.583Z",
+    "method": "POST",
+    "path": "/prod/whitebox/color-review",
+    "status": 200
+  },
+  {
+    "at": "2026-12-18T07:47:13.519Z",
+    "method": "POST",
+    "path": "/prod/whitebox/finalize",
+    "status": 200
+  }
+]

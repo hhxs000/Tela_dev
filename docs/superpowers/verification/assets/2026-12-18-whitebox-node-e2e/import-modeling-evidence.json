@@ -1,0 +1,124 @@
+{
+  "upload": {
+    "asset": {
+      "id": "asset_afbe02d945",
+      "name": "existing-scene.blend",
+      "kind": "blend",
+      "bytes": 217554,
+      "sha256": "96a0badb86cd455dc6580212c0aa1b42d75c177d0cb4cd52bc5f72a78f8a5c20",
+      "relPath": "uploads/asset_afbe02d945/source.blend"
+    },
+    "path": "D:\\Tela\\TelaCanvas\\whitebox\\uploads\\asset_afbe02d945\\source.blend",
+    "url": "/prod/whitebox/asset-file/asset_afbe02d945"
+  },
+  "job": {
+    "id": "wb_835a99c31c",
+    "pipeline": "modeling",
+    "status": "succeeded",
+    "stage": "done",
+    "error": "",
+    "hasVideoKey": false,
+    "attempts": [
+      {
+        "n": 1,
+        "status": "kept"
+      }
+    ],
+    "outputRoles": [
+      "first",
+      "mid",
+      "last",
+      "guide",
+      "blend"
+    ],
+    "outputs": {
+      "first": {
+        "role": "first",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_835a99c31c\\attempt-01\\renders\\first.png",
+        "url": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/first.png",
+        "name": "first.png",
+        "mime": "image/png",
+        "bytes": 553935,
+        "width": 960,
+        "height": 544
+      },
+      "mid": {
+        "role": "mid",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_835a99c31c\\attempt-01\\renders\\mid.png",
+        "url": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/mid.png",
+        "name": "mid.png",
+        "mime": "image/png",
+        "bytes": 553935,
+        "width": 960,
+        "height": 544
+      },
+      "last": {
+        "role": "last",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_835a99c31c\\attempt-01\\renders\\last.png",
+        "url": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/last.png",
+        "name": "last.png",
+        "mime": "image/png",
+        "bytes": 553935,
+        "width": 960,
+        "height": 544
+      },
+      "guide": {
+        "role": "guide",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_835a99c31c\\attempt-01\\renders\\guide.mp4",
+        "url": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/guide.mp4",
+        "name": "guide.mp4",
+        "mime": "video/mp4",
+        "bytes": 230956,
+        "width": 960,
+        "height": 544,
+        "fps": 24,
+        "frames": 120,
+        "seconds": 5
+      },
+      "blend": {
+        "role": "blend",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_835a99c31c\\attempt-01\\scene.blend",
+        "url": "/prod/whitebox/file/wb_835a99c31c/attempt-01/scene.blend",
+        "name": "scene.blend",
+        "mime": "application/octet-stream",
+        "bytes": 217554
+      }
+    },
+    "artifacts": {
+      "blend": "/prod/whitebox/file/wb_835a99c31c/attempt-01/scene.blend",
+      "first": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/first.png",
+      "last": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/last.png",
+      "mid": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/mid.png",
+      "guide": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/guide.mp4",
+      "meta": "/prod/whitebox/file/wb_835a99c31c/attempt-01/renders/render.json"
+    }
+  },
+  "elapsedSec": 6.1,
+  "finalDirExists": false,
+  "legacyListAfter": [
+    "wb_ba225d1c01",
+    "wb_77b5b7b704"
+  ],
+  "modelJobsAfter": [
+    {
+      "id": "wb_835a99c31c",
+      "status": "succeeded",
+      "pipeline": "modeling"
+    },
+    {
+      "id": "wb_d76ff5a999",
+      "status": "succeeded",
+      "pipeline": "modeling"
+    },
+    {
+      "id": "wb_cecb842446",
+      "status": "cancelled",
+      "pipeline": "modeling"
+    },
+    {
+      "id": "wb_7d52f9b3c7",
+      "status": "succeeded",
+      "pipeline": "modeling"
+    }
+  ]
+}

@@ -1,0 +1,289 @@
+{
+  "afterReload": {
+    "index": 1,
+    "title": "白模出片 · 图中的女孩慢慢走到床上睡觉",
+    "nodeCount": 7,
+    "artifactCount": 5,
+    "portCount": 5,
+    "imageHasFirst": true,
+    "recipeStage": "done",
+    "recipeStatus": "done",
+    "videoPath": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4",
+    "videoReady": 4,
+    "finalUrl": "/prod/whitebox/exports/wbr_6142d0cb-839/final.mp4"
+  },
+  "beforeFollowup": {
+    "oldJobId": "wb_7d52f9b3c7",
+    "oldFirstId": "wba_7d52f9b3c7_first",
+    "oldModelState": {
+      "currentRunId": "wb_7d52f9b3c7",
+      "runs": 1,
+      "completed": true
+    },
+    "oldDefaultImageLinks": [
+      "fc867d03-7b5",
+      "wba_7d52f9b3c7_first"
+    ]
+  },
+  "manualFirstDrag": {
+    "links": [
+      "fc867d03-7b5",
+      "wba_7d52f9b3c7_first"
+    ]
+  },
+  "manualImageRun": {
+    "completed": true,
+    "path": "D:\\Tela\\Tela\\outputs\\images\\img_1218_155338_640x352.png",
+    "url": "http://127.0.0.1:17860/outputs/images/img_1218_155338_640x352.png",
+    "failed": null,
+    "msg": "已完成 · 21 秒"
+  },
+  "manualImageAttempts": 1,
+  "manualImagePayload": {
+    "image_submode": "inpaint",
+    "denoise": 0.95,
+    "megapixels": "custom",
+    "size": "640x352",
+    "aspect": "16:9",
+    "steps": 6,
+    "cfg": 1,
+    "lora": "auto",
+    "sampler": "auto",
+    "seed": 43,
+    "batch_count": 1,
+    "prompt": "彩色真人实拍照片，一位年轻亚洲女孩站在卧室床边，全身构图。她留着深青蓝色近黑色的长卷发，发丝自然蓬松垂至腰际，头顶戴着一个黑色猫耳造型发箍，额前有轻薄刘海；眼睛呈浅青绿色，神色安静。她穿深紫色露肩短款上衣，肩部滑落、袖子宽松蓬起，胸前是深色束身式褶皱设计，领口有细带；脖子上系一条黑色细颈带，正中带一个小巧深色坠饰。腰间系一条宽大的薄荷青色缎带，侧面打成大蝴蝶结并垂下长飘带，下面是一条黑色百褶短裙，裙摆盖住大腿上部；下身配黑色过膝长筒袜和黑色短靴，靴子有系带细节与低粗跟。场景是夜晚或傍晚的真实卧室：柔软的双人床铺着浅色床单和蓬松被褥，床头有枕头，旁边是木质床头柜与暖色台灯，背景墙面与窗帘保持柔和中性色调。室内暖光与窗外微弱冷光混合，人物面部和衣料有自然阴影层次，真实皮肤质感与布料褶皱清晰可见，电影感写实摄影，浅景深。",
+    "canvas_path": "D:\\Tela\\Tela\\outputs\\uploads\\canvas_f72babfd9230ce6d755d848e17984450.png"
+  },
+  "manualGuideDrag": {
+    "manualVideoLinks": [
+      "wba_7d52f9b3c7_guide"
+    ],
+    "defaultVideoLinks": [
+      "a5c364a8-913",
+      "98373ccc-6a2"
+    ]
+  },
+  "afterCancel": {
+    "cancelled": true,
+    "msg": "已取消",
+    "currentRunId": "wb_7d52f9b3c7",
+    "artifacts": 5,
+    "artifactIds": [
+      "wba_7d52f9b3c7_first",
+      "wba_7d52f9b3c7_mid",
+      "wba_7d52f9b3c7_last",
+      "wba_7d52f9b3c7_guide",
+      "wba_7d52f9b3c7_blend"
+    ],
+    "firstStillLinked": true
+  },
+  "afterNewSuccess": {
+    "newJob": "wb_d76ff5a999",
+    "runs": 2,
+    "artifacts": 10,
+    "oldFirstStillPresent": true,
+    "imageLinksStillOld": true,
+    "videoPath": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4",
+    "newArtifacts": [
+      {
+        "id": "wba_7d52f9b3c7_first",
+        "role": "first",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7"
+      },
+      {
+        "id": "wba_7d52f9b3c7_mid",
+        "role": "mid",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7"
+      },
+      {
+        "id": "wba_7d52f9b3c7_last",
+        "role": "last",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7"
+      },
+      {
+        "id": "wba_7d52f9b3c7_guide",
+        "role": "guide",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7"
+      },
+      {
+        "id": "wba_7d52f9b3c7_blend",
+        "role": "blend",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7"
+      },
+      {
+        "id": "wba_d76ff5a999_first",
+        "role": "first",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999"
+      },
+      {
+        "id": "wba_d76ff5a999_mid",
+        "role": "mid",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999"
+      },
+      {
+        "id": "wba_d76ff5a999_last",
+        "role": "last",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999"
+      },
+      {
+        "id": "wba_d76ff5a999_guide",
+        "role": "guide",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999"
+      },
+      {
+        "id": "wba_d76ff5a999_blend",
+        "role": "blend",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999"
+      }
+    ],
+    "staleNotice": "上游有新版本 · 首帧使用最新版本"
+  },
+  "afterUpdateLinks": {
+    "links": [
+      "fc867d03-7b5",
+      "wba_d76ff5a999_first"
+    ],
+    "inputDirty": true,
+    "completed": true,
+    "path": "D:\\Tela\\Tela\\outputs\\images\\img_1218_154454_640x352.png",
+    "url": "http://127.0.0.1:17860/outputs/images/img_1218_154454_640x352.png",
+    "dirtyText": "输入已更新，旧结果未重跑",
+    "staleButtonGone": true
+  },
+  "imageRerunAttempts": 1,
+  "afterImageRerun": {
+    "completed": true,
+    "path": "D:\\Tela\\Tela\\outputs\\images\\img_1218_155920_640x352.png",
+    "url": "http://127.0.0.1:17860/outputs/images/img_1218_155920_640x352.png",
+    "dirtyText": ""
+  },
+  "finalBoard": {
+    "id": "wbr_6142d0cb-839",
+    "title": "白模出片 · 图中的女孩慢慢走到床上睡觉",
+    "nodeCount": 9,
+    "artifactCount": 10,
+    "artifacts": [
+      {
+        "id": "wba_7d52f9b3c7_first",
+        "role": "first",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\first.png"
+      },
+      {
+        "id": "wba_7d52f9b3c7_mid",
+        "role": "mid",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\mid.png"
+      },
+      {
+        "id": "wba_7d52f9b3c7_last",
+        "role": "last",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\last.png"
+      },
+      {
+        "id": "wba_7d52f9b3c7_guide",
+        "role": "guide",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\guide.mp4"
+      },
+      {
+        "id": "wba_7d52f9b3c7_blend",
+        "role": "blend",
+        "ordinal": 1,
+        "jobId": "wb_7d52f9b3c7",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\scene.blend"
+      },
+      {
+        "id": "wba_d76ff5a999_first",
+        "role": "first",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_d76ff5a999\\attempt-02\\renders\\first.png"
+      },
+      {
+        "id": "wba_d76ff5a999_mid",
+        "role": "mid",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_d76ff5a999\\attempt-02\\renders\\mid.png"
+      },
+      {
+        "id": "wba_d76ff5a999_last",
+        "role": "last",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_d76ff5a999\\attempt-02\\renders\\last.png"
+      },
+      {
+        "id": "wba_d76ff5a999_guide",
+        "role": "guide",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_d76ff5a999\\attempt-02\\renders\\guide.mp4"
+      },
+      {
+        "id": "wba_d76ff5a999_blend",
+        "role": "blend",
+        "ordinal": 2,
+        "jobId": "wb_d76ff5a999",
+        "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_d76ff5a999\\attempt-02\\scene.blend"
+      }
+    ],
+    "model": {
+      "currentRunId": "wb_d76ff5a999",
+      "runs": [
+        {
+          "jobId": "wb_7d52f9b3c7",
+          "ordinal": 1,
+          "artifactIds": [
+            "wba_7d52f9b3c7_first",
+            "wba_7d52f9b3c7_mid",
+            "wba_7d52f9b3c7_last",
+            "wba_7d52f9b3c7_guide",
+            "wba_7d52f9b3c7_blend"
+          ]
+        },
+        {
+          "jobId": "wb_d76ff5a999",
+          "ordinal": 2,
+          "artifactIds": [
+            "wba_d76ff5a999_first",
+            "wba_d76ff5a999_mid",
+            "wba_d76ff5a999_last",
+            "wba_d76ff5a999_guide",
+            "wba_d76ff5a999_blend"
+          ]
+        }
+      ]
+    },
+    "image": {
+      "path": "D:\\Tela\\Tela\\outputs\\images\\img_1218_155920_640x352.png",
+      "links": [
+        "fc867d03-7b5",
+        "wba_d76ff5a999_first"
+      ]
+    },
+    "video": {
+      "path": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4",
+      "links": [
+        "a5c364a8-913",
+        "98373ccc-6a2"
+      ]
+    }
+  }
+}

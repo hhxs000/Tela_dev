@@ -1,0 +1,67 @@
+{
+  "legacyHistory": {
+    "historyItems": [
+      "云端大脑 deepseek-flash · Blender 可用 · Studio 0.4.15",
+      "图中的女孩慢慢走到床上睡觉",
+      "12/18 14:01 · 已完成 · 白模与成片已就绪",
+      "导入 .blend 白模",
+      "12/18 14:00 · 已完成 · 白模与成片已就绪"
+    ],
+    "downloadLinks": [
+      {
+        "text": "下载可编辑 .blend",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/scene.blend",
+        "download": "scene.blend"
+      },
+      {
+        "text": "下载白模引导视频",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/guide.mp4",
+        "download": "guide.mp4"
+      },
+      {
+        "text": "下载最终成片",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/final/final.mp4",
+        "download": "final.mp4"
+      },
+      {
+        "text": "下载首帧",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/first.png",
+        "download": "first.png"
+      },
+      {
+        "text": "下载尾帧",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/last.png",
+        "download": "last.png"
+      },
+      {
+        "text": "下载中间帧",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/mid.png",
+        "download": "mid.png"
+      },
+      {
+        "text": "查看生成脚本",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/script.py",
+        "download": "script.py"
+      },
+      {
+        "text": "程序",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/script.py",
+        "download": ""
+      },
+      {
+        "text": "首帧",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/first.png",
+        "download": ""
+      },
+      {
+        "text": "尾帧",
+        "href": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/last.png",
+        "download": ""
+      }
+    ],
+    "resultText": "图中的女孩慢慢走到床上睡觉\n12/18 14:01\n\n成片与白模均已生成。下面同时保留两者，请对照检查是否仍是同一空间、人物数量和机位方向。\n\n首帧白模\n中间白模\n尾帧白模\n5 秒白模引导视频（Blender 实际渲染）\n最终 AI 成片（5 秒 · 本机模型）\n下载可编辑 .blend\n下载白模引导视频\n下载最终成片\n下载首帧\n下载尾帧\n下载中间帧\n查看生成脚本\n每轮尝试与复核 · 1 轮\n用相同输入重新生成\n删除此记录",
+    "newModelRouteHasOldJobs": false
+  },
+  "pageErrors": [],
+  "consoleErrors": []
+}

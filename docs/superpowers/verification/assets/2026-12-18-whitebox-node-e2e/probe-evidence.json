@@ -1,0 +1,299 @@
+{
+  "recipeId": "wbr_6142d0cb-839",
+  "boardId": "wbr_6142d0cb-839",
+  "boardIndex": 0,
+  "modelJobId": "wb_7d52f9b3c7",
+  "modelAttempts": [
+    {
+      "n": 1,
+      "status": "kept",
+      "createdAt": "2026-12-18T07:42:23.132+00:00",
+      "summary": "搭建一间带门洞、窗户、衣柜和床头柜的灰模卧室，床上铺有床垫、床头板和枕头；一个带猫耳的长发女孩人偶从房间中间慢慢走到床尾，随后仰躺到床上，相机从房间角落缓缓推近到床侧。",
+      "script": "attempt-01/script.py",
+      "render": {
+        "blend": "scene.blend",
+        "first": "renders/first.png",
+        "mid": "renders/mid.png",
+        "last": "renders/last.png",
+        "guide": "renders/guide.mp4",
+        "meta": "renders/render.json",
+        "width": 960,
+        "height": 544,
+        "fps": 24,
+        "frames": 120,
+        "duration": 5,
+        "hasAudio": false,
+        "engine": "BLENDER_WORKBENCH",
+        "blenderVersion": "5.3.1"
+      },
+      "review": {
+        "verdict": "pass",
+        "summary": "卧室床位、窗户、衣柜/床头柜和猫耳女孩灰模均清晰可辨，人物站立落地并已躺到床上，首尾镜头推近变化明确。",
+        "issues": [
+          "尾帧人物仰躺时手臂与躯干衔接较生硬，局部有轻微穿插感，但不影响动作可读性。"
+        ],
+        "revision_instruction": "无需大改；如顺手可微调躺姿，让手臂自然贴合身体、减少穿插。",
+        "raw": "{\"verdict\":\"pass\",\"summary\":\"卧室床位、窗户、衣柜/床头柜和猫耳女孩灰模均清晰可辨，人物站立落地并已躺到床上，首尾镜头推近变化明确。\",\"issues\":[\"尾帧人物仰躺时手臂与躯干衔接较生硬，局部有轻微穿插感，但不影响动作可读性。\"],\"revision_instruction\":\"无需大改；如顺手可微调躺姿，让手臂自然贴合身体、减少穿插。\"}"
+      },
+      "artifacts": {
+        "blend": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/scene.blend",
+        "first": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/first.png",
+        "last": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/last.png",
+        "mid": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/mid.png",
+        "guide": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/guide.mp4",
+        "meta": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/render.json",
+        "script": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/script.py"
+      }
+    }
+  ],
+  "modelCompletedAt": "2026-12-18T07:44:46.020+00:00",
+  "outputs": {
+    "first": {
+      "role": "first",
+      "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\first.png",
+      "url": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/first.png",
+      "name": "first.png",
+      "mime": "image/png",
+      "bytes": 490654,
+      "width": 960,
+      "height": 544
+    },
+    "mid": {
+      "role": "mid",
+      "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\mid.png",
+      "url": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/mid.png",
+      "name": "mid.png",
+      "mime": "image/png",
+      "bytes": 489773,
+      "width": 960,
+      "height": 544
+    },
+    "last": {
+      "role": "last",
+      "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\last.png",
+      "url": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/last.png",
+      "name": "last.png",
+      "mime": "image/png",
+      "bytes": 489800,
+      "width": 960,
+      "height": 544
+    },
+    "guide": {
+      "role": "guide",
+      "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\guide.mp4",
+      "url": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/renders/guide.mp4",
+      "name": "guide.mp4",
+      "mime": "video/mp4",
+      "bytes": 325590,
+      "width": 960,
+      "height": 544,
+      "fps": 24,
+      "frames": 120,
+      "seconds": 5
+    },
+    "blend": {
+      "role": "blend",
+      "path": "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\scene.blend",
+      "url": "/prod/whitebox/file/wb_7d52f9b3c7/attempt-01/scene.blend",
+      "name": "scene.blend",
+      "mime": "application/octet-stream",
+      "bytes": 146382
+    }
+  },
+  "prompts": {
+    "color": "彩色真人实拍照片，一位年轻亚洲女孩站在卧室床边，全身构图。她留着深青蓝色近黑色的长卷发，发丝自然蓬松垂至腰际，头顶戴着一个黑色猫耳造型发箍，额前有轻薄刘海；眼睛呈浅青绿色，神色安静。她穿深紫色露肩短款上衣，肩部滑落、袖子宽松蓬起，胸前是深色束身式褶皱设计，领口有细带；脖子上系一条黑色细颈带，正中带一个小巧深色坠饰。腰间系一条宽大的薄荷青色缎带，侧面打成大蝴蝶结并垂下长飘带，下面是一条黑色百褶短裙，裙摆盖住大腿上部；下身配黑色过膝长筒袜和黑色短靴，靴子有系带细节与低粗跟。场景是夜晚或傍晚的真实卧室：柔软的双人床铺着浅色床单和蓬松被褥，床头有枕头，旁边是木质床头柜与暖色台灯，背景墙面与窗帘保持柔和中性色调。室内暖光与窗外微弱冷光混合，人物面部和衣料有自然阴影层次，真实皮肤质感与布料褶皱清晰可见，电影感写实摄影，浅景深。",
+    "video": "从彩色真人实拍首帧继续：同一间卧室里，深青蓝色长卷发女孩戴着黑色猫耳发箍，穿深紫色露肩短上衣、薄荷青色大蝴蝶结腰带、黑色百褶短裙、黑色过膝袜和黑色短靴，保持与首帧一致的长相、发型、服装和房间陈设。镜头先以中全景跟随她缓慢走向床边，她脚步轻缓，裙摆和腰带飘带随动作轻微摆动；她走到床沿后停下，侧身坐下，双手自然撑在床面上，随后慢慢转身，将双腿抬上床，身体轻轻侧躺到枕头与被褥之间。她顺手把被角拉到肩侧，长发铺散在枕头上，眼睛缓缓闭上，呼吸逐渐平稳，进入安睡状态。镜头从跟随缓慢过渡为床边平视的中近景，最后轻轻拉远并略微升高，呈现她安静睡在床上的完整构图。暖色床头灯照亮面部和床品，窗外冷光形成柔和对比，保持真实写实摄影质感与自然光影，不改变人物的服装、配饰、发型和卧室布置。"
+  },
+  "recipe": {
+    "version": 1,
+    "kind": "whitebox_color_v1",
+    "id": "wbr_6142d0cb-839",
+    "status": "done",
+    "stage": "done",
+    "nodes": {
+      "descId": "4c5e74ff-bc5",
+      "modelId": "6142d0cb-839",
+      "colorPromptId": "fc867d03-7b5",
+      "colorImageId": "a5c364a8-913",
+      "videoPromptId": "98373ccc-6a2",
+      "videoId": "0b8b3282-59f",
+      "refIds": [
+        "5e30b680-ddf"
+      ]
+    },
+    "inputs": {
+      "description": "图中的女孩慢慢走到床上睡觉",
+      "refAssets": [
+        {
+          "id": "asset_7a9f1d87d2",
+          "name": "source.png",
+          "path": "D:\\Tela\\TelaCanvas\\whitebox\\uploads\\asset_7a9f1d87d2\\source.png",
+          "url": "/prod/whitebox/asset-file/asset_7a9f1d87d2"
+        }
+      ]
+    },
+    "error": "",
+    "finalReport": {
+      "path": "D:\\Tela\\TelaCanvas\\whitebox\\exports\\wbr_6142d0cb-839\\final.mp4",
+      "url": "/prod/whitebox/exports/wbr_6142d0cb-839/final.mp4",
+      "width": 640,
+      "height": 352,
+      "fps": 24,
+      "frames": 120,
+      "seconds": 5,
+      "hasAudio": false,
+      "codec": "h264",
+      "pixFmt": "yuv420p",
+      "bytes": 762605
+    },
+    "createdAt": "2026-12-18T07:42:22.828Z",
+    "boardId": "wbr_6142d0cb-839",
+    "updatedAt": "2026-12-18T07:47:13.520Z",
+    "msg": "",
+    "issues": [],
+    "export": {
+      "path": "D:\\Tela\\TelaCanvas\\whitebox\\exports\\wbr_6142d0cb-839\\final.mp4",
+      "url": "/prod/whitebox/exports/wbr_6142d0cb-839/final.mp4",
+      "width": 640,
+      "height": 352,
+      "fps": 24,
+      "frames": 120,
+      "seconds": 5,
+      "hasAudio": false,
+      "codec": "h264",
+      "pixFmt": "yuv420p",
+      "bytes": 762605
+    }
+  },
+  "reviews": {
+    "stills": {
+      "verdict": "pass",
+      "issues": [
+        "面部妆效与发色偏强风格化，五官略显平滑，有一定人偶感。",
+        "腰后右侧露出的手臂与身体连接处姿态略不自然，手掌似贴于床面但肩臂关系不清。",
+        "右腿在床面上向后伸展，小腿与袜靴的透视和腿部衔接略显生硬。",
+        "背景窗与窗帘处光线较暗，人物与床面之间局部光影过渡略平。",
+        "配色偏冷、饱和度较高，接近后期调色或风格化处理，肤色略偏白。"
+      ],
+      "warnings": [
+        "画面整体分辨率与清晰度有限，细节纹理（如皮肤毛孔、织物细部）不易核实。"
+      ]
+    },
+    "clip": {
+      "verdict": "pass",
+      "issues": [
+        "人物面部呈较明显的柔光/磨皮滤镜观感，皮肤细节偏平滑，略带CG化，但整体仍属真人实拍",
+        "图2、图3面部细节（闭眼、唇形）存在微弱模糊/合成感，图3鼻唇与手部细节略软",
+        "图3腿部与黑袜交界处有轻微压缩模糊，画面有视频抽帧的轻微噪点与运动模糊",
+        "服装与道具偏戏服/角色扮演造型，猫耳为道具，非材质问题"
+      ],
+      "warnings": [
+        "图1至图3为同一室内场景连续抽帧，机位与构图略有变化，无需按构图问题判废",
+        "房间灯光偏暖、床品临近过曝，属布光取舍"
+      ]
+    }
+  },
+  "coloredStill": {
+    "path": "D:\\Tela\\Tela\\outputs\\images\\img_1218_154454_640x352.png",
+    "bytes": 353195,
+    "sha256": "d706912ca550d8d1fc31b4f0a7d2de8c2d8c5a012b161a75e2cf2d0900b0bfc8",
+    "evidenceCopy": "docs/superpowers/verification/assets/2026-12-18-whitebox-node-colored-still.png"
+  },
+  "rawVideo": {
+    "path": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4",
+    "bytes": 1134196,
+    "sha256": "b3cafdccf9fc3bbdc2e271647c372233087858ab33e7995739a4dacd09f5dd25",
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "width": 640,
+    "height": 352,
+    "fps": "24/1",
+    "nb_read_frames": "124",
+    "nb_frames": "124",
+    "duration": 5.166667,
+    "has_audio": false,
+    "codec_names": [
+      "h264"
+    ]
+  },
+  "finalVideo": {
+    "path": "D:\\Tela\\TelaCanvas\\whitebox\\exports\\wbr_6142d0cb-839\\final.mp4",
+    "bytes": 762605,
+    "sha256": "b13acd93629825d73027eb32a361c04fa3fc130d648cd26015e1c23f5b6e3616",
+    "codec": "h264",
+    "pix_fmt": "yuv420p",
+    "width": 640,
+    "height": 352,
+    "fps": "24/1",
+    "nb_read_frames": "120",
+    "nb_frames": "120",
+    "duration": 5.0,
+    "has_audio": false,
+    "codec_names": [
+      "h264"
+    ]
+  },
+  "finalReport": {
+    "path": "D:\\Tela\\TelaCanvas\\whitebox\\exports\\wbr_6142d0cb-839\\final.mp4",
+    "url": "/prod/whitebox/exports/wbr_6142d0cb-839/final.mp4",
+    "width": 640,
+    "height": 352,
+    "fps": 24,
+    "frames": 120,
+    "seconds": 5,
+    "hasAudio": false,
+    "codec": "h264",
+    "pixFmt": "yuv420p",
+    "bytes": 762605
+  },
+  "videoNodeUrl": "http://127.0.0.1:17860/outputs/videos/vid_1218_154523_5s_640x352.mp4",
+  "imageNodeUrl": "http://127.0.0.1:17860/outputs/images/img_1218_154454_640x352.png",
+  "nodeLinks": {
+    "image": [
+      "fc867d03-7b5",
+      "wba_7d52f9b3c7_first"
+    ],
+    "video": [
+      "a5c364a8-913",
+      "98373ccc-6a2"
+    ]
+  },
+  "artifactRoles": [
+    [
+      "first",
+      "wb_7d52f9b3c7",
+      1,
+      "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\first.png"
+    ],
+    [
+      "mid",
+      "wb_7d52f9b3c7",
+      1,
+      "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\mid.png"
+    ],
+    [
+      "last",
+      "wb_7d52f9b3c7",
+      1,
+      "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\last.png"
+    ],
+    [
+      "guide",
+      "wb_7d52f9b3c7",
+      1,
+      "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\renders\\guide.mp4"
+    ],
+    [
+      "blend",
+      "wb_7d52f9b3c7",
+      1,
+      "D:\\Tela\\TelaCanvas\\whitebox\\jobs\\wb_7d52f9b3c7\\attempt-01\\scene.blend"
+    ]
+  ],
+  "evidenceFrames": [
+    "docs/superpowers/verification/assets/2026-12-18-whitebox-node-final-frame-000.png",
+    "docs/superpowers/verification/assets/2026-12-18-whitebox-node-final-frame-060.png",
+    "docs/superpowers/verification/assets/2026-12-18-whitebox-node-final-frame-119.png"
+  ],
+  "contactSheet": "docs/superpowers/verification/assets/2026-12-18-whitebox-node-color-contact-sheet.jpg"
+}

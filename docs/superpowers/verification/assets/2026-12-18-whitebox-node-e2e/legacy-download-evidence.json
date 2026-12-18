@@ -1,0 +1,95 @@
+{
+  "legacyJob": {
+    "id": "wb_ba225d1c01",
+    "status": "succeeded",
+    "stage": "done",
+    "source": {
+      "mode": "generate",
+      "description": "图中的女孩慢慢走到床上睡觉",
+      "refs": [
+        {
+          "id": "asset_b24c3c9a84",
+          "name": "img_1216_101918_2560x1440.png",
+          "kind": "image"
+        }
+      ],
+      "aspect": "16:9",
+      "mp": "0.5",
+      "width": 960,
+      "height": 544,
+      "seconds": 5,
+      "fps": 24,
+      "frames": 120,
+      "shot": null
+    },
+    "artifacts": {
+      "blend": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/scene.blend",
+      "first": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/first.png",
+      "last": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/last.png",
+      "mid": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/mid.png",
+      "guide": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/guide.mp4",
+      "meta": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/render.json",
+      "script": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/script.py",
+      "final": "/prod/whitebox/file/wb_ba225d1c01/final/final.mp4"
+    },
+    "video": {
+      "status": "done",
+      "prompt": "图中的女孩慢慢走到床上睡觉\n白模底稿内容：搭建一间带床、床头柜、书桌、椅子、衣柜、地毯与窗户的浅灰白模卧室，并放置完整可辨的灰模女孩人偶，让她从房间中部走到床边后仰面躺下，同时相机从房间前角缓慢推近到床边。。\n请把灰模底稿只当作空间布局、人物站位与机位/动作节奏的参考，重新生成彩色写实真人实拍风格的最终视频：人物必须有真实皮肤、头发与服装，卧室和家具必须有真实材质、光影与色彩；不要保留灰模/白模材质、网格分面、素模人偶或未完成的 3D 预览感。同时保留底稿中的主要空间结构、人物数量与大致站位、镜头运动方向和整体动作。",
+      "providerJobId": "20261218_140615_619302",
+      "file": "final/final.mp4",
+      "width": 640,
+      "height": 352,
+      "fps": 24,
+      "seconds": 5,
+      "nbFrames": 120,
+      "hasAudio": false
+    }
+  },
+  "downloads": {
+    "final": {
+      "url": "/prod/whitebox/file/wb_ba225d1c01/final/final.mp4",
+      "status": 200,
+      "bytes": 773947,
+      "sha256": "bada279b546266117e8789efac8d2a03708cc29d6794d9602825dbe7435e3de7"
+    },
+    "blend": {
+      "url": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/scene.blend",
+      "status": 200,
+      "bytes": 158587,
+      "sha256": "2fa8212e8ce61ec86db1cfd6eb3ecff94c40e2b12afdc0130e2b87f8c66479a2"
+    },
+    "first": {
+      "url": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/first.png",
+      "status": 200,
+      "bytes": 507765,
+      "sha256": "7a525e81f71531ade45c91b67f195198580de2c9419bf0154888bf4df7d86c13"
+    },
+    "mid": {
+      "url": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/mid.png",
+      "status": 200,
+      "bytes": 517268,
+      "sha256": "48e8f4985b36ece5092bcd6df659a7224b55fea468974f620056aa34505b651f"
+    },
+    "last": {
+      "url": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/last.png",
+      "status": 200,
+      "bytes": 507721,
+      "sha256": "e9a88d576a02d11deee2841289c7902dfe2d473b22102909a22d8b2c3616b074"
+    },
+    "guide": {
+      "url": "/prod/whitebox/file/wb_ba225d1c01/attempt-01/renders/guide.mp4",
+      "status": 200,
+      "bytes": 306857,
+      "sha256": "c3e5a3d075921d52fbc6700e5ddc82d05705793fa18c16e8392396c11182b076"
+    }
+  },
+  "legacyImportJob": {
+    "id": "wb_77b5b7b704",
+    "status": "succeeded",
+    "stage": "done"
+  },
+  "legacyListIds": [
+    "wb_ba225d1c01",
+    "wb_77b5b7b704"
+  ]
+}

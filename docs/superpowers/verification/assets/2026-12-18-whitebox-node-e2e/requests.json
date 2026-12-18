@@ -1,0 +1,90 @@
+[
+  {
+    "at": "2026-12-18T07:42:21.614Z",
+    "method": "POST",
+    "path": "/prod/whitebox/assets",
+    "body": null
+  },
+  {
+    "at": "2026-12-18T07:42:22.839Z",
+    "method": "POST",
+    "path": "/prod/whitebox/model-jobs",
+    "body": {
+      "aspect": "16:9",
+      "description": "图中的女孩慢慢走到床上睡觉",
+      "refPaths": [
+        "D:\\Tela\\TelaCanvas\\whitebox\\uploads\\asset_7a9f1d87d2\\source.png"
+      ]
+    }
+  },
+  {
+    "at": "2026-12-18T07:44:47.129Z",
+    "method": "POST",
+    "path": "/prod/whitebox/model-jobs/wb_7d52f9b3c7/visual-plan",
+    "body": {}
+  },
+  {
+    "at": "2026-12-18T07:44:53.291Z",
+    "method": "POST",
+    "path": "/t/api/generate/image",
+    "body": {
+      "image_submode": "inpaint",
+      "denoise": 0.95,
+      "megapixels": "custom",
+      "size": "640x352",
+      "aspect": "16:9",
+      "steps": 6,
+      "cfg": 1,
+      "lora": "auto",
+      "sampler": "auto",
+      "seed": 42,
+      "batch_count": 1,
+      "prompt": "彩色真人实拍照片，一位年轻亚洲女孩站在卧室床边，全身构图。她留着深青蓝色近黑色的长卷发，发丝自然蓬松垂至腰际，头顶戴着一个黑色猫耳造型发箍，额前有轻薄刘海；眼睛呈浅青绿色，神色安静。她穿深紫色露肩短款上衣，肩部滑落、袖子宽松蓬起，胸前是深色束身式褶皱设计，领口有细带；脖子上系一条黑色细颈带，正中带一个小巧深色坠饰。腰间系一条宽大的薄荷青色缎带，侧面打成大蝴蝶结并垂下长飘带，下面是一条黑色百褶短裙，裙摆盖住大腿上部；下身配黑色过膝长筒袜和黑色短靴，靴子有系带细节与低粗跟。场景是夜晚或傍晚的真实卧室：柔软的双人床铺着浅色床单和蓬松被褥，床头有枕头，旁边是木质床头柜与暖色台灯，背景墙面与窗帘保持柔和中性色调。室内暖光与窗外微弱冷光混合，人物面部和衣料有自然阴影层次，真实皮肤质感与布料褶皱清晰可见，电影感写实摄影，浅景深。",
+      "canvas_path": "D:\\Tela\\Tela\\outputs\\uploads\\canvas_f72babfd9230ce6d755d848e17984450.png"
+    }
+  },
+  {
+    "at": "2026-12-18T07:45:19.355Z",
+    "method": "POST",
+    "path": "/prod/whitebox/color-review",
+    "body": {
+      "kind": "still",
+      "path": "D:\\Tela\\Tela\\outputs\\images\\img_1218_154454_640x352.png"
+    }
+  },
+  {
+    "at": "2026-12-18T07:45:21.668Z",
+    "method": "POST",
+    "path": "/t/api/generate/video",
+    "body": {
+      "video_submode": "fl2va",
+      "seconds": 5,
+      "mp": "custom",
+      "size": "640x360",
+      "aspect": "16:9",
+      "seed": 42,
+      "audio_mode": "none",
+      "batch_count": 1,
+      "prompt": "从彩色真人实拍首帧继续：同一间卧室里，深青蓝色长卷发女孩戴着黑色猫耳发箍，穿深紫色露肩短上衣、薄荷青色大蝴蝶结腰带、黑色百褶短裙、黑色过膝袜和黑色短靴，保持与首帧一致的长相、发型、服装和房间陈设。镜头先以中全景跟随她缓慢走向床边，她脚步轻缓，裙摆和腰带飘带随动作轻微摆动；她走到床沿后停下，侧身坐下，双手自然撑在床面上，随后慢慢转身，将双腿抬上床，身体轻轻侧躺到枕头与被褥之间。她顺手把被角拉到肩侧，长发铺散在枕头上，眼睛缓缓闭上，呼吸逐渐平稳，进入安睡状态。镜头从跟随缓慢过渡为床边平视的中近景，最后轻轻拉远并略微升高，呈现她安静睡在床上的完整构图。暖色床头灯照亮面部和床品，窗外冷光形成柔和对比，保持真实写实摄影质感与自然光影，不改变人物的服装、配饰、发型和卧室布置。",
+      "first_frame": "D:\\Tela\\Tela\\outputs\\images\\img_1218_154454_640x352.png"
+    }
+  },
+  {
+    "at": "2026-12-18T07:47:07.584Z",
+    "method": "POST",
+    "path": "/prod/whitebox/color-review",
+    "body": {
+      "kind": "clip",
+      "path": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4"
+    }
+  },
+  {
+    "at": "2026-12-18T07:47:12.585Z",
+    "method": "POST",
+    "path": "/prod/whitebox/finalize",
+    "body": {
+      "path": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4",
+      "key": "wbr_6142d0cb-839"
+    }
+  }
+]
