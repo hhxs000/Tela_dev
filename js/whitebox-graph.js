@@ -166,6 +166,23 @@ export function materializeWhiteboxRun(board, node, job) {
   return { run, addedArtifacts };
 }
 
+// Boot/reload hook: re-run the same idempotent materialization for every
+// modeling node that already stored a succeeded task snapshot.
+export function reconcileWhiteboxRuns(boards) {
+  let changed = false;
+  for (const board of Array.isArray(boards) ? boards : []) {
+    if (!board || !Array.isArray(board.nodes)) continue;
+    for (const node of board.nodes) {
+      if (!isWhiteboxNode(node) || !node.result) continue;
+      const previous = node.whitebox?.currentRunId;
+      const result = materializeWhiteboxRun(board, node, node.result);
+      if (!result) continue;
+      if (result.addedArtifacts > 0 || previous !== node.whitebox?.currentRunId) changed = true;
+    }
+  }
+  return changed;
+}
+
 // Links referencing an older artifact version of a parent that already has a
 // newer successful run. Plain node links (including the parent node itself)
 // are never considered stale.

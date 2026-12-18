@@ -2,6 +2,7 @@
 // cancellation guard, feedback derivation, and node execution / auto-chaining.
 
 import { workflowForPayload, workflowMissingField } from "./workflows.js";
+import { findBoardEntry } from "./board-graph.js";
 
 export const pendingMessage = "提交结果待确认 · 请先核对队列，避免重复生成";
 
@@ -403,7 +404,7 @@ export function createJobController(ports) {
   }
 
   async function runNode(id, owner = ports.getCurrentBoard(), chainKey = "", checkBatch = undefined) {
-    const findNode = (x) => owner.nodes.find((o) => o.id === x);
+    const findNode = (x) => findBoardEntry(owner, x);
     const n = findNode(id);
     if (!n || n.job || n.submissionId || n.busy) return;
     if (owner.temp || !ports.isBoardWriter()) return ports.toast("请先在可保存的画布中生成");
@@ -432,7 +433,13 @@ export function createJobController(ports) {
       return ports.markValidation(n, validationErr, field);
     }
 
-    if (adapter.id !== "studio" && !ports.allowPressure(n, ports.estimateLocalPressure(n))) return;
+    if (
+      adapter.id !== "studio" &&
+      adapter.id !== "whitebox" &&
+      !ports.allowPressure(n, ports.estimateLocalPressure(n))
+    ) {
+      return;
+    }
 
     n.busy = true;
     n.msg = "正在检查…";
@@ -590,6 +597,9 @@ export function createJobController(ports) {
       delete n.pct;
       delete n.jobLost;
       ports.onNodeCompleted(board, n);
+      // Only a real successful completion clears the "input changed, old
+      // result not rerun" marker; failures/cancellations leave it untouched.
+      delete n.inputDirty;
       n.completed = true;
       delete n.cancelled;
       n.failed = null;

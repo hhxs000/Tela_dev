@@ -254,6 +254,7 @@ import { createWireRenderer } from "./wires.js";
 import { createMediaImports, linkImportedFile, replaceFileMedia } from "./media-import.js";
 import { activeHistoryJobs, createHistoryActions, historyDate as dateOf, historyPath, loadHistory } from "./history.js";
 import { createJobController, jobFeedback } from "./job-lifecycle.js";
+import { materializeWhiteboxRun, reconcileWhiteboxRuns } from "./whitebox-graph.js";
 import { createCardRenderer, createIconRenderer } from "./card-renderer.js";
 import { createLibraryController, createProviderController } from "./panel-controllers.js";
 import { createSnapshotPanel } from "./snapshots.js";
@@ -616,6 +617,7 @@ function swapBoardDb(db) {
   session.state.reloading = true;
   const fresh = new BoardStore(db);
   for (const b of fresh.db.boards) repairLegacyBoard(b);
+  const whiteboxReconciled = reconcileWhiteboxRuns(fresh.db.boards);
   mediaImports.clear();
   store.db = fresh.db;
   selected = null;
@@ -625,6 +627,7 @@ function swapBoardDb(db) {
   draw();
   if (!db?.boards?.length) fit();
   session.state.reloading = false;
+  if (whiteboxReconciled) persistBoard();
   lines();
 }
 
@@ -817,7 +820,7 @@ function showPressure(n, report) {
 }
 
 async function checkAllPressure(cache) {
-  for (const n of store.current.nodes.filter(isGen)) {
+  for (const n of store.current.nodes.filter((node) => isGen(node) && node.k !== "whitebox")) {
     if (document.hidden || cache !== pressureCache) return;
     if (get(n.id) !== n || !el(n) || n.job || n.submissionId || n.busy) continue;
     const adapter = getAdapter(n.k);
@@ -3192,7 +3195,7 @@ function draw() {
   applyMinimums([...sizing]);
   restoreScroll?.();
   for (const n of B.nodes) {
-    if (!isGen(n)) continue;
+    if (!isGen(n) || n.k === "whitebox") continue;
     const cached = pressureCache.get(n);
     if (cached?.result) {
       const adapter = getAdapter(n.k);
@@ -4067,7 +4070,12 @@ const jobs = createJobController({
   clearHistory: (board) => store.clearHistory(board),
   isManagedLocked: () => Boolean(director.lock?.n?.batch),
   isInActiveBatch: (board, nodeId) => director.isNodeInActiveBatch(board, nodeId),
-  onNodeCompleted: (board, node) => director.onNodeCompleted(board, node),
+  onNodeCompleted: (board, node) => {
+    if (node.k === "whitebox" && node.result) {
+      materializeWhiteboxRun(board, node, node.result);
+    }
+    return director.onNodeCompleted(board, node);
+  },
   onNodeSettled: (board, node) => {
     const story = node?.owner
       ? board.nodes.find((item) => item.id === node.owner && item.k === "story")
@@ -8547,7 +8555,8 @@ let repairedLegacy = false;
 for (const b of store.db.boards) {
   if (repairLegacyBoard(b)) repairedLegacy = true;
 }
-if (repairedLegacy) persistBoard();
+const whiteboxReconciled = reconcileWhiteboxRuns(store.db.boards);
+if (repairedLegacy || whiteboxReconciled) persistBoard();
 // 读档损坏：先挂恢复面板，界面照常渲染但写入一律被保护拦截。
 if (archive.protected) ensureRecovery();
 else if (session.state.paused) showWritePause();

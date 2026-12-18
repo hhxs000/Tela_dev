@@ -2,6 +2,9 @@
 
 import { MIE_ORIGIN, STUDIO_ORIGIN } from "./api.js";
 import { isGen, normalizePromptTags, normalizeVideoMpKey } from "./board-graph.js";
+import { whiteboxAdapter } from "./whitebox-engine.js";
+
+export { whiteboxAdapter };
 import {
   applyWorkflowRefs,
   payloadWorkflowForNode,
@@ -636,20 +639,22 @@ export const studioAdapter = {
   },
 };
 
-const ENGINE_ADAPTERS = [seedvrAdapter, mieAdapter, studioAdapter];
+const ENGINE_ADAPTERS = [seedvrAdapter, mieAdapter, whiteboxAdapter, studioAdapter];
 
 export function getAdapter(kind) {
   return ENGINE_ADAPTERS.find((a) => a.matches(kind)) || studioAdapter;
 }
 
 export function validateUpstreamReady(node, getNode) {
-  if (
-    (node.links || []).some((id) => {
-      const up = getNode(id);
-      return isGen(up) && (!up.url || up.job || up.submissionId);
-    })
-  ) {
-    return "请先完成上游生成";
+  for (const id of node.links || []) {
+    const up = getNode(id);
+    if (!up) {
+      // A port id that does not resolve yet means modeling has not produced
+      // its immutable artifact: downstream nodes must wait.
+      if (typeof id === "string" && id.startsWith("wba_")) return "请先完成上游白模建模";
+      continue;
+    }
+    if (isGen(up) && (!up.url || up.job || up.submissionId)) return "请先完成上游生成";
   }
   return null;
 }
