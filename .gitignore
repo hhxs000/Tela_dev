@@ -26,6 +26,7 @@ studio_config.json
 *.starting
 回收区/
 场景/
+/whitebox/
 .packages/
 .job-receipts.sqlite3*
 .canvas-backups/

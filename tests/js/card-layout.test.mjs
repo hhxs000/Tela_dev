@@ -33,16 +33,26 @@ test("卡片标题最多两行，不再用单行省略号截断", () => {
   assert.match(title, /overflow-wrap: anywhere/);
 });
 
-test("AI 创作卡把启动托管与搭建场景并进底部主操作行", () => {
+test("AI 创作卡把启动托管与白模出片并进底部主操作行", () => {
   const app = sourceOf("js/app.js");
   const flow = app.match(/<div class="prepFlow workBtns">([\s\S]*?)<div class="sp"><\/div>/)?.[1] ?? "";
 
-  for (const label of ["生成分镜", "生成分镜节点", "一致性检查", "启动托管", "搭建场景"]) {
+  for (const label of ["生成分镜", "生成分镜节点", "一致性检查", "启动托管", "白模出片"]) {
     assert.ok(flow.includes(label), label);
   }
-  assert.match(flow, /一致性检查[\s\S]*启动托管[\s\S]*搭建场景/, "托管与场景排在分镜操作之后");
+  assert.match(flow, /一致性检查[\s\S]*启动托管[\s\S]*白模出片/, "托管与白模出片排在分镜操作之后");
 
   // 折叠区外只保留托管进行中的状态操作，不再重复一套启动/场景入口。
   assert.match(app, /<\/details>\$\{n\.batch \? `<div class="workBtns">\$\{b\("continue"/);
   assert.doesNotMatch(app, /<\/details><div class="workBtns">\$\{b\("auto"/);
+});
+
+test("旧低模场景创建入口退场，历史节点只变成只读视图", () => {
+  const app = sourceOf("js/app.js");
+  assert.match(app, /kind !== "scene"/, "节点选择器不再能新建 scene");
+  assert.match(app, /if \(k === "scene"\) return whiteboxUi\.open\(\)/, "旧创建调用转到白模出片");
+  assert.doesNotMatch(app, /actionBtn\("new-work", "场景"/);
+  assert.doesNotMatch(app, /\$\{b\("scene", "搭建场景"/);
+  assert.match(app, /body = legacySceneHtml\(n\)/);
+  assert.match(app, /旧版低模编辑器已退场/);
 });

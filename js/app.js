@@ -258,6 +258,7 @@ import { createCardRenderer, createIconRenderer } from "./card-renderer.js";
 import { createLibraryController, createProviderController } from "./panel-controllers.js";
 import { createSnapshotPanel } from "./snapshots.js";
 import { mountRecoveryUI } from "./board-recovery-ui.js";
+import { createWhiteboxUi } from "./whitebox-ui.js";
 import { TAIL_FRAME_AT, addTailFrameAsset, findTailFrameAsset } from "./frame-assets.js";
 import {
   builtinTemplateCatalog,
@@ -1041,7 +1042,9 @@ function pickerEntries() {
   for (const kind of Object.keys(names)) {
     const group = anchors.get(kind);
     if (group) entries.push({ group: group.id });
-    else if (!covered.has(kind) && kind !== COLLECTION_KIND) entries.push({ kind });
+    // The legacy low-poly scene editor is retired from product creation;
+    // existing scene nodes remain readable but new work starts via 白模出片.
+    else if (!covered.has(kind) && kind !== COLLECTION_KIND && kind !== "scene") entries.push({ kind });
   }
   return entries;
 }
@@ -2467,7 +2470,7 @@ function prepWorkspaceHtml(n, b, area) {
     <div class="modelHint"><span role="status"></span>${actionBtn("open-provider-tab", "模型设置", "settings")}</div>
     <div class="workBtns">${b("ask", "追问", "messages-square")}${b("outline", "分幕大纲", "list-tree")}${b("draft", "写剧本", "pen-line")}${b("inventory", "盘点素材", "list-checks")}${b("revise", "按意见修改", "pencil")}</div>
     </div></div>
-    <div class="prepFlow workBtns">${b("board", "生成分镜", "film")}${b("split", "生成分镜节点", "gallery-vertical")}${actionBtn("story-audit", `一致性检查 · ${audit.issues.length}`, "list-checks", { node: id })}${readPref("managedEntry", "off") === "on" ? b("auto", "启动托管", "play") : ""}${b("scene", "搭建场景", "box")}<div class="sp"></div>
+    <div class="prepFlow workBtns">${b("board", "生成分镜", "film")}${b("split", "生成分镜节点", "gallery-vertical")}${actionBtn("story-audit", `一致性检查 · ${audit.issues.length}`, "list-checks", { node: id })}${readPref("managedEntry", "off") === "on" ? b("auto", "启动托管", "play") : ""}${actionBtn("whitebox-open", "白模出片", "film")}<div class="sp"></div>
     ${n.versions?.length ? `<select aria-label="草稿版本" data-change="story-version" data-node="${id}"><option value="">草稿 · ${n.versions.length} 版</option>${n.versions.map((v, i) => `<option value="${i}">${i + 1} · ${esc(v.slice(0, 24))}</option>`).join("")}</select>` : ""}
     <label class="loadMD">读入 MD<input aria-label="读入 MD" type="file" accept=".md,.txt" data-change="load-md" data-node="${id}"></label>${b("download", "保存 MD", "download")}</div>
     ${openAudits.has(id) ? auditPanelHtml(n, audit) : ""}`;
@@ -2788,9 +2791,7 @@ function workCardHtml(n, band, grip) {
   } else if (n.k === COLLECTION_KIND) {
     body = collectionCardHtml(n);
   } else if (n.k === "scene") {
-    body =
-      area("idea", "场景描述，例如一条街道两侧是高低不同的楼房", 3) +
-      sceneNodeHtml(n);
+    body = legacySceneHtml(n);
   } else {
     const clips = clipList(n);
     body = `<div class="port in"></div>${mediaHtml(n.url) || (clips.length ? `<small>已连接 ${clips.length} 段 · 点击编号预览</small>` : "<small>将已生成的视频连入左侧端口</small>")}<div class="timeline">${clips.map((_, i) => `<button data-action="preview-clip" data-node="${id}" data-idx="${i}">${i + 1}</button>`).join("")}</div><div class="clipList">${clips.map((clip, i) => clipRowHtml(n, clip, i)).join("")}</div><small>入点 / 出点（秒） · 留空至片尾</small>${area("feedback", "例如将第 2 镜提前，去掉前 0.5 秒", 2)}<div class="workBtns">${b("suggest", "AI 调整", "sparkles")}${actionBtn("check-export", "导出检查", "list-checks", { node: id })}${b("render", "导出 MP4", "download")}</div><small class="exportCheck" role="status"></small>${n.path ? `<small>上次导出 · ${esc(n.path)}</small>` : ""}${reviewPanelHtml(n, id)}${subtitlePanelHtml(n, id)}`;
@@ -2943,6 +2944,32 @@ function materialLineHtml(n) {
     .map((m) => `${m.name}${m.requirement === "可选" ? "（可选）" : ""}`)
     .join("、");
   return `<div class="materialLine${missing.length ? " missing" : ""}${stale ? " stale" : ""}">${stale ? '<span class="matStale">素材已更新 · 待同步</span>' : ""}<span>参考 ${refs.length}</span>${missing.length ? `<span class="matMissingText" title="${esc(reasons)}">缺 ${missing.length}：${esc(names)}</span>` : ""}</div>`;
+}
+
+function legacySceneHtml(n) {
+  const rr = n.sceneRender || {};
+  const urls = rr.urls || {};
+  const files = rr.files || {};
+  const media = [];
+  if (urls.first) media.push(`<figure><img src="${esc(urls.first)}" alt="旧场景白模首帧" loading="lazy"><figcaption>旧首帧</figcaption></figure>`);
+  if (urls.last) media.push(`<figure><img src="${esc(urls.last)}" alt="旧场景白模尾帧" loading="lazy"><figcaption>旧尾帧</figcaption></figure>`);
+  if (urls.guide) media.push(`<figure class="legacySceneVideo"><video controls muted preload="metadata" src="${esc(urls.guide)}"></video><figcaption>旧白模引导视频</figcaption></figure>`);
+  const links = [];
+  if (urls.guide) links.push(`<a href="${esc(urls.guide)}" download>下载旧引导视频</a>`);
+  if (urls.first) links.push(`<a href="${esc(urls.first)}" download>下载旧首帧</a>`);
+  if (urls.last) links.push(`<a href="${esc(urls.last)}" download>下载旧尾帧</a>`);
+  const blendName = String(files.blend || "").replaceAll("\\", "/").split("/").pop();
+  if (/^scene_[0-9a-f]{10}\.blend$/.test(blendName)) {
+    links.push(`<a href="/prod/scene-download/${blendName}" download>下载旧 .blend</a>`);
+  }
+  const doc = n.sceneDoc ? JSON.stringify(n.sceneDoc, null, 2) : "";
+  return `<div class="legacySceneReadonly">
+    <p><strong>旧版低模编辑器已退场。</strong>历史数据仍保留，只读查看，不自动删除或转换；新建镜头请使用顶栏「白模出片」。</p>
+    ${media.length ? `<div class="legacySceneMedia">${media.join("")}</div>` : `<small>这个旧场景还没有已渲染的白模产物。</small>`}
+    ${links.length ? `<div class="row">${links.join("")}</div>` : ""}
+    ${files.blend ? `<details><summary>历史 .blend 位置</summary><code>${esc(files.blend)}</code></details>` : ""}
+    ${doc ? `<details><summary>旧场景文档（只读）</summary><pre>${esc(doc)}</pre></details>` : ""}
+  </div>`;
 }
 
 function cardHtml(n, band, pictures) {
@@ -7153,6 +7180,7 @@ const director = new DirectorEngine({
 });
 
 function newWork(k) {
+  if (k === "scene") return whiteboxUi.open();
   panel.hidden = true;
   const B = store.current;
   const n = createNode(k, Math.max(0, ...B.nodes.map((a) => a.x)) + 650, 0, [], uid);
@@ -7168,7 +7196,7 @@ function directorHome() {
   const list = store.current.nodes.filter((n) => isSpecial(n.k) && n.k !== "script");
   show(
     "导演台",
-    `<div class="workBtns">${actionBtn("new-work", "新建创作", "plus", { arg: "story" })}${actionBtn("existing-videos", "接管已有视频", "workflow")}${actionBtn("new-work", "剪辑台", "scissors", { arg: "cut" })}${actionBtn("new-work", "场景", "box", { arg: "scene" })}</div><p>创作 → 分镜 → 生成 → 审片 → 剪辑</p>${list.map((n) => actionBtn("jump", `${names[n.k]} · ${(n.note || n.idea || n.id).slice(0, 26)}`, glyph[n.k], { node: n.id })).join("")}${actionBtn("open-provider-tab", "共用提示词模型", "settings")}${actionBtn("read-book", "托管工作手册", "book-open")}<p>托管只运行本次勾选的镜头。右键生成节点顶部可单独设审核点。运行期间保持当前画布打开。</p>`,
+    `<div class="workBtns">${actionBtn("new-work", "新建创作", "plus", { arg: "story" })}${actionBtn("existing-videos", "接管已有视频", "workflow")}${actionBtn("new-work", "剪辑台", "scissors", { arg: "cut" })}${actionBtn("whitebox-open", "白模出片", "film")}</div><p>创作 → 分镜 → 生成 → 审片 → 剪辑</p>${list.map((n) => actionBtn("jump", `${names[n.k]} · ${(n.note || n.idea || n.id).slice(0, 26)}`, glyph[n.k], { node: n.id })).join("")}${actionBtn("open-provider-tab", "共用提示词模型", "settings")}${actionBtn("read-book", "托管工作手册", "book-open")}<p>托管只运行本次勾选的镜头。右键生成节点顶部可单独设审核点。运行期间保持当前画布打开。</p>`,
   );
 }
 
@@ -7244,6 +7272,36 @@ function previewClip(id, i) {
 
 // ---------- Central Delegated Event Dispatcher (Zero Inline Handlers!) ----------
 
+function whiteboxStoryShots() {
+  const board = store.current;
+  const out = [];
+  if (!board) return out;
+  for (const n of board.nodes || []) {
+    if (n.k !== "story") continue;
+    try {
+      for (const shot of storyShots(n)) {
+        const text = String(shot.prompt || "").trim();
+        if (!text) continue;
+        const storyLabel = String(n.idea || n.title || "分镜").trim().slice(0, 16);
+        out.push({
+          key: `${n.id}:${shot.key}`,
+          label: `${storyLabel} · 镜 ${shot.number}`,
+          text,
+          aspect: shot.aspect,
+        });
+      }
+    } catch {}
+  }
+  return out;
+}
+
+const whiteboxUi = createWhiteboxUi({
+  api,
+  notify: toast,
+  getShots: whiteboxStoryShots,
+  root: document,
+});
+
 document.addEventListener("click", (e) => {
   const label = e.target instanceof Element ? e.target.closest("label[for]") : null;
   const labeled = label instanceof HTMLLabelElement ? document.getElementById(label.htmlFor) : null;
@@ -7268,6 +7326,7 @@ document.addEventListener("click", (e) => {
     case "open-lib": return openLib();
     case "hardware": return hardwarePanel();
     case "director-home": return directorHome();
+    case "whitebox-open": return whiteboxUi.open();
     case "history-panel":
       if (!panel.contains(btn)) {
         historyOpener = btn;
@@ -7721,7 +7780,9 @@ document.addEventListener("click", (e) => {
       const n = get(nodeId);
       return n ? removeSceneRef(n, ref) : undefined;
     }
-    case "work": return director.execute(nodeId, workAct, arg);
+    case "work":
+      if (workAct === "scene") return whiteboxUi.open();
+      return director.execute(nodeId, workAct, arg);
     case "voice-measure": {
       const n = get(nodeId);
       return n ? withNote(n, "测时长", () => measureVoice(n)) : undefined;

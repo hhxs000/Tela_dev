@@ -19,16 +19,17 @@ backend/__init__.py backend/atomic_io.py backend/server.py backend/host_identity
 backend/setup_manager.py backend/system_probe.py backend/canvas_backups.py backend/job_receipts.py
 backend/engine_adapters.py backend/media_cli.py backend/defect_inspector.py backend/media_workspace.py
 backend/media_production.py backend/prompt_template_store.py backend/render_planner.py backend/scene_components.py backend/scene_document.py backend/scene_export.py backend/asset_lifecycle.py
-assets/scene_build.py assets/scene_components.py assets/scene_media.py seed.json 托管工作手册.md
+backend/whitebox_api.py backend/whitebox_blender.py backend/whitebox_brain.py backend/whitebox_service.py backend/whitebox_store.py backend/whitebox_video.py
+assets/scene_build.py assets/scene_components.py assets/scene_media.py assets/whitebox_render.py seed.json 托管工作手册.md
 vendor/liquid.js vendor/icons.js vendor/LIQUID-GLASS-LICENSE.txt vendor/UI-LICENSES.txt vendor/LUCIDE-LICENSE.txt
 index.html
-styles/style.css styles/skins.css styles/nodes.css styles/setup-ui.css styles/shell-ui.css styles/inspector.css styles/liquid.css
+styles/style.css styles/skins.css styles/nodes.css styles/setup-ui.css styles/shell-ui.css styles/inspector.css styles/liquid.css styles/whitebox.css
 js/api.js js/app.js js/board-graph.js js/board-recovery-ui.js
 js/card-renderer.js js/collection.js js/consistency.js js/creation-desk.js js/director-batch.js js/director.js js/engines.js
 js/frame-assets.js js/history.js js/inspector.js js/job-lifecycle.js js/material-gaps.js js/materials.js js/media-import.js
 js/panel-controllers.js js/persistence.js js/post-production.js js/prompt-format.js js/prompt-templates.js
 js/prompts.js js/reference-meta.js js/review.js js/script-doc.js js/scene-ai.js js/scene-components.js js/scene-doc.js js/scene-plan.js js/scene-standards.js js/scene-view.js js/setup-view.js js/slop.js js/snapshots.js
-js/storyboard.js js/take-compare.js js/takes.js js/voice.js js/wires.js js/workflows.js js/writer-flow.js js/zoom-view.js
+js/storyboard.js js/take-compare.js js/takes.js js/voice.js js/wires.js js/workflows.js js/writer-flow.js js/whitebox-ui.js js/zoom-view.js
 mie-template/app/server.py
 mie-template/custom_nodes/MieTela-H3Upscale/LICENSE
 mie-template/custom_nodes/MieTela-H3Upscale/__init__.py

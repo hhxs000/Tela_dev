@@ -45,6 +45,8 @@ from backend.render_planner import RenderPlanner
 from backend.scene_export import SceneExporter
 from backend.setup_manager import SetupManager
 from backend.system_probe import SystemProbe
+from backend.whitebox_api import WhiteboxApi
+from backend.whitebox_service import WhiteboxService
 
 HERE = Path(__file__).resolve().parents[1]
 FAVICON_SVG = (
@@ -64,6 +66,7 @@ STATIC_ROOT_FILES = frozenset(
         "/styles/shell-ui.css",
         "/styles/inspector.css",
         "/styles/liquid.css",
+        "/styles/whitebox.css",
         "/vendor/icons.js",
         "/vendor/liquid.js",
     }
@@ -119,6 +122,7 @@ class CanvasHost:
         inspector: DefectInspector | None = None,
         production: MediaProduction | None = None,
         scene_exporter: SceneExporter | None = None,
+        whitebox: WhiteboxService | None = None,
         receipts: JobReceipts | None = None,
         backups: CanvasBackups | None = None,
         assets: AssetLifecycle | None = None,
@@ -139,6 +143,8 @@ class CanvasHost:
             self.workspace, self.cli, inspector=self.inspector
         )
         self.scene_exporter = scene_exporter or SceneExporter(self.workspace, self.cli)
+        self.whitebox = whitebox
+        self._whitebox_api: WhiteboxApi | None = None
         self.supervisor = supervisor or ProcessSupervisor(
             self.here, self.root, probe=self.probe
         )
@@ -203,6 +209,18 @@ class CanvasHost:
 
     def _session(self, request: web.Request) -> ClientSession:
         return request.app[HTTP_CLIENT_KEY]
+
+    def _get_whitebox_api(self) -> WhiteboxApi:
+        if self._whitebox_api is None:
+            if self.whitebox is None:
+                self.whitebox = WhiteboxService.from_workspace(
+                    self.workspace, studio_url=self.studio.studio_url
+                )
+            self._whitebox_api = WhiteboxApi(self.whitebox)
+        return self._whitebox_api
+
+    async def handle_whitebox(self, request: web.Request) -> web.StreamResponse:
+        return await self._get_whitebox_api().handle(request)
 
     # ---------- Static & System Routes ----------
 
@@ -620,6 +638,34 @@ class CanvasHost:
                     self.workspace.resolve_scene_file, sub[len("/scene-file/") :]
                 )
                 return web.FileResponse(scene_file)
+            if sub.startswith("/scene-download/"):
+                # Read-only download for legacy scene files retired from the
+                # editor. Only exact old artifact names inside scenes_dir.
+                name = sub[len("/scene-download/") :]
+                if (
+                    "/" in name
+                    or "\\" in name
+                    or not re.fullmatch(
+                        r"scene_[0-9a-f]{10}(?:_(?:guide|first|last))?\.(?:blend|json|png|mp4)",
+                        name,
+                    )
+                ):
+                    raise ValueError("无效的历史场景文件名")
+                scenes_root = self.workspace.scenes_dir.resolve()
+                candidate = scenes_root / name
+                resolved = candidate.resolve()
+                if (
+                    resolved.parent != scenes_root
+                    or candidate.is_symlink()
+                    or not resolved.is_file()
+                ):
+                    raise web.HTTPNotFound(text="历史场景文件不存在")
+                response = web.FileResponse(resolved)
+                if name.endswith(".blend"):
+                    response.headers["Content-Disposition"] = (
+                        f'attachment; filename="{resolved.name}"'
+                    )
+                return response
             if sub.startswith("/audio/"):
                 audio = await asyncio.to_thread(
                     self.workspace.resolve_audio_file, sub[len("/audio/") :]
@@ -788,6 +834,11 @@ class CanvasHost:
             except Exception:
                 pass
             await self.seed.shutdown()
+            if self.whitebox is not None:
+                try:
+                    self.whitebox.shutdown()
+                except Exception:
+                    pass
             client = a.get(HTTP_CLIENT_KEY)
             if client is not None:
                 await client.close()
@@ -813,6 +864,7 @@ class CanvasHost:
         app.router.add_route("*", "/seed/{tail:.*}", self.handle_seed)
         app.router.add_route("*", "/tools/{tail:.*}", self.handle_tools)
         app.router.add_route("*", "/prompt-templates", self.handle_prompt_templates)
+        app.router.add_route("*", "/prod/whitebox/{tail:.*}", self.handle_whitebox)
         app.router.add_route("*", "/prod/{tail:.*}", self.handle_prod)
         app.router.add_get("/{path:.*}", self.handle_static)
         return app
