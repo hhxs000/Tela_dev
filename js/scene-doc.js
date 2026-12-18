@@ -2,11 +2,12 @@
 // and deterministic helpers shared by the browser preview, director and editor.
 
 import { BASE_SCENE_BOXES } from "./board-graph.js";
+import { normalizeSceneComponent } from "./scene-components.js";
 
 export const SCENE_VERSION = 3;
 export const SCENE_LEGACY_VERSION = 2;
 export const SCENE_ROLES = Object.freeze(["environment", "prop", "mannequin"]);
-export const SCENE_SHAPES = Object.freeze(["box", "cylinder", "mannequin"]);
+export const SCENE_SHAPES = Object.freeze(["box", "cylinder", "mannequin", "component"]);
 export const SCENE_MOTIONS = Object.freeze([
   "static",
   "push_in",
@@ -116,6 +117,7 @@ export function validateSceneDoc(value) {
     issues.push("场景对象数量必须在 1–80 之间");
   }
   const ids = new Set();
+  const normalizedComponents = new Map();
   if (Array.isArray(value.objects)) {
     value.objects.forEach((obj, index) => {
       const tag = `对象 ${index + 1}`;
@@ -138,6 +140,19 @@ export function validateSceneDoc(value) {
       if ((obj.role === "mannequin") !== (obj.shape === "mannequin")) {
         issues.push(`${tag} 的人偶角色必须搭配 mannequin 形状`);
       }
+      if (obj.shape === "component") {
+        const source = obj.component;
+        if (!source || typeof source !== "object" || Array.isArray(source) || typeof source.type !== "string") {
+          issues.push(`${tag} 的构件类型无效`);
+        } else {
+          const normalized = normalizeSceneComponent(source.type, source.params);
+          if (!normalized.ok) {
+            for (const message of normalized.issues) issues.push(`${tag}：${message}`);
+          } else {
+            normalizedComponents.set(index, normalized.component);
+          }
+        }
+      }
       if (!isVec3(obj.center) || obj.center.some((v) => Math.abs(v) > 100)) {
         issues.push(`${tag} 的位置无效`);
       }
@@ -154,10 +169,11 @@ export function validateSceneDoc(value) {
   if (issues.length) return { ok: false, issues };
   const doc = clone(value);
   doc.version = SCENE_VERSION;
-  doc.objects = doc.objects.map((obj) => ({
+  doc.objects = doc.objects.map((obj, index) => ({
     ...obj,
     name: obj.name.trim(),
     color: normalizedColor(obj.color),
+    ...(normalizedComponents.has(index) ? { component: normalizedComponents.get(index) } : {}),
   }));
   return { ok: true, issues: [], doc };
 }
@@ -324,14 +340,8 @@ export function parseSceneLayoutAnswer(answer, fallbackIdea = "街道") {
   } else {
     return null;
   }
-  if (!validateSceneDoc(doc).ok) return null;
-  const normalized = clone(doc);
-  normalized.objects = normalized.objects.map((obj) => ({
-    ...obj,
-    name: obj.name.trim(),
-    color: normalizedColor(obj.color),
-  }));
-  return normalized;
+  const checked = validateSceneDoc(doc);
+  return checked.ok ? clone(checked.doc) : null;
 }
 
 export function easeSceneTime(t, easing = "linear") {

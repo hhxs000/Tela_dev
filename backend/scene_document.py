@@ -6,10 +6,12 @@ import math
 import re
 from typing import Any
 
+from backend.scene_components import normalize_scene_component
+
 SCENE_VERSION = 3
 SCENE_LEGACY_VERSIONS = frozenset({2})
 SCENE_ROLES = frozenset({"environment", "prop", "mannequin"})
-SCENE_SHAPES = frozenset({"box", "cylinder", "mannequin"})
+SCENE_SHAPES = frozenset({"box", "cylinder", "mannequin", "component"})
 SCENE_MOTIONS = frozenset(
     {
         "static",
@@ -84,6 +86,12 @@ def validate_scene_document(value: object) -> dict[str, Any]:
             raise _invalid(f"对象 {i} 形状无效")
         if (role == "mannequin") != (shape == "mannequin"):
             raise _invalid(f"对象 {i} 人偶角色与形状不匹配")
+        normalized_component = None
+        if shape == "component":
+            try:
+                normalized_component = normalize_scene_component(raw.get("component"))
+            except ValueError as exc:
+                raise _invalid(f"对象 {i}：{exc}") from exc
         if not _vec3(raw.get("center"), -100.0, 100.0):
             raise _invalid(f"对象 {i} 位置无效")
         if not _vec3(raw.get("size"), 0.05, 100.0):
@@ -94,18 +102,19 @@ def validate_scene_document(value: object) -> dict[str, Any]:
         color = raw.get("color")
         if not isinstance(color, str) or not COLOR_RE.fullmatch(color):
             raise _invalid(f"对象 {i} 颜色无效")
-        objects.append(
-            {
-                "id": oid,
-                "name": name.strip(),
-                "role": role,
-                "shape": shape,
-                "center": [float(v) for v in raw["center"]],
-                "size": [float(v) for v in raw["size"]],
-                "yaw": float(yaw),
-                "color": color.lower(),
-            }
-        )
+        normalized_object: dict[str, Any] = {
+            "id": oid,
+            "name": name.strip(),
+            "role": role,
+            "shape": shape,
+            "center": [float(v) for v in raw["center"]],
+            "size": [float(v) for v in raw["size"]],
+            "yaw": float(yaw),
+            "color": color.lower(),
+        }
+        if normalized_component is not None:
+            normalized_object["component"] = normalized_component
+        objects.append(normalized_object)
 
     raw_camera = value.get("camera")
     if not isinstance(raw_camera, dict):

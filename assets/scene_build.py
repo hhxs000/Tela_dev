@@ -15,6 +15,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scene_components import build_component  # noqa: E402
+
 
 def srgb_channel(value):
     c = value / 255.0
@@ -78,6 +81,9 @@ def build_object(spec, index, collection, material):
     x, y, z = spec["center"]
     w, d, h = spec["size"]
     yaw = math.radians(float(spec.get("yaw") or 0))
+
+    if shape == "component":
+        return build_component(spec, label, collection, material)
 
     if shape == "mannequin":
         root = bpy.data.objects.new(label, None)

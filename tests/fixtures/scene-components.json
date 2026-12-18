@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "components": [
+    { "id": "door", "defaultSize": [0.9, 0.14, 2.1], "defaultParams": {} },
+    { "id": "window", "defaultSize": [1.2, 0.14, 1.2], "defaultParams": {} },
+    { "id": "stairs", "defaultSize": [1.4, 2.2, 0.9], "defaultParams": { "steps": 6 } },
+    { "id": "railing", "defaultSize": [2.0, 0.12, 1.0], "defaultParams": { "posts": 4 } },
+    { "id": "streetlamp", "defaultSize": [1.1, 0.4, 4.5], "defaultParams": {} },
+    { "id": "bench", "defaultSize": [1.8, 0.55, 0.85], "defaultParams": { "slats": 3 } },
+    { "id": "table", "defaultSize": [1.2, 0.7, 0.75], "defaultParams": {} },
+    { "id": "tree", "defaultSize": [2.4, 2.4, 3.6], "defaultParams": { "crown": "round" } },
+    { "id": "roof_gabled", "defaultSize": [4.0, 3.0, 1.6], "defaultParams": {} },
+    { "id": "vehicle_simple", "defaultSize": [1.8, 4.2, 1.5], "defaultParams": {} }
+  ]
+}
