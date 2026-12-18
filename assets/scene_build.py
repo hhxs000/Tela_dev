@@ -17,6 +17,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scene_components import build_component  # noqa: E402
+from scene_media import add_backplate, build_billboard  # noqa: E402
 
 
 def srgb_channel(value):
@@ -72,7 +73,7 @@ def apply_dimensions(obj, size):
     obj.select_set(False)
 
 
-def build_object(spec, index, collection, material):
+def build_object(spec, index, collection, material, assets=None):
     role = spec["role"]
     shape = spec["shape"]
     name = safe_name(spec.get("name"), spec["id"])
@@ -81,6 +82,12 @@ def build_object(spec, index, collection, material):
     x, y, z = spec["center"]
     w, d, h = spec["size"]
     yaw = math.radians(float(spec.get("yaw") or 0))
+
+    if shape == "billboard":
+        path = (assets or {}).get(spec.get("imageRef"))
+        if not path:
+            raise ValueError(f"立牌 {spec['id']} 缺少人物参考图资源")
+        return build_billboard(spec, label, collection, path)
 
     if shape == "component":
         return build_component(spec, label, collection, material)
@@ -164,6 +171,7 @@ def build_scene(payload, spec_path):
     objects = payload["objects"]
     camera = payload["camera"]
     shot = payload.get("shot")
+    assets = payload.get("assets") or {}
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0
@@ -176,7 +184,7 @@ def build_scene(payload, spec_path):
     centers = []
     for spec in objects:
         material = make_material(spec["color"])
-        build_object(spec, len(centers) + 1, target_col[spec["role"]], material)
+        build_object(spec, len(centers) + 1, target_col[spec["role"]], material, assets)
         centers.append(
             [
                 spec["center"][i] - spec["size"][i] / 2
@@ -231,6 +239,7 @@ def build_scene(payload, spec_path):
     else:
         cam.location = camera["start"]["position"]
         target.location = camera["start"]["target"]
+    add_backplate(cam, cols["CAMERA"], payload, assets, shot)
     bpy.context.view_layer.update()
     return cam, target
 

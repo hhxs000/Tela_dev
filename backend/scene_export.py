@@ -46,16 +46,22 @@ class SceneExporter:
         blend_file = self.cli.build_blender_scene(valid, self.workspace.scenes_dir)
         return {"file": str(blend_file)}
 
-    def export_document(self, document: object) -> dict[str, str]:
-        valid = validate_scene_document(document)
-        blend_file = self.cli.build_scene_document(valid, self.workspace.scenes_dir)
+    def _with_scene_assets(self, valid: dict, assets: object) -> dict:
+        resolved = self.workspace.resolve_scene_assets(valid, assets)
+        return {**valid, **({"assets": resolved} if resolved else {})}
+
+    def export_document(self, document: object, assets: object = None) -> dict[str, str]:
+        valid = validate_scene_document(document, assets)
+        payload = self._with_scene_assets(valid, assets)
+        blend_file = self.cli.build_scene_document(payload, self.workspace.scenes_dir)
         return {"file": str(blend_file), "spec": str(blend_file.with_suffix(".json"))}
 
-    def render_reference(self, document: object, shot: object) -> dict:
-        valid_document = validate_scene_document(document)
+    def render_reference(self, document: object, shot: object, assets: object = None) -> dict:
+        valid_document = validate_scene_document(document, assets)
         valid_shot = validate_scene_shot(shot)
+        payload = self._with_scene_assets(valid_document, assets)
         files = self.cli.render_scene_reference(
-            valid_document, valid_shot, self.workspace.scenes_dir
+            payload, valid_shot, self.workspace.scenes_dir
         )
         return {
             "id": files["spec"].stem,

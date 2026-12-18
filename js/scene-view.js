@@ -15,6 +15,35 @@ const norm = (v) => {
   return v.map((x) => x / l);
 };
 
+function imageReady(image) {
+  return Boolean(image && image.complete !== false && (image.naturalWidth === undefined || image.naturalWidth > 0));
+}
+
+function quadFromBillboard(object, basisVectors) {
+  const [cx, cy, cz] = object.center;
+  const halfW = object.size[0] / 2;
+  const halfH = object.size[2] / 2;
+  const { right, up } = basisVectors;
+  const point = (u, v) => [
+    cx + right[0] * u + up[0] * v,
+    cy + right[1] * u + up[1] * v,
+    cz + right[2] * u + up[2] * v,
+  ];
+  return [point(-halfW, halfH), point(halfW, halfH), point(halfW, -halfH), point(-halfW, -halfH)];
+}
+
+function paintImageQuad(ctx, image, quad) {
+  const [tl, tr, , bl] = quad;
+  ctx.save();
+  ctx.beginPath();
+  quad.forEach((pt) => ctx.lineTo(pt[0], pt[1]));
+  ctx.closePath();
+  ctx.clip();
+  ctx.setTransform(tr[0] - tl[0], tr[1] - tl[1], bl[0] - tl[0], bl[1] - tl[1], tl[0], tl[1]);
+  ctx.drawImage(image, 0, 0, 1, 1);
+  ctx.restore();
+}
+
 export function cameraPoseAt(doc, t = 0) {
   const camera = doc?.camera;
   if (!camera) return { position: [8, -12, 8], target: [0, 0, 1] };
@@ -97,7 +126,7 @@ const FACES = [
 ];
 const FACE_SHADE = [0.82, 0.9, 0.9, 1, 1, 0.72];
 
-export function paintSceneCanvas(canvas, doc, t = 0) {
+export function paintSceneCanvas(canvas, doc, t = 0, options = {}) {
   if (!canvas || typeof canvas.getContext !== "function") return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -105,11 +134,29 @@ export function paintSceneCanvas(canvas, doc, t = 0) {
   const height = canvas.height || 232;
   const pose = cameraPoseAt(doc, t);
   const lens = doc?.camera?.lens_mm ?? 35;
+  const viewBasis = basis(pose);
+  const images = options.images || {};
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = "#e9e6de";
   ctx.fillRect(0, 0, width, height);
+  const backplate = doc?.backplate?.refId ? images[doc.backplate.refId] : null;
+  if (imageReady(backplate)) {
+    ctx.drawImage(backplate, 0, 0, width, height);
+  }
   const faces = [];
   for (const object of doc?.objects || []) {
+    if (object.shape === "billboard") {
+      const image = images[object.imageRef];
+      if (imageReady(image)) {
+        const quad = quadFromBillboard(object, viewBasis);
+        const projected = quad.map((pt) => projectScenePoint(pt, pose, lens, width, height));
+        if (projected.every((pt) => pt)) {
+          const depth = Math.hypot(...sub(object.center, pose.position));
+          faces.push({ kind: "image", image, p: projected, depth });
+          continue;
+        }
+      }
+    }
     for (const box of previewParts(object)) {
       const pts = yawBox(box, object);
       for (let i = 0; i < FACES.length; i++) {
@@ -127,6 +174,10 @@ export function paintSceneCanvas(canvas, doc, t = 0) {
   }
   faces.sort((a, b) => b.depth - a.depth);
   for (const face of faces) {
+    if (face.kind === "image") {
+      paintImageQuad(ctx, face.image, face.p);
+      continue;
+    }
     ctx.beginPath();
     face.p.forEach((pt) => ctx.lineTo(pt[0], pt[1]));
     ctx.closePath();

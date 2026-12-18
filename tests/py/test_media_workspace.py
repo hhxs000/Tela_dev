@@ -77,6 +77,26 @@ class MediaWorkspaceTests(unittest.TestCase):
         self.cli = FakeMediaCLI()
         self.ws = MediaWorkspace(self.here, self.root, tela_dir=self.tela, cli=self.cli)
 
+    def test_resolve_scene_assets_checks_used_refs_paths_and_types(self) -> None:
+        uploads = self.tela / "outputs" / "uploads"
+        uploads.mkdir(parents=True, exist_ok=True)
+        image = uploads / "scene_ref.png"
+        make_rgba_png(image)
+        doc = {"backplate": {"refId": "r1"}, "objects": []}
+        self.assertEqual(self.ws.resolve_scene_assets(doc, {"r1": {"path": str(image)}}), {"r1": str(image.resolve())})
+        with self.assertRaises(ValueError):
+            self.ws.resolve_scene_assets(doc, {})
+        outside = self.root / "outside.png"
+        make_rgba_png(outside)
+        with self.assertRaises(ValueError):
+            self.ws.resolve_scene_assets(doc, {"r1": {"path": str(outside)}})
+        text = uploads / "note.txt"
+        text.write_text("x", encoding="utf8")
+        with self.assertRaises(ValueError):
+            self.ws.resolve_scene_assets(doc, {"r1": {"path": str(text)}})
+        with self.assertRaises(ValueError):
+            self.ws.resolve_scene_assets(doc, {"r1": {"path": str(image)}, "r2": {"path": str(image)}})
+
     def tearDown(self) -> None:
         self._tmp.cleanup()
 

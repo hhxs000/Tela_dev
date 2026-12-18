@@ -676,6 +676,40 @@ class MediaWorkspace:
             self.mie_projects_dir,
         ]
 
+    def resolve_scene_assets(self, document: dict, raw_assets: object) -> dict[str, str]:
+        """Validate the image refs used by a backplate/billboard and return refId -> path."""
+        used: set[str] = set()
+        backplate = document.get("backplate")
+        if isinstance(backplate, dict) and isinstance(backplate.get("refId"), str):
+            used.add(backplate["refId"])
+        for obj in document.get("objects") or []:
+            if isinstance(obj, dict) and obj.get("shape") == "billboard":
+                used.add(str(obj.get("imageRef") or ""))
+        if not used:
+            return {}
+        if not isinstance(raw_assets, dict):
+            raise ValueError("缺少场景参考图资源")
+        if set(raw_assets) != used:
+            extra = sorted(set(raw_assets) - used)
+            missing = sorted(used - set(raw_assets))
+            detail = extra[0] if extra else (missing[0] if missing else "")
+            raise ValueError(f"场景资源与引用的图片不一致：{detail}")
+        allowed = self._media_allowed_roots()
+        resolved: dict[str, str] = {}
+        for ref_id in sorted(used):
+            item = raw_assets.get(ref_id)
+            if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item["path"].strip():
+                raise ValueError(f"参考图 {ref_id} 的资源路径无效")
+            raw_path = item["path"]
+            try:
+                path = self.resolve_in_allowed(raw_path, allowed)
+            except PathSecurityError as exc:
+                raise ValueError("场景参考图不存在或不在已接入的目录中：" + Path(raw_path).name) from exc
+            if not path.is_file() or MEDIA_TYPES.get(path.suffix[1:].lower()) != "image":
+                raise ValueError("场景参考图必须是已接入的本地图片：" + path.name)
+            resolved[ref_id] = str(path)
+        return resolved
+
     def stage_media(self, raw: str) -> str:
         """Validate, copy into ASCII Tela uploads if needed, and ffprobe-verify."""
         try:

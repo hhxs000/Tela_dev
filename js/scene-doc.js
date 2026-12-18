@@ -8,7 +8,7 @@ import { SCENE_LIMITS } from "./scene-standards.js";
 export const SCENE_VERSION = 3;
 export const SCENE_LEGACY_VERSION = 2;
 export const SCENE_ROLES = Object.freeze(["environment", "prop", "mannequin"]);
-export const SCENE_SHAPES = Object.freeze(["box", "cylinder", "mannequin", "component"]);
+export const SCENE_SHAPES = Object.freeze(["box", "cylinder", "mannequin", "component", "billboard"]);
 export const SCENE_MOTIONS = Object.freeze([
   "static",
   "push_in",
@@ -138,8 +138,11 @@ export function validateSceneDoc(value) {
       }
       if (!SCENE_ROLES.includes(obj.role)) issues.push(`${tag} 的角色无效`);
       if (!SCENE_SHAPES.includes(obj.shape)) issues.push(`${tag} 的形状无效`);
-      if ((obj.role === "mannequin") !== (obj.shape === "mannequin")) {
-        issues.push(`${tag} 的人偶角色必须搭配 mannequin 形状`);
+      if ((obj.role === "mannequin") !== (obj.shape === "mannequin" || obj.shape === "billboard")) {
+        issues.push(`${tag} 的人偶角色必须搭配 mannequin 或 billboard 形状`);
+      }
+      if (obj.shape === "billboard" && (typeof obj.imageRef !== "string" || !obj.imageRef)) {
+        issues.push(`${tag} 的立牌缺少人物参考图`);
       }
       if (obj.shape === "component") {
         const source = obj.component;
@@ -208,6 +211,27 @@ export function validateSceneDoc(value) {
       if (counts.character > SCENE_LIMITS.characterImagesMax) issues.push("人物参考图最多 6 张");
     }
   }
+  const refById = new Map((references || []).map((ref) => [ref.id, ref]));
+  if (Array.isArray(value.objects)) {
+    for (const obj of value.objects) {
+      if (obj?.shape === "billboard") {
+        const ref = refById.get(obj.imageRef);
+        if (!ref || ref.kind !== "character") issues.push(`立牌 ${obj.id || "?"} 必须引用人物参考图`);
+      }
+    }
+  }
+  let backplate;
+  if (value.backplate !== undefined) {
+    if (!value.backplate || typeof value.backplate !== "object" || Array.isArray(value.backplate)) {
+      issues.push("背景板设置无效");
+    } else if (typeof value.backplate.refId !== "string") {
+      issues.push("背景板必须引用一张场景图");
+    } else {
+      const ref = refById.get(value.backplate.refId);
+      if (!ref || ref.kind !== "scene") issues.push("背景板必须引用一张场景图");
+      else backplate = { refId: ref.id };
+    }
+  }
   if (issues.length) return { ok: false, issues };
   const doc = clone(value);
   doc.version = SCENE_VERSION;
@@ -218,6 +242,7 @@ export function validateSceneDoc(value) {
     ...(normalizedComponents.has(index) ? { component: normalizedComponents.get(index) } : {}),
   }));
   if (references !== undefined) doc.references = references;
+  if (backplate !== undefined) doc.backplate = backplate;
   return { ok: true, issues: [], doc };
 }
 

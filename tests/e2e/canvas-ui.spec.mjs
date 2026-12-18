@@ -2627,6 +2627,52 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     },
   });
 
+  await caseRun("场景图可设背景板、人物图可设立牌，渲染导出携带 assets", async (page) => {
+    await page.locator('#sc select[data-change="scene-ref-add"]').selectOption("scene:f1");
+    await page.locator('#sc .sceneRefRow').waitFor();
+    await page.locator('#sc select[data-change="scene-ref-add"]').selectOption("character:f2");
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.references.length === 2);
+    const refs = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.references);
+    const sceneRef = refs.find((r) => r.kind === "scene");
+    const charRef = refs.find((r) => r.kind === "character");
+    const backplate = page.locator(`#sc .sceneRefRow[data-ref-id="${sceneRef.id}"] [data-change="scene-ref-backplate"]`);
+    await backplate.check();
+    await page.waitForFunction(() => Boolean(window.telaCanvas.getNode("sc").sceneDoc.backplate));
+    eq(await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.backplate.refId), sceneRef.id, "背景板引用场景图");
+    await page.waitForFunction(() => {
+      const c = document.querySelector("#sc canvas");
+      const p = c.getContext("2d").getImageData(2, 2, 1, 1).data;
+      return p[0] < 150 && p[1] < 150 && p[2] < 150;
+    });
+    ok(true, "预览画布绘制了背景图");
+    const billboard = page.locator(`#sc .sceneRefRow[data-ref-id="${charRef.id}"] [data-change="scene-ref-billboard"]`);
+    await billboard.check();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.objects.some((o) => o.shape === "billboard"));
+    const bill = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.objects.find((o) => o.shape === "billboard"));
+    eq(bill.role, "mannequin", "立牌计入人物");
+    eq(bill.imageRef, charRef.id, "立牌引用人物图");
+    await page.locator('#sc [data-action="scene-render"]').click();
+    await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪"));
+    const renderReq = (await (await fetch(base + "/__state")).json()).sceneRenders.at(-1);
+    eq(renderReq.scene.backplate.refId, sceneRef.id, "渲染请求携带背景板");
+    ok(renderReq.assets[sceneRef.id].path.endsWith("bg.png"), "渲染 assets 含场景图路径");
+    ok(renderReq.assets[charRef.id].path.endsWith("hero.png"), "渲染 assets 含人物图路径");
+    await page.locator('#sc [data-action="scene-export"]').click();
+    await page.waitForFunction(() => (window.telaCanvas.getNode("sc").note || "").includes(".blend"));
+    const exportReq = (await (await fetch(base + "/__state")).json()).sceneExports.at(-1);
+    ok(exportReq.assets[sceneRef.id] && exportReq.assets[charRef.id], "导出请求携带 assets");
+  }, {
+    nodes: [
+      {
+        id: "sc", k: "scene", x: 40, y: 96, links: [], p: {}, idea: "雨夜街道", targetId: "v1",
+        boxes: [[0, 0, -0.1, 10, 8, 0.2]], angle: 35,
+      },
+      { id: "v1", k: "video", x: 620, y: 96, links: [], p: { aspect: "16:9", seconds: 5, mp: "0.5", video_submode: "standard" }, note: "镜头一", width: 340 },
+      { id: "f1", k: "file", x: 1100, y: 96, links: [], p: {}, path: "D:/pics/bg.png", url: TINY, note: "背景图" },
+      { id: "f2", k: "file", x: 1100, y: 390, links: [], p: {}, path: "D:/pics/hero.png", url: TINY2, note: "主角图" },
+    ],
+  });
+
   await browser.close();
   return counts;
 }

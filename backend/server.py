@@ -686,13 +686,16 @@ class CanvasHost:
                     result = await asyncio.to_thread(self.planner.render, payload.get("clips"))
                 elif sub == "/scene/export":
                     result = await asyncio.to_thread(
-                        self.scene_exporter.export_document, payload.get("scene")
+                        self.scene_exporter.export_document,
+                        payload.get("scene"),
+                        payload.get("assets"),
                     )
                 elif sub == "/scene/render":
                     result = await asyncio.to_thread(
                         self.scene_exporter.render_reference,
                         payload.get("scene"),
                         payload.get("shot"),
+                        payload.get("assets"),
                     )
                     scene_id = result["id"]
                     result["urls"] = {

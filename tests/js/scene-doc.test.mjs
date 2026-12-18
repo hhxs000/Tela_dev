@@ -81,6 +81,35 @@ test("SceneDoc v3 接受参考图并校验角色、唯一性与配额", () => {
   assert.equal(validateSceneDoc(tooManyPeople).ok, false);
 });
 
+test("SceneDoc v3 校验背景板与人物立牌的参考类型", () => {
+  const doc = defaultSceneDoc();
+  doc.references = [
+    { id: "ref_scene", kind: "scene", label: "场景图", fileNodeId: "f1", sendToVideo: false },
+    { id: "ref_char", kind: "character", label: "小林", fileNodeId: "f2", sendToVideo: true },
+  ];
+  doc.backplate = { refId: "ref_scene" };
+  doc.objects.push({
+    id: "bill", name: "立牌 小林", role: "mannequin", shape: "billboard",
+    center: [0, 0, 0.85], size: [0.6, 0.05, 1.7], yaw: 0, color: "#7fb0d0", imageRef: "ref_char",
+  });
+  const checked = validateSceneDoc(doc);
+  assert.equal(checked.ok, true, checked.issues?.join("; "));
+  assert.deepEqual(checked.doc.backplate, { refId: "ref_scene" });
+  assert.equal(checked.doc.objects.at(-1).imageRef, "ref_char");
+  const badBack = structuredClone(doc);
+  badBack.backplate.refId = "ref_char";
+  assert.equal(validateSceneDoc(badBack).ok, false);
+  const badBoard = structuredClone(doc);
+  badBoard.objects.at(-1).imageRef = "ref_scene";
+  assert.equal(validateSceneDoc(badBoard).ok, false);
+  const noRef = structuredClone(doc);
+  noRef.objects.at(-1).imageRef = "missing";
+  assert.equal(validateSceneDoc(noRef).ok, false);
+  const badRole = structuredClone(doc);
+  badRole.objects.at(-1).role = "prop";
+  assert.equal(validateSceneDoc(badRole).ok, false);
+});
+
 test("校验拒绝重复 ID、坏尺寸、非有限数、布尔与无效相机", () => {
   const base = defaultSceneDoc();
   const badSize = structuredClone(base);

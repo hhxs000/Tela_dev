@@ -11,7 +11,7 @@ from backend.scene_components import normalize_scene_component
 SCENE_VERSION = 3
 SCENE_LEGACY_VERSIONS = frozenset({2})
 SCENE_ROLES = frozenset({"environment", "prop", "mannequin"})
-SCENE_SHAPES = frozenset({"box", "cylinder", "mannequin", "component"})
+SCENE_SHAPES = frozenset({"box", "cylinder", "mannequin", "component", "billboard"})
 SCENE_MOTIONS = frozenset(
     {
         "static",
@@ -53,7 +53,7 @@ def _invalid(detail: str) -> ValueError:
     return ValueError(f"场景数据无效：{detail}")
 
 
-def validate_scene_document(value: object) -> dict[str, Any]:
+def validate_scene_document(value: object, assets: object = None) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise _invalid("文档必须是对象")
     version = value.get("version")
@@ -86,8 +86,10 @@ def validate_scene_document(value: object) -> dict[str, Any]:
             raise _invalid(f"对象 {i} 角色无效")
         if shape not in SCENE_SHAPES:
             raise _invalid(f"对象 {i} 形状无效")
-        if (role == "mannequin") != (shape == "mannequin"):
+        if (role == "mannequin") != (shape in {"mannequin", "billboard"}):
             raise _invalid(f"对象 {i} 人偶角色与形状不匹配")
+        if shape == "billboard" and (not isinstance(raw.get("imageRef"), str) or not raw.get("imageRef")):
+            raise _invalid(f"对象 {i} 的立牌缺少人物参考图")
         normalized_component = None
         if shape == "component":
             try:
@@ -116,6 +118,8 @@ def validate_scene_document(value: object) -> dict[str, Any]:
         }
         if normalized_component is not None:
             normalized_object["component"] = normalized_component
+        if shape == "billboard":
+            normalized_object["imageRef"] = raw["imageRef"]
         objects.append(normalized_object)
 
     raw_camera = value.get("camera")
@@ -146,6 +150,7 @@ def validate_scene_document(value: object) -> dict[str, Any]:
     camera["motion"] = motion
     camera["easing"] = easing
     normalized: dict[str, Any] = {"version": SCENE_VERSION, "objects": objects, "camera": camera}
+    refs_by_id: dict[str, dict[str, Any]] = {}
     if "references" in value:
         raw_refs = value.get("references")
         if not isinstance(raw_refs, list):
@@ -188,6 +193,41 @@ def validate_scene_document(value: object) -> dict[str, Any]:
             if counts[kind] > limit:
                 raise _invalid(f"{kind} 参考图超过上限 {limit}")
         normalized["references"] = refs
+        refs_by_id = {ref["id"]: ref for ref in refs}
+    for obj in objects:
+        if obj.get("shape") == "billboard":
+            ref = refs_by_id.get(obj.get("imageRef"))
+            if not ref or ref.get("kind") != "character":
+                raise _invalid(f"立牌 {obj['id']} 必须引用人物参考图")
+    used_ref_ids: set[str] = set()
+    if "backplate" in value:
+        raw_backplate = value.get("backplate")
+        if (
+            not isinstance(raw_backplate, dict)
+            or not isinstance(raw_backplate.get("refId"), str)
+        ):
+            raise _invalid("背景板必须引用一张场景图")
+        backplate_ref = refs_by_id.get(raw_backplate["refId"])
+        if not backplate_ref or backplate_ref.get("kind") != "scene":
+            raise _invalid("背景板必须引用一张场景图")
+        normalized["backplate"] = {"refId": raw_backplate["refId"]}
+        used_ref_ids.add(raw_backplate["refId"])
+    for obj in objects:
+        if obj.get("shape") == "billboard":
+            used_ref_ids.add(obj["imageRef"])
+    if used_ref_ids:
+        if not isinstance(assets, dict):
+            raise _invalid("缺少场景参考图资源")
+        extra = set(assets) - used_ref_ids
+        if extra:
+            raise _invalid(f"场景资源包含未引用的图片：{sorted(extra)[0]}")
+        missing = used_ref_ids - set(assets)
+        if missing:
+            raise _invalid(f"缺少场景参考图资源：{sorted(missing)[0]}")
+        for ref_id in sorted(used_ref_ids):
+            item = assets.get(ref_id)
+            if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item["path"].strip():
+                raise _invalid(f"参考图 {ref_id} 的资源路径无效")
     return normalized
 
 

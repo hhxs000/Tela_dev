@@ -111,6 +111,37 @@ class SceneDocumentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "场景数据无效"):
             validate_scene_document(bad)
 
+    def test_backplate_billboard_and_assets(self):
+        d = copy.deepcopy(valid_doc())
+        d["references"] = [
+            {"id": "ref_scene", "kind": "scene", "label": "场景图", "fileNodeId": "f1", "sendToVideo": False},
+            {"id": "ref_char", "kind": "character", "label": "小林", "fileNodeId": "f2", "sendToVideo": True},
+        ]
+        d["backplate"] = {"refId": "ref_scene"}
+        d["objects"].append(
+            {
+                "id": "bill", "name": "立牌", "role": "mannequin", "shape": "billboard",
+                "center": [0, 0, 0.85], "size": [0.6, 0.05, 1.7], "yaw": 0,
+                "color": "#7fb0d0", "imageRef": "ref_char",
+            }
+        )
+        assets = {"ref_scene": {"path": "x.png"}, "ref_char": {"path": "y.png"}}
+        out = validate_scene_document(d, assets)
+        self.assertEqual(out["backplate"], {"refId": "ref_scene"})
+        self.assertEqual(out["objects"][-1]["imageRef"], "ref_char")
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(d)
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(d, {"ref_scene": {"path": "x.png"}})
+        bad = copy.deepcopy(d)
+        bad["objects"][-1]["imageRef"] = "ref_scene"
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad, assets)
+        bad = copy.deepcopy(d)
+        bad["backplate"] = {"refId": "ref_char"}
+        with self.assertRaisesRegex(ValueError, "场景数据无效"):
+            validate_scene_document(bad, assets)
+
     def test_shot_limits_and_frames(self):
         shot = validate_scene_shot({"seconds": 5, "fps": 24, "width": 540, "height": 960})
         self.assertEqual(shot["frames"], 120)

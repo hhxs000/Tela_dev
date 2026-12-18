@@ -178,7 +178,7 @@ import {
   validateSceneDoc,
 } from "./scene-doc.js";
 import { runSceneAi, sceneAiRefs, sceneContextText } from "./scene-ai.js";
-import { SCENE_LIMITS } from "./scene-standards.js";
+import { SCENE_LIMITS, SCENE_PALETTE } from "./scene-standards.js";
 import { paintSceneCanvas } from "./scene-view.js";
 import {
   SHOT_ASPECTS,
@@ -2248,6 +2248,7 @@ const scenePreviewT = new Map();
 const sceneBusy = new Set();
 const sceneAiBusy = new Set();
 const sceneCandidates = new Map();
+const scenePreviewImageCache = new Map();
 const SCENE_ROLE_LABELS = { environment: "环境", prop: "道具", mannequin: "人偶" };
 const SCENE_SHAPE_LABELS = { box: "方体", cylinder: "圆柱", mannequin: "人偶", component: "构件", billboard: "立牌" };
 const SCENE_REF_KINDS = { scene: "场景图", character: "人物图", sketch: "草图" };
@@ -6152,6 +6153,26 @@ function sceneReferenceNodes(n) {
   return store.current.nodes.filter((m) => m.k === "file" && m.sceneRefOwner === n.id);
 }
 
+function sceneAssetRefIds(doc) {
+  const ids = new Set();
+  if (doc?.backplate?.refId) ids.add(doc.backplate.refId);
+  for (const obj of doc?.objects || []) if (obj.shape === "billboard" && obj.imageRef) ids.add(obj.imageRef);
+  return ids;
+}
+
+function sceneAssetsForDoc(n, doc = sceneDocFromNode(n)) {
+  const ids = sceneAssetRefIds(doc);
+  if (!ids.size) return {};
+  const files = new Map(store.current.nodes.filter((m) => m.k === "file").map((m) => [m.id, m]));
+  const assets = {};
+  for (const ref of doc.references || []) {
+    if (!ids.has(ref.id)) continue;
+    const file = files.get(ref.fileNodeId);
+    if (file?.path) assets[ref.id] = { path: file.path };
+  }
+  return assets;
+}
+
 function sceneRefLimit(kind) {
   if (kind === "scene") return SCENE_LIMITS.sceneImagesMax;
   if (kind === "sketch") return SCENE_LIMITS.sketchImagesMax;
@@ -6177,6 +6198,12 @@ function syncSceneRefs(n) {
   }));
   if (references.length) doc.references = references;
   else delete doc.references;
+  if (doc.backplate) {
+    const sceneRef = references.find((r) => r.id === doc.backplate.refId && r.kind === "scene");
+    if (!sceneRef) delete doc.backplate;
+  }
+  const characterRefs = new Set(references.filter((r) => r.kind === "character").map((r) => r.id));
+  doc.objects = doc.objects.filter((obj) => !(obj.shape === "billboard" && !characterRefs.has(obj.imageRef)));
   return commitSceneDoc(n, doc, "scene-refs");
 }
 
@@ -6240,6 +6267,48 @@ function removeSceneRef(n, refId) {
   if (!ref) return;
   for (const key of ["sceneRefOwner", "sceneRefId", "sceneRefKind", "sceneRefLabel", "sceneRefSend"]) delete ref[key];
   return syncSceneRefs(n);
+}
+
+function setSceneBackplate(n, refId, enabled) {
+  if (sceneEditLocked(n)) return toast("请先应用或放弃 AI 候选");
+  const ref = sceneReferenceNodes(n).find((m) => m.sceneRefId === refId);
+  if (!ref || ref.sceneRefKind !== "scene") return toast("背景板必须使用场景图");
+  const doc = sceneDocFromNode(n);
+  if (enabled) doc.backplate = { refId };
+  else if (doc.backplate?.refId === refId) delete doc.backplate;
+  else return;
+  commitSceneDoc(n, doc, "scene-backplate");
+}
+
+function toggleSceneBillboard(n, refId, enabled) {
+  if (sceneEditLocked(n)) return toast("请先应用或放弃 AI 候选");
+  const doc = sceneDocFromNode(n);
+  const existing = doc.objects.filter((obj) => obj.shape === "billboard" && obj.imageRef === refId);
+  if (enabled) {
+    if (existing.length) return;
+    const ref = sceneReferenceNodes(n).find((m) => m.sceneRefId === refId && m.sceneRefKind === "character");
+    if (!ref) return toast("立牌必须使用人物参考图");
+    if (doc.objects.filter((obj) => obj.role === "mannequin").length >= SCENE_LIMITS.charactersMax) {
+      return toast("人物最多 3 个（立牌也计入）");
+    }
+    if (doc.objects.length >= SCENE_LIMITS.objectsMax) return toast("场景对象已达上限 80 个");
+    doc.objects.push({
+      id: `bill_${uid()}`,
+      name: `立牌 ${ref.sceneRefLabel || "角色"}`,
+      role: "mannequin",
+      shape: "billboard",
+      center: [0, 0, 0.85],
+      size: [0.6, 0.05, 1.7],
+      yaw: 0,
+      color: SCENE_PALETTE.mannequin,
+      imageRef: refId,
+    });
+  } else {
+    if (!existing.length) return;
+    doc.objects = doc.objects.filter((obj) => !(obj.shape === "billboard" && obj.imageRef === refId));
+    if (!doc.objects.length) return toast("场景至少保留一个对象");
+  }
+  commitSceneDoc(n, doc, "scene-billboard");
 }
 
 async function uploadSceneRefFile(n, file, kind) {
@@ -6485,10 +6554,15 @@ function sceneNodeHtml(n) {
     : `<option value="">画布上没有其他图片素材</option>`;
   const refRows = refNodes.length
     ? refNodes
-        .map(
-          (m) =>
-            `<div class="sceneRefRow" data-ref-id="${esc(m.sceneRefId)}"><span class="sceneRefKind">${esc(SCENE_REF_KINDS[m.sceneRefKind] || m.sceneRefKind)}</span><label>类别<select data-change="scene-ref-kind" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>${optionsHtml(SCENE_REF_KINDS, m.sceneRefKind)}</select></label><label>名称<input type="text" maxlength="80" value="${esc(m.sceneRefLabel || "")}" data-change="scene-ref-label" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}></label><label class="sceneRefSend"><input type="checkbox" ${m.sceneRefSend ? "checked" : ""} data-change="scene-ref-send" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>送视频</label><button type="button" data-action="scene-ref-remove" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>移除</button></div>`,
-        )
+        .map((m) => {
+          const extras =
+            m.sceneRefKind === "scene"
+              ? `<label class="sceneRefBackplate"><input type="checkbox" ${doc.backplate?.refId === m.sceneRefId ? "checked" : ""} data-change="scene-ref-backplate" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>背景板</label>`
+              : m.sceneRefKind === "character"
+                ? `<label class="sceneRefBillboard"><input type="checkbox" ${doc.objects.some((o) => o.shape === "billboard" && o.imageRef === m.sceneRefId) ? "checked" : ""} data-change="scene-ref-billboard" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>立牌</label>`
+                : "";
+          return `<div class="sceneRefRow" data-ref-id="${esc(m.sceneRefId)}"><span class="sceneRefKind">${esc(SCENE_REF_KINDS[m.sceneRefKind] || m.sceneRefKind)}</span><label>类别<select data-change="scene-ref-kind" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>${optionsHtml(SCENE_REF_KINDS, m.sceneRefKind)}</select></label><label>名称<input type="text" maxlength="80" value="${esc(m.sceneRefLabel || "")}" data-change="scene-ref-label" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}></label><label class="sceneRefSend"><input type="checkbox" ${m.sceneRefSend ? "checked" : ""} data-change="scene-ref-send" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>送视频</label>${extras}<button type="button" data-action="scene-ref-remove" data-node="${n.id}" data-ref="${esc(m.sceneRefId)}" ${dis}>移除</button></div>`;
+        })
         .join("")
     : "<small>还没有参考图。</small>";
   const referencePanel = `<section class="sceneRefPanel" aria-label="场景参考图">
@@ -6527,7 +6601,31 @@ function sceneNodeHtml(n) {
 function paintScene(n) {
   const canvas = el(n)?.querySelector("canvas");
   if (!canvas) return;
-  paintSceneCanvas(canvas, sceneUiDoc(n), scenePreviewT.get(n.id) ?? 0);
+  const doc = sceneUiDoc(n);
+  paintSceneCanvas(canvas, doc, scenePreviewT.get(n.id) ?? 0, { images: scenePreviewImages(n, doc) });
+}
+
+function scenePreviewImage(url) {
+  if (!url) return null;
+  const cached = scenePreviewImageCache.get(url);
+  if (cached) return cached;
+  const image = new Image();
+  image.addEventListener("load", () => {
+    for (const node of store.current.nodes) if (node.k === "scene") paintScene(node);
+  });
+  image.src = url;
+  scenePreviewImageCache.set(url, image);
+  return image;
+}
+
+function scenePreviewImages(n, doc = sceneUiDoc(n)) {
+  const files = new Map(sceneReferenceNodes(n).map((m) => [m.id, m]));
+  const images = {};
+  for (const ref of doc.references || []) {
+    const file = files.get(ref.fileNodeId);
+    if (file?.url) images[ref.id] = scenePreviewImage(file.url);
+  }
+  return images;
 }
 
 function commitSceneDoc(n, doc, reason = "scene-edit") {
@@ -6623,11 +6721,14 @@ function sceneShotOf(n) {
 function sceneRenderKeyFor(n, doc = sceneDocFromNode(n)) {
   // Canonicalize the document version so a v2 render stays valid after the
   // lossless v3 migration; all render-relevant fields still participate.
-  return JSON.stringify({
+  const key = {
     target: n.targetId || "",
     scene: { ...doc, version: 2 },
     shot: sceneShotOf(n).shot,
-  });
+  };
+  const assets = sceneAssetsForDoc(n, doc);
+  if (Object.keys(assets).length) key.assets = assets;
+  return JSON.stringify(key);
 }
 
 function isSceneRenderStale(n) {
@@ -6673,7 +6774,7 @@ async function exportSceneDocument(n) {
   sceneBusy.add(n.id);
   draw();
   try {
-    const res = await prod("scene/export", { scene: doc });
+    const res = await prod("scene/export", { scene: doc, assets: sceneAssetsForDoc(n, doc) });
     const node = get(n.id);
     if (!node) return;
     node.note = "已保存 " + res.file;
@@ -6698,7 +6799,7 @@ async function renderSceneReference(n) {
   sceneBusy.add(n.id);
   draw();
   try {
-    const res = await prod("scene/render", { scene: doc, shot: shotInfo.shot });
+    const res = await prod("scene/render", { scene: doc, shot: shotInfo.shot, assets: sceneAssetsForDoc(n, doc) });
     const node = get(n.id);
     if (!node) return;
     sceneBusy.delete(n.id);
@@ -8110,6 +8211,16 @@ document.addEventListener("change", async (e) => {
     case "scene-ref-send": {
       const n = get(nodeId);
       if (n) updateSceneRef(n, ref, "send", target.checked);
+      return;
+    }
+    case "scene-ref-backplate": {
+      const n = get(nodeId);
+      if (n) setSceneBackplate(n, ref, target.checked);
+      return;
+    }
+    case "scene-ref-billboard": {
+      const n = get(nodeId);
+      if (n) toggleSceneBillboard(n, ref, target.checked);
       return;
     }
     case "edit-lora": return editLora(nodeId, Number(idx), prop, target.value);
