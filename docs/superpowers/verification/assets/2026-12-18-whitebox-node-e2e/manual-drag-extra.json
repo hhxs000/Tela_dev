@@ -1,0 +1,35 @@
+{
+  "compatibleDrags": {
+    "midLinks": [
+      "fc867d03-7b5",
+      "wba_7d52f9b3c7_mid"
+    ],
+    "lastLinks": [
+      "fc867d03-7b5",
+      "wba_7d52f9b3c7_last"
+    ],
+    "promptId": "fc867d03-7b5"
+  },
+  "illegalDrag": {
+    "toast": "引导视频是视频产物，只能接到视频处理节点（Tela 视频、SeedVR2、剪辑台等）",
+    "badLinks": [
+      "fc867d03-7b5"
+    ],
+    "hasGuide": false,
+    "defaultVideoLinks": [
+      "a5c364a8-913",
+      "98373ccc-6a2"
+    ],
+    "defaultHasGuide": false
+  },
+  "dragNodes": {
+    "midNode": "070a4570-86d",
+    "lastNode": "09742449-34f",
+    "badNode": "bda544f7-4d2"
+  },
+  "artifacts": {
+    "mid": "wba_7d52f9b3c7_mid",
+    "last": "wba_7d52f9b3c7_last",
+    "guide": "wba_7d52f9b3c7_guide"
+  }
+}

@@ -67,6 +67,8 @@
 
 复跑探针：`ffprobe -v error -count_frames -show_streams -show_format -of json`；原始数据在 [`probe-evidence.json`](assets/2026-12-18-whitebox-node-e2e/probe-evidence.json)。最终 MP4 与 raw 副本也随证据保存在 [`2026-12-18-whitebox-node-final.mp4`](assets/2026-12-18-whitebox-node-final.mp4)、[`2026-12-18-whitebox-node-raw-124f.mp4`](assets/2026-12-18-whitebox-node-raw-124f.mp4)（与上面哈希一致）。
 
+> **运行目录清理观察**：本轮后半段（约 16:00:44）Tela 清空了 `D:\Tela\Tela\outputs\images` 与 `outputs\videos` 下的生成片（raw 视频与其后的彩色静帧都不在原路径；旧 job 元数据仍在），`whitebox/exports/.../final.mp4` 与 `whitebox/jobs/...` 未受影响。上面两个 MP4 与彩色静帧证据副本是在清理前/用已保存的字节副本保留的（哈希一致）。这导致手动复跑视频时首次 prepareMedia 报“素材不存在或不在已接入的目录中”；处理见 §5.4 与 §9。
+
 ### 2.4 真实视觉验收（人工看画面，不只看 verdict）
 
 抽出的首/中/尾帧是交付 final 的 n=0/60/119；连同彩色静帧组成的联系表：[`2026-12-18-whitebox-node-color-contact-sheet.jpg`](assets/2026-12-18-whitebox-node-color-contact-sheet.jpg)。分项：[彩色静帧](assets/2026-12-18-whitebox-node-colored-still.png)、[final 0](assets/2026-12-18-whitebox-node-final-frame-000.png)、[final 60](assets/2026-12-18-whitebox-node-final-frame-060.png)、[final 119](assets/2026-12-18-whitebox-node-final-frame-119.png)。联系表左上=彩化静帧，右上=final 0，左下=final 60，右下=final 119。
@@ -82,13 +84,15 @@
 | 门禁 | 结果 |
 |---|---|
 | 全量 Python：`.venv\Scripts\python.exe -B -m unittest discover -s tests/py -p "test_*.py" -v` | **Ran 358 tests, OK (skipped=1)**，88.974 s；含 `test_portable` 8 tests OK |
-| 全量 JS：`node --test tests/js/*.test.mjs` | **426 pass / 0 fail**（含新增提交回执拒收回归） |
+| 全量 JS：`node --test tests/js/*.test.mjs` | **429 pass / 0 fail**（含提交回执拒收、视频输入守卫、复制画布与评审修复的回归） |
 | `npm run lint` | exit 0，Checked 139 files，No fixes applied |
 | `npm run typecheck` | exit 0，48 个文件，存量 0，新增 0 |
 | `npm run build` | exit 0（UI 构建成功） |
 | 定向 Chrome mock e2e `tests/e2e/whitebox-node.mjs` | **PASS 1 case / 28 assertions**（真实 Chrome 指针拖拽，mock backend） |
 | 定向 Chrome mock e2e `tests/e2e/whitebox-recipe.mjs` | **PASS 2 cases / 81 assertions**（真实 Chrome + 真 store/runner/UI，mock 模型与 Studio） |
 | 真实本机链路（不计入 mock 统计） | §2、§5–§7 的真实 CanvasHost/Studio/Blender/Chrome 证据 |
+
+> 上表为完成 fresh-context 双轴 code review 并修复其发现后的最终数字（2026-12-18 下午复跑）；Python 358 含 1 skipped，JS 429。定向 Chrome 两套用例在评审修复后再次通过（节点 28 assertions、配方 81 assertions）。
 
 - **未跑** `npm run test:e2e` 全量旧套件：本轮按 Task 8 允许的定向方式跑了新链路的两套 Chrome 用例与真实 Chrome 真机流程，没有把全量旧 e2e 历史场景（旧 scene 退场/旧基线耗时）冒充通过；旧白模与旧扫描接口回归已由 Python/JS 单测及 §7 的真实下载/建模复查覆盖。
 - 便携包：`scripts/portable.py` RUNTIME 补入 `js/whitebox-graph.js`、`js/whitebox-engine.js`、`js/whitebox-recipe.js` 和 `backend/whitebox_color.py`（`styles/whitebox.css` 原本已在清单）；`tests.py.test_portable` **8 tests OK**，ZIP 只从已提交对象组装并解开导入 host 成功。
@@ -111,7 +115,15 @@
 2. **引导视频 → 新的 Tela 视频（局部重绘 / inpaint）**
    - 拖动后新视频节点 links=`[wba_7d52f9b3c7_guide]`；默认视频节点的 links 仍是 `[彩色图片节点, 视频提示词节点]`（没有 guide），证明 guide 只是手动可选，不在默认链路里。
    - 新节点实际为 `video_submode=inpaint`，截图 [`07-manual-guide-to-video-inpaint.png`](assets/2026-12-18-whitebox-node-e2e/07-manual-guide-to-video-inpaint.png)。**本轮只真实验证了拖动连线合法与默认链路无 guide，没有点运行这个可选的 guide inpaint**（不把它冒称已跑通成片）。
-3. 第一帧→图片的真实手动运行已跑通；手动彩色首帧→视频可复用默认视频节点另起运行，本轮默认配方已真实跑过 first→image→FL2VA（§2），版本场景下默认视频节点未被自动重跑且保持旧结果（§6）。**未把 guide 路径当默认成片或视觉通过证据。**
+3. **mid / last → 新图片节点（兼容）与 guide → 图片节点（不兼容拒绝）**
+   - 真实拖 `mid` 到新图片节点：links=`[彩色提示词节点 fc867d03-7b5, wba_7d52f9b3c7_mid]`；拖 `last` 到另新图片节点：links=`[fc867d03-7b5, wba_7d52f9b3c7_last]`；均未运行。
+   - 真实拖 `guide` 到新建的图片节点：**被拒绝**，toast 文案“引导视频是视频产物，只能接到视频处理节点（Tela 视频、SeedVR2、剪辑台等）”；目标节点 links 仍只有 `[fc867d03-7b5]`，没有 guide；默认视频 links 仍 `[a5c364a8-913, 98373ccc-6a2]`（彩色图与视频提示词），没有 guide。截图 [`14-incompatible-guide-to-image-rejected.png`](assets/2026-12-18-whitebox-node-e2e/14-incompatible-guide-to-image-rejected.png)，数据 [`manual-drag-extra.json`](assets/2026-12-18-whitebox-node-e2e/manual-drag-extra.json)。
+4. **真实手动运行一条“彩色首帧 → 视频”（复用默认视频节点另起一次运行）**
+   - 在保存的真实配方板快照上重新打开，默认视频节点 links 仍是 `[彩色图片节点 a5c364a8-913, 视频提示词节点 98373ccc-6a2]`；手动点该节点「开始生成」。真实 Studio video job `20261218_161256_112117` 完成（**已完成 · 110 秒**，attempts=1），新 raw 路径 `D:\Tela\Tela\outputs\videos\vid_1218_161256_5s_640x352.mp4`（124 帧、h264、yuv420p、640×352、24 fps、1134196 字节，sha256 `b3cafdcc…`，与第一次 raw **字节相同**，固定 seed 42）。
+   - 真实 `/t/api/generate/video` 请求：`video_submode=fl2va, seconds=5, mp=custom, size=640x360, aspect=16:9, seed=42, audio_mode=none, batch_count=1`，`prompt` 长 336 字，`first_frame=…img_1218_154454_640x352.png`，**无 `last_frame`**。节点 `completed=true`、`finishedAt` 更新；recipe 仍 `done/done`、原 `finalReport.url` 未被改写（这次是手动节点运行，不驱动新 finalize）。截图 [`13-manual-colored-first-to-video-rerun.png`](assets/2026-12-18-whitebox-node-e2e/13-manual-colored-first-to-video-rerun.png)，数据 [`manual-video-evidence.json`](assets/2026-12-18-whitebox-node-e2e/manual-video-evidence.json)，新视频副本 [`2026-12-18-whitebox-node-manual-video-rerun.mp4`](assets/2026-12-18-whitebox-node-manual-video-rerun.mp4)。
+   - **中间失败与恢复（如实记录）**：Tela 在约 16:00:44 清理 outputs/images 后，第一次尝试这个手动视频复跑在 `prepareMedia` 处报“素材不存在或不在已接入的目录中：img_1218_154454_640x352.png”，没有创建 job。把证据目录中的彩色静帧字节副本（sha256 `d706912c…`）复制回它记录的原路径 `D:\Tela\Tela\outputs\images\img_1218_154454_640x352.png` 后重跑，才得到上面的真实 110 s 成功。这说明 Tela outputs 是会被清理的运行目录，长期复用应以白模持久目录/证据副本为准，不能把 Tela 中间输出当永久素材；默认配方在同一会话内按顺序运行不受影响。**未把第一次无 job 的尝试算成成功。**
+5. **默认视频守卫（Review 修复后）**：配方自动视频阶段现在除要求色图与提示词连线外，还要求 `video_submode=fl2va`、`audio_mode=none`，并拒绝视频节点上任何额外非文本输入（guide/mid/last/原始参考素材）；否则在提交前 `video_failed` 并给出可读原因。JS 回归覆盖四种额外输入与两种预设改动；真实默认配方原本就只有彩色图+视频提示词，因此不受影响。手动用户在非配方驱动的手动重跑里仍可自行改节点设置（这是显式手动操作，不是默认链路）。
+6. **未做**：guide→视频 inpaint 仅拖线合法验证并手动运行了彩色首帧→视频（上条）；mid/last 仅验证拖线合法，没有运行它们；未把 guide 路径当默认成片或视觉通过证据。
 
 ## 6. 版本固定、失败/取消、显式更新与脏标记（真实）
 
@@ -163,12 +175,21 @@
 3. **真实 GPU preflight 一次性 OOM**：在 §5 手动 inpaint 的早期尝试中，Studio 实时预检返回 `GPU 0 ... out of memory: 3.9 / 6.0 GiB free (1.9 GiB used) [preflight]`（当时已跑过 FL2VA，显存仍被占用；`vram_budget_custom_gb=4.0` 属本机设置），经手动重试后同一节点真实成功（21–23 s）。最终 §5 证据是成功那次（`img_1218_155338`），但这次失败/重试如实记录为 6 GB 显存的边界；没有通过改阈值/删截图把它抹掉。
 4. **取消延迟**：取消请求会设置 event，但要等当前同步大脑 author 调用返回后才在下一检查点生效（本轮约 2 分钟）。产物/链接保护正确；但“取消”不是立即打断 HTTP/Blender 子步骤，应在后续 UX/服务层作为已知边界。本轮未改服务取消架构。
 5. **便携清单**：`scripts/portable.py` 原本缺新运行时文件（`tests.py.test_portable` 在 Task 8 全量 Python 首跑时 RED）；补 `backend/whitebox_color.py` 与 3 个新 JS 后 8 tests OK。该修改单独提交为 `14ec7a2`。
+6. **fresh-context 双轴 code review 后的修复**（评审发现均以先写失败测试再实现的方式回归；见 `git log` 里 review 修复提交）：
+   - **禁词表补全**：`APPEARANCE_FORBIDDEN` 原先漏 `人偶`、`3D 预览` 同义/独立词（只匹配了 `素模人偶`/`未完成…3D`）；现正则含 `人偶`、`3D\s*预览`，只用在下游提示词校验（不影响复核 issues 文本），新增两个拒绝用例。
+   - **默认视频输入端点级守卫**：原先只 `includes(colorImageId, videoPromptId)`，用户多接 guide/mid/last/原始参考仍会被自动执行；现检查额外非文本输入与 `video_submode`/`audio_mode`，提交前失败（§5.5）。新增 runner 回归；防止默认链路被手动连线偷偷变成灰模 inpaint 或带额外参考。
+   - **交付副本不覆盖旧版本**：`trim_to_delivery` 原先 `os.replace` 会静默覆盖同 key 旧 final；现在目标已存在时只复用并返回已通过探针的现有交付（不重写、mtime/字节/hash 不变），无效/不完整或尺寸不符则拒绝；真正落盘前再查存在性，源覆盖仍禁止。`托管工作手册.md` “合成新文件，不覆盖旧版本” 得到满足；重复 finalize 幂等、崩溃恢复安全。新增 color/API 回归。
+   - **复制配方画布不复制运行态**：`duplicateBoard` 原先复制 `recipe`（同 id、active 状态）导致副本永远卡 running；现在配方画布副本去掉 `recipe` 编排状态、给带 id 的板新 uid，节点/连线定义深拷贝保留，原件不动。新增 JS 回归（普通白模节点的媒体引用复制行为保持原测试）。
+   - **界面不显示绝对产物路径**：白模端口行 title 去掉 `artifact.path`，仅保留类型/版本（API 的 `path` 为规格 §6.2 明确要求、供 Tela 暂存，必须保留）；旧单测更新为断言 HTML 不含绝对路径。README 旧“任务 JSON 不含绝对路径”承诺与新规格冲突，已在 README 顶部加新节点工作流说明并限定旧 shot 语义（密钥始终不返回）。
+   - 评审中未修的非阻断判断项（重复的 review 分支/board 查找、`modelArtifactsReady` 命名、未用 `_options` 参数、阶段字符串多处列举）保留现状并记录为后续整理项，不影响本轮正确性。
+   - 时间顺序说明：§2 的默认配方完整真机首跑发生在这次评审修复之前；修复后已重跑全部 Python/JS 单测与定向 Chrome 两套用例，并在重启 CanvasHost 后完成 §5.4 的真实手动视频复跑（默认预设与默认链路未被本次修复改变；新增的是提交前守卫、交付不覆盖、复制态与提示词禁词回归）。
 
 ## 9. 明确的未做 / 边界 / 非验收声称
 
 - 没有跑 `npm run test:e2e` 全量旧 E2E；本轮只跑两套新链路 mock Chrome 用例（28+81 assertions）与独立真实 Chrome 真机流程，因此本记录不声称“全量 e2e 绿”。旧 scene 退场类历史失败未拿来替换真机记录。
 - 没有做多帧一致化、首尾帧联合约束、高清修复、超分或照片级写实承诺；最终 640×352 仅 6 GB 显存可用档，人物面部仍有磨皮/CG 观感与局部肢体瑕疵（§2.4）。
 - 未做多用户/多并发/断网弱网压测；配方按串行执行，本机只有一个 GPU，真实流程没有并行任务。
-- 引导视频 → inpaint 只真实验证了拖线合法且默认链路不用 guide；没有实际运行这个可选 inpaint（避免拿旧灰模引导路线冒充彩色验收）。手动彩色首帧→图片已真实运行；first→视频的真实运行是默认配方跑出的 FL2VA，视频节点未在版本场景自动重跑。
+- guide→视频 inpaint 只真实验证了拖线合法且默认链路不用 guide；没有实际运行这个可选 inpaint（避免拿旧灰模引导路线冒充彩色验收）。手动彩色首帧→图片（first/mid/last 拖线，first 真实运行）已真实跑过；手动彩色首帧→视频也在默认节点上真实另起一次运行并成功（§5.4）。
+- **Tela outputs 是临时运行目录**：本轮看到 Tela 自行清理 `outputs/images`、`outputs/videos`（约 16:00:44），因此画布上旧的 Tela 输出路径可能过期；默认配方同会话内按序运行没问题，长期复用/手动复跑需以白模持久目录（`whitebox/exports`、`whitebox/jobs`）或证据副本为准，必要时恢复输入再跑（§5.4 已如实记录）。这属于 Tela 侧行为，不是本仓库新增清理逻辑；未改 Tela。
 - `.blend` 真实回流是 modeling-only 的真实 upload + model-jobs 验证（5 产物、无 video、无 final）；没有在本轮重新跑旧 `/jobs/import` 全旧视频流程。
 - 未 commit 的运行数据：`whitebox/`、`.superpowers/` 日志、`D:\Tela\Tela\outputs` 均不入库；仅选定截图/探针/摘要/两个 MP4 副本在 `docs/superpowers/verification/assets/2026-12-18-whitebox-node-e2e` 与 `2026-12-18-whitebox-node-*`。未 push。

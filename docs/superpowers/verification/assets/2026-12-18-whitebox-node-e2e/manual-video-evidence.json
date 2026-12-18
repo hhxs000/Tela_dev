@@ -1,0 +1,51 @@
+{
+  "oldVideoPath": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4",
+  "oldVideoMsg": "已完成 · 104 秒",
+  "before": {
+    "links": [
+      "a5c364a8-913",
+      "98373ccc-6a2"
+    ],
+    "completed": true,
+    "path": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_154523_5s_640x352.mp4",
+    "recipeStatus": "done"
+  },
+  "videoRerun": {
+    "job": "",
+    "busy": false,
+    "submissionId": "",
+    "completed": true,
+    "failed": "",
+    "cancelled": false,
+    "msg": "已完成 · 110 秒",
+    "path": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_161256_5s_640x352.mp4",
+    "url": "http://127.0.0.1:17860/outputs/videos/vid_1218_161256_5s_640x352.mp4",
+    "finishedAt": 1797581686503
+  },
+  "videoRerunAttempts": 1,
+  "videoPayload": {
+    "video_submode": "fl2va",
+    "seconds": 5,
+    "mp": "custom",
+    "size": "640x360",
+    "aspect": "16:9",
+    "seed": 42,
+    "audio_mode": "none",
+    "batch_count": 1,
+    "prompt": "从彩色真人实拍首帧继续：同一间卧室里，深青蓝色长卷发女孩戴着黑色猫耳发箍，穿深紫色露肩短上衣、薄荷青色大蝴蝶结腰带、黑色百褶短裙、黑色过膝袜和黑色短靴，保持与首帧一致的长相、发型、服装和房间陈设。镜头先以中全景跟随她缓慢走向床边，她脚步轻缓，裙摆和腰带飘带随动作轻微摆动；她走到床沿后停下，侧身坐下，双手自然撑在床面上，随后慢慢转身，将双腿抬上床，身体轻轻侧躺到枕头与被褥之间。她顺手把被角拉到肩侧，长发铺散在枕头上，眼睛缓缓闭上，呼吸逐渐平稳，进入安睡状态。镜头从跟随缓慢过渡为床边平视的中近景，最后轻轻拉远并略微升高，呈现她安静睡在床上的完整构图。暖色床头灯照亮面部和床品，窗外冷光形成柔和对比，保持真实写实摄影质感与自然光影，不改变人物的服装、配饰、发型和卧室布置。",
+    "first_frame": "D:\\Tela\\Tela\\outputs\\images\\img_1218_154454_640x352.png"
+  },
+  "after": {
+    "links": [
+      "a5c364a8-913",
+      "98373ccc-6a2"
+    ],
+    "completed": true,
+    "path": "D:\\Tela\\Tela\\outputs\\videos\\vid_1218_161256_5s_640x352.mp4",
+    "url": "http://127.0.0.1:17860/outputs/videos/vid_1218_161256_5s_640x352.mp4",
+    "msg": "已完成 · 110 秒",
+    "recipeStatus": "done",
+    "recipeStage": "done",
+    "finalUrl": "/prod/whitebox/exports/wbr_6142d0cb-839/final.mp4"
+  }
+}
