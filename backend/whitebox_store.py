@@ -119,7 +119,10 @@ class WhiteboxStore:
             raise ValueError("素材路径越界")
         return path
 
-    def create_job(self, source: dict, limits: dict) -> dict:
+    def create_job(self, source: dict, limits: dict, pipeline: str = "shot") -> dict:
+        pipeline = str(pipeline or "shot")
+        if pipeline not in {"shot", "modeling"}:
+            raise ValueError("任务管线无效")
         job_id = "wb_" + secrets.token_hex(5)
         now = _now()
         with self._lock:
@@ -128,17 +131,19 @@ class WhiteboxStore:
                 "schemaVersion": 1,
                 "id": job_id,
                 "sequence": sequence,
+                "pipeline": pipeline,
                 "status": "queued",
                 "stage": "queued",
                 "source": copy.deepcopy(source),
                 "limits": copy.deepcopy(limits),
                 "attempts": [],
-                "video": {"status": "idle"},
                 "events": [],
                 "error": "",
                 "createdAt": now,
                 "updatedAt": now,
             }
+            if pipeline == "shot":
+                job["video"] = {"status": "idle"}
             _atomic_json(self._job_path(job_id), job)
         return copy.deepcopy(job)
 

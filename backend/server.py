@@ -216,7 +216,9 @@ class CanvasHost:
                 self.whitebox = WhiteboxService.from_workspace(
                     self.workspace, studio_url=self.studio.studio_url
                 )
-            self._whitebox_api = WhiteboxApi(self.whitebox)
+            self._whitebox_api = WhiteboxApi(
+                self.whitebox, resolve_media=self.workspace.stage_media
+            )
         return self._whitebox_api
 
     async def handle_whitebox(self, request: web.Request) -> web.StreamResponse:

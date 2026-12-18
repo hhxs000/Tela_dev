@@ -152,7 +152,22 @@ class WhiteboxService:
         return copy.deepcopy(self._load(job_id))
 
     def list(self, limit: int = 50) -> list[dict]:
-        return copy.deepcopy(self.store.list(limit))
+        return copy.deepcopy(self._listed("shot", limit))
+
+    def list_modeling(self, limit: int = 50) -> list[dict]:
+        return copy.deepcopy(self._listed("modeling", limit))
+
+    def _listed(self, pipeline: str, limit: int) -> list[dict]:
+        try:
+            count = max(1, min(int(limit), 500))
+        except (TypeError, ValueError):
+            count = 50
+        jobs = [
+            job
+            for job in self.store.list(limit=500)
+            if str(job.get("pipeline") or "shot") == pipeline
+        ]
+        return jobs[:count]
 
     def artifact_path(self, job_id: str, relative: str) -> Path:
         self._load(job_id)
@@ -163,6 +178,10 @@ class WhiteboxService:
 
     def add_asset(self, name: str, data: bytes) -> dict:
         return self.store.add_asset(name, data)
+
+    def asset_path(self, asset_id: str) -> Path:
+        record = self._asset_record(str(asset_id))
+        return self.store.asset_path_from_record(record)
 
     def _asset_record(self, asset_id: str, kind: str | None = None) -> dict:
         try:
@@ -236,7 +255,11 @@ class WhiteboxService:
 
     def _background(self, job_id: str) -> None:
         try:
-            self.run_job(job_id)
+            job = self._load(job_id)
+            if job.get("pipeline") == "modeling":
+                self.run_modeling_job(job_id)
+            else:
+                self.run_job(job_id)
         except Exception as error:  # never lose the fact that the worker died
             try:
                 self._finalize_failure(job_id, "后台任务异常：" + self._safe_error(error), "failed")
@@ -269,6 +292,26 @@ class WhiteboxService:
         self._schedule(job["id"])
         return self.get(job["id"])
 
+    def submit_modeling(self, payload: dict) -> dict:
+        """Create a modeling-only task: it ends at whitebox_ready, never at video."""
+        if not isinstance(payload, dict):
+            raise ValueError("请求体必须是对象")
+        blend_id = str(payload.get("blendAssetId") or "")
+        common = self._source_common(payload)
+        if blend_id:
+            record = self._asset_record(blend_id, "blend")
+            if not common["description"]:
+                common["description"] = "导入 .blend 白模"
+            source = {"mode": "import", "blendAssetId": record["id"], **common}
+        else:
+            if not common["description"]:
+                raise ValueError("请填写镜头描述")
+            source = {"mode": "generate", **common}
+        job = self.store.create_job(source, self._limits(), pipeline="modeling")
+        self._event(job["id"])
+        self._schedule(job["id"])
+        return self.get(job["id"])
+
     def cancel(self, job_id: str) -> dict:
         job = self._load(job_id)
         if job.get("status") in {"succeeded", "failed", "cancelled"}:
@@ -288,12 +331,18 @@ class WhiteboxService:
         }
         if source.get("mode") == "import":
             payload["blendAssetId"] = source.get("blendAssetId")
+            if old.get("pipeline") == "modeling":
+                return self.submit_modeling(payload)
             return self.submit_import(payload)
+        if old.get("pipeline") == "modeling":
+            return self.submit_modeling(payload)
         return self.submit_generation(payload)
 
     def retry_video(self, job_id: str) -> dict:
         """Retry only the local-video stage from the existing accepted whitebox."""
         job = self._load(job_id)
+        if job.get("pipeline") == "modeling":
+            raise ValueError("建模任务没有最终视频阶段，请重新运行白模建模")
         if job.get("status") in {"queued", "running"}:
             raise ValueError("任务仍在进行")
         kept = next(
@@ -416,6 +465,8 @@ class WhiteboxService:
 
     def run_job(self, job_id: str) -> None:
         job = self._load(job_id)
+        if job.get("pipeline") == "modeling":
+            return
         if job.get("status") != "queued":
             return
         event = self._event(job_id)
@@ -448,6 +499,43 @@ class WhiteboxService:
             current = self._load(job_id)
             self._finalize_failure(job_id, self._safe_error(error), current.get("stage") or "failed")
 
+    def run_modeling_job(self, job_id: str) -> None:
+        """Execute a queued modeling-only job; never call the video stage."""
+        job = self._load(job_id)
+        if job.get("status") != "queued" or job.get("pipeline") != "modeling":
+            return
+        event = self._event(job_id)
+        if event.is_set():
+            self._finalize_cancel(job_id)
+            return
+        job["status"] = "running"
+        job["startedAt"] = _now_iso()
+        job["error"] = ""
+        job["stage"] = "author" if (job.get("source") or {}).get("mode") != "import" else "render"
+        job = self._save(job, self._event_entry(job["stage"], "开始白模建模", status="running"))
+        try:
+            if (job.get("source") or {}).get("mode") == "import":
+                accepted_n = self._run_import(job, event)
+            else:
+                accepted_n = self._run_generation(job, event)
+            if event.is_set():
+                raise _Cancelled()
+            latest = self._load(job_id)
+            latest["status"] = "succeeded"
+            latest["stage"] = "done"
+            latest["error"] = ""
+            self._save(
+                latest,
+                self._event_entry("done", "白模建模完成", status="succeeded", attempt=int(accepted_n)),
+            )
+        except (_Cancelled, WhiteboxVideoCancelled):
+            self._finalize_cancel(job_id)
+        except _Failure as failure:
+            self._finalize_failure(job_id, failure.message, failure.stage)
+        except Exception as error:
+            current = self._load(job_id)
+            self._finalize_failure(job_id, self._safe_error(error), current.get("stage") or "failed")
+
     def _background_video(self, job_id: str) -> None:
         try:
             self.run_video_job(job_id)
@@ -460,6 +548,8 @@ class WhiteboxService:
     def run_video_job(self, job_id: str) -> None:
         """Execute a queued retry-video job without touching the saved whitebox."""
         job = self._load(job_id)
+        if job.get("pipeline") == "modeling":
+            return
         if job.get("status") != "queued" or job.get("stage") != "generate_video":
             return
         event = self._event(job_id)

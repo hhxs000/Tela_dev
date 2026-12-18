@@ -11,7 +11,9 @@ import sqlite3
 
 from aiohttp import web
 
-SUBMIT_ROUTE = re.compile(r"/(?:seed/run|t/api/generate/[\w-]+|m/api/sessions/[\w-]+/(?:preview|refine))")
+SUBMIT_ROUTE = re.compile(
+    r"/(?:seed/run|t/api/generate/[\w-]+|m/api/sessions/[\w-]+/(?:preview|refine)|prod/whitebox/model-jobs)"
+)
 TOKEN = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 JOB_ID = re.compile(r"[\w-]{1,256}")
 
