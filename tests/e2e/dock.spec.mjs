@@ -111,8 +111,8 @@ export async function runDockSuite({ base, chromePath }) {
             Math.max(b.left - box.right, box.left - b.right,
               b.top - box.bottom, box.top - b.bottom) <= 32;
         }), true, label + " 添加菜单紧邻入口且不溢出");
-        // 视频/图片/Mie 收进工作流分组，一级列表是 11 个入口。
-        eq(await picker.locator("button").count(), 11, label + " 全部节点可用");
+        // 视频/图片/Mie 收进工作流分组；其余节点类型加分组共 12 个入口。
+        eq(await picker.locator("button").count(), 12, label + " 全部节点可用");
         if (width === 320 || width === 1280) await shot(label + "-picker");
         await page.keyboard.press("ArrowDown");
         eq(await page.evaluate(() => document.activeElement.dataset.arg), "video", label + " 按列导航");

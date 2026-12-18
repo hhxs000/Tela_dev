@@ -175,7 +175,7 @@ export async function runImportRetrySuite({ base, chromePath }) {
     const after = await reference();
     eq([after.id, after.path, after.result], [before.id, "replacement.png", undefined], "替换成功时清除失效的会话");
     await page.locator(".hd .run").click();
-    await page.getByText("需要先生成或从历史导入 Mie 预览").waitFor();
+    await page.locator("#toast").filter({ hasText: "需要先生成或从历史导入 Mie 预览" }).waitFor();
     eq(refinements, [], "替换后不会重建旧预览");
     await page.keyboard.press("Control+z");
     eq((await reference()).result, before.result, "撤销重新关联恢复原会话");
