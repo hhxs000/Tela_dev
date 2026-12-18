@@ -1,7 +1,7 @@
 // Default colored whitebox recipe: pure graph builder (Task 6) and, below it,
 // the resumable serial orchestrator (Task 7).
 
-import { createNode, defaultUid } from "./board-graph.js";
+import { createNode, defaultUid, findBoardEntry } from "./board-graph.js";
 import { materializeWhiteboxRun, whiteboxArtifacts } from "./whitebox-graph.js";
 
 export const WHITEBOX_RECIPE = "whitebox_color_v1";
@@ -570,6 +570,24 @@ export function createWhiteboxRecipeRunner(ports) {
         const links = Array.isArray(video.links) ? video.links : [];
         if (!links.includes(nodes.colorImageId) || !links.includes(nodes.videoPromptId)) {
           return failAndSave(board, recipe, "video_failed", "视频节点缺少彩色定妆图或视频提示词连线");
+        }
+        if (video.p?.video_submode !== "fl2va") {
+          return failAndSave(board, recipe, "video_failed", "默认彩色配方的视频节点必须使用首尾帧（fl2va）工作流");
+        }
+        if (video.p?.audio_mode !== "none") {
+          return failAndSave(board, recipe, "video_failed", "默认彩色配方的视频节点必须为无声（audio_mode=none）");
+        }
+        const extraMedia = links
+          .filter((id) => id !== nodes.colorImageId)
+          .map((id) => findBoardEntry(board, id))
+          .filter((entry) => entry && entry.k !== "text");
+        if (extraMedia.length) {
+          return failAndSave(
+            board,
+            recipe,
+            "video_failed",
+            "默认彩色配方只允许彩色定妆图作为视频媒体输入，不能接入引导视频、其他帧或参考图",
+          );
         }
         if (ports.isBusy()) return waitForIdle(board, recipe, "video");
         recipe.status = "running";

@@ -21,7 +21,7 @@ RequestFn = Callable[[str, dict, dict, float], tuple[int, bytes]]
 MAX_IMAGE_SIDE = 1024
 MAX_PROMPT_CHARS = 1800
 APPEARANCE_FORBIDDEN = re.compile(
-    r"白模|灰模|素模|网格分面|未完成.{0,4}3D|素模人偶", re.IGNORECASE
+    r"白模|灰模|素模|人偶|网格分面|未完成.{0,4}3D|3D\s*预览", re.IGNORECASE
 )
 
 

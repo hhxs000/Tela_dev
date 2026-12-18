@@ -231,6 +231,15 @@ class ColorToolTests(unittest.TestCase):
         self.assertEqual(probed["codec_name"], "h264")
         self.assertEqual(probed["pix_fmt"], "yuv420p")
         self.assertEqual(list(target.parent.glob("*tmp*")), [])
+        # A repeated finalize for the same key is idempotent and never rewrites
+        # the existing delivery (a new delivery needs a new key).
+        target_hash = _sha256(target)
+        target_mtime = target.stat().st_mtime_ns
+        again = trim_to_delivery(source, target)
+        self.assertEqual(Path(again["path"]), target.resolve())
+        self.assertEqual(again["bytes"], report["bytes"])
+        self.assertEqual(_sha256(target), target_hash)
+        self.assertEqual(target.stat().st_mtime_ns, target_mtime)
 
     @unittest.skipUnless(FFMPEG and FFPROBE, "ffmpeg/ffprobe unavailable")
     def test_trim_refuses_source_overwrite_short_sources_and_missing_files(self) -> None:
@@ -239,6 +248,12 @@ class ColorToolTests(unittest.TestCase):
         with self.assertRaises(WhiteboxColorError):
             trim_to_delivery(source, source)
         self.assertEqual(_sha256(source), before)
+        existing = self.root / "exports" / "already-there" / "final.mp4"
+        existing.parent.mkdir(parents=True, exist_ok=True)
+        existing.write_bytes(b"old delivery")
+        with self.assertRaises(WhiteboxColorError):
+            trim_to_delivery(source, existing)
+        self.assertEqual(existing.read_bytes(), b"old delivery")
 
         short = make_video(self.root / "very-short.mp4", frames=12, audio=False)
         target = self.root / "exports" / "short" / "final.mp4"
@@ -508,6 +523,15 @@ class ColorApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(_sha256(source), source_hash)
         self.assertEqual(probe_video_info(source)["nb_frames"], 124)
         self.assertNotEqual(Path(body["path"]), source)
+        delivery_hash = _sha256(target)
+        delivery_mtime = target.stat().st_mtime_ns
+        again = await self.client.post(
+            "/prod/whitebox/finalize", json={"path": "native.mp4", "key": "color_recipe-01"}
+        )
+        self.assertEqual(again.status, 200, await again.text())
+        self.assertEqual(await again.json(), body)
+        self.assertEqual(_sha256(target), delivery_hash)
+        self.assertEqual(target.stat().st_mtime_ns, delivery_mtime)
 
         self.assertEqual((await self.client.get("/prod/whitebox/exports/color_recipe-01/nope.mp4")).status, 404)
         self.assertEqual((await self.client.get("/prod/whitebox/exports/unknown/final.mp4")).status, 404)

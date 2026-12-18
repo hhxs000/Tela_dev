@@ -257,9 +257,14 @@ export function createRefBoard(idGen = defaultUid) {
   return b;
 }
 
-export function duplicateBoard(board) {
+export function duplicateBoard(board, uid = defaultUid) {
   const copy = structuredClone(board);
   copy.title += " 副本";
+  // A recipe board is copied as an editable graph definition only. Keeping
+  // its recipe run state would clone the same recipe id and a stuck active
+  // status; the copied graph has no orchestrator until the user opts in again.
+  if ("recipe" in copy) delete copy.recipe;
+  if (typeof board.id === "string" && board.id) copy.id = uid();
   for (const n of copy.nodes) {
     delete n.busy;
     delete n.job;

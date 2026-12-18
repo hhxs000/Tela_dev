@@ -9,7 +9,7 @@ import {
   buildWhiteboxColorBoard,
   createWhiteboxRecipeRunner,
 } from "../../js/whitebox-recipe.js";
-import { findBoardEntry } from "../../js/board-graph.js";
+import { duplicateBoard, findBoardEntry } from "../../js/board-graph.js";
 import {
   WHITEBOX_ROLES,
   materializeWhiteboxRun,
@@ -767,4 +767,70 @@ test("resume finalizes an already produced final report and never runs a done re
   assert.equal(calls.run.length, before);
   assert.equal(calls.run.length, 3);
   assert.equal(boards.every((item) => item === board || item.id === "current" || item.recipe?.status === "done"), true);
+});
+
+test("video stage refuses guide/mid/last and original references added to the default video node", async () => {
+  for (const role of ["guide", "mid", "last", "ref"]) {
+    const { runner, boards, calls } = makeRunner({
+      api: async ({ body, boards: all }) => {
+        if (body?.kind === "still") {
+          const board = all.find((b) => b.recipe);
+          const map = board.recipe.nodes;
+          const video = board.nodes.find((n) => n.id === map.videoId);
+          if (role === "ref") video.links.push(map.refIds[0]);
+          else video.links.push(whiteboxArtifacts(board, map.modelId).find((a) => a.role === role).id);
+        }
+        return undefined;
+      },
+    });
+    const boardId = await runner.start({
+      description: `拒绝额外输入 ${role}`,
+      refs: [{ id: "asset_a", name: "ref.png", path: "D:\\refs\\ref.png", url: "/media/ref.png" }],
+    });
+    const recipe = recipeOf(boards, boardId);
+    assert.equal(recipe.status, "failed", role);
+    assert.equal(recipe.stage, "video_failed", role);
+    assert.match(recipe.error, /只允许彩色/, role);
+    assert.deepEqual(calls.run, [recipe.nodes.modelId, recipe.nodes.colorImageId], role);
+    assert.equal(calls.api.some((call) => call.path === "/prod/whitebox/finalize"), false, role);
+  }
+});
+
+test("video stage refuses an edited default-video preset before any video submission", async () => {
+  for (const mutate of [
+    (video) => { video.p.video_submode = "inpaint"; },
+    (video) => { video.p.audio_mode = "keep"; },
+  ]) {
+    const { runner, boards, calls } = makeRunner({
+      api: async ({ body, boards: all }) => {
+        if (body?.kind === "still") {
+          const board = all.find((b) => b.recipe);
+          mutate(board.nodes.find((n) => n.id === board.recipe.nodes.videoId));
+        }
+        return undefined;
+      },
+    });
+    const boardId = await runner.start({ description: "拒绝改过的视频预设", refs: [] });
+    const recipe = recipeOf(boards, boardId);
+    assert.equal(recipe.status, "failed");
+    assert.equal(recipe.stage, "video_failed");
+    assert.deepEqual(calls.run, [recipe.nodes.modelId, recipe.nodes.colorImageId]);
+    assert.equal(calls.api.some((call) => call.path === "/prod/whitebox/finalize"), false);
+  }
+});
+
+test("duplicating a recipe board copies only the definition and never copies recipe run state", async () => {
+  const { runner, boards } = makeRunner({ isBusy: () => true });
+  const boardId = await runner.start({ description: "画布复制", refs: [] });
+  const board = boards.find((b) => b.id === boardId);
+  assert.equal(board.recipe.status, "waiting");
+  const copy = duplicateBoard(board, () => "copy-board-id");
+  assert.equal(copy.id, "copy-board-id");
+  assert.notEqual(board.id, copy.id);
+  assert.equal(copy.recipe, undefined);
+  assert.equal(board.recipe.status, "waiting");
+  assert.deepEqual(copy.nodes.map((n) => n.id), board.nodes.map((n) => n.id));
+  assert.notEqual(copy.nodes[0], board.nodes[0]);
+  copy.nodes[0].text = "副本改动";
+  assert.notEqual(board.nodes[0].text, "副本改动");
 });

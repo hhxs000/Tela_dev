@@ -99,7 +99,8 @@ test("the card's artifact markup renders five distinct typed ports without creat
   assert.ok(blendRow.includes('download="blend.blend"'));
   assert.ok(blendRow.includes('href="/prod/whitebox/file/wb_aaaaaaaaaa/attempt-01/blend.blend"'));
   assert.ok(html.includes(`title="首帧`));
-  assert.ok(html.includes(artifacts[0].path), "title exposes the real address/type");
+  assert.ok(html.includes("首帧 · image/png"), "title exposes the type and version only");
+  assert.ok(!html.includes(artifacts[0].path), "artifact UI never displays an absolute local path");
 });
 
 test("empty or missing artifacts show run/missing hints, never fake thumbnails", () => {
@@ -134,7 +135,8 @@ test("artifact HTML escapes unknown metadata and keeps roles addressable", () =>
   const html = whiteboxPortRowHtml(evil);
   assert.ok(!html.includes("<img src=x"));
   assert.ok(html.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;.png"));
-  assert.ok(html.includes("a&amp;b&lt;first&gt;.png"));
+  assert.ok(!html.includes("D:\\out"));
+  assert.ok(!html.includes("a&amp;b&lt;first&gt;.png"));
   assert.ok(html.includes(`data-wb-port="${first.id}"`));
 });
 

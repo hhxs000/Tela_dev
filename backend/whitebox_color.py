@@ -155,6 +155,55 @@ def trim_to_delivery(
             raise WhiteboxColorError("交付副本不能覆盖原始视频")
     except OSError:
         pass
+
+    def delivery_problems(info: dict) -> list[str]:
+        problems: list[str] = []
+        if int(info.get("nb_frames") or 0) != target_frames:
+            problems.append(f"帧数 {info.get('nb_frames')} != {target_frames}")
+        if abs(float(info.get("duration") or 0.0) - target_frames / target_fps) > 0.01:
+            problems.append(f"时长 {info.get('duration')} 不等于 {target_frames / target_fps:g} 秒")
+        if str(info.get("codec_name") or "") != "h264":
+            problems.append("不是 H.264")
+        if str(info.get("pix_fmt") or "") != "yuv420p":
+            problems.append("不是 yuv420p")
+        if bool(info.get("has_audio")):
+            problems.append("仍含音轨")
+        if abs(float(info.get("fps") or 0.0) - target_fps) > 0.02:
+            problems.append(f"帧率 {info.get('fps')} != {target_fps}")
+        if (int(info.get("width") or 0), int(info.get("height") or 0)) != (
+            int(source_info.get("width") or 0),
+            int(source_info.get("height") or 0),
+        ):
+            problems.append("分辨率与原始视频不一致")
+        return problems
+
+    def delivery_report(info: dict, path: Path) -> dict:
+        return {
+            "path": str(path.resolve()),
+            "width": int(info["width"]),
+            "height": int(info["height"]),
+            "fps": float(info["fps"]),
+            "frames": int(info["nb_frames"]),
+            "seconds": round(float(info["duration"]), 6),
+            "hasAudio": bool(info["has_audio"]),
+            "codec": str(info.get("codec_name") or ""),
+            "pixFmt": str(info.get("pix_fmt") or ""),
+            "bytes": path.stat().st_size,
+        }
+
+    if dst.exists():
+        # Never replace an existing delivery. Repeating the same finalize key
+        # for an already valid delivery is idempotent (safe after a crash);
+        # any other use of the key is refused and needs a fresh key.
+        try:
+            existing_info = probe(dst)
+        except (WhiteboxBlenderError, OSError, ValueError) as error:
+            raise WhiteboxColorError("交付副本已存在且无法验证，不会覆盖旧版本：" + str(error)) from None
+        problems = delivery_problems(existing_info)
+        if problems:
+            raise WhiteboxColorError("交付副本已存在但探针未通过，不会覆盖旧版本：" + "；".join(problems))
+        return delivery_report(existing_info, dst)
+
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(f"{dst.stem}.{secrets.token_hex(4)}.tmp{dst.suffix or '.mp4'}")
     exe = shutil.which("ffmpeg") or "ffmpeg"
@@ -196,41 +245,15 @@ def trim_to_delivery(
             info = probe(tmp)
         except (WhiteboxBlenderError, OSError, ValueError) as error:
             raise WhiteboxColorError("交付副本探测失败：" + str(error)) from None
-        problems: list[str] = []
-        if int(info.get("nb_frames") or 0) != target_frames:
-            problems.append(f"帧数 {info.get('nb_frames')} != {target_frames}")
-        if abs(float(info.get("duration") or 0.0) - target_frames / target_fps) > 0.01:
-            problems.append(f"时长 {info.get('duration')} 不等于 {target_frames / target_fps:g} 秒")
-        if str(info.get("codec_name") or "") != "h264":
-            problems.append("不是 H.264")
-        if str(info.get("pix_fmt") or "") != "yuv420p":
-            problems.append("不是 yuv420p")
-        if bool(info.get("has_audio")):
-            problems.append("仍含音轨")
-        if abs(float(info.get("fps") or 0.0) - target_fps) > 0.02:
-            problems.append(f"帧率 {info.get('fps')} != {target_fps}")
-        if (int(info.get("width") or 0), int(info.get("height") or 0)) != (
-            int(source_info.get("width") or 0),
-            int(source_info.get("height") or 0),
-        ):
-            problems.append("分辨率与原始视频不一致")
+        problems = delivery_problems(info)
         if problems:
             raise WhiteboxColorError("交付副本探针未通过：" + "；".join(problems))
+        if dst.exists():
+            raise WhiteboxColorError("交付副本已存在，不会覆盖旧版本")
         os.replace(tmp, dst)
     finally:
         try:
             tmp.unlink(missing_ok=True)
         except OSError:
             pass
-    return {
-        "path": str(dst.resolve()),
-        "width": int(info["width"]),
-        "height": int(info["height"]),
-        "fps": float(info["fps"]),
-        "frames": int(info["nb_frames"]),
-        "seconds": round(float(info["duration"]), 6),
-        "hasAudio": bool(info["has_audio"]),
-        "codec": str(info.get("codec_name") or ""),
-        "pixFmt": str(info.get("pix_fmt") or ""),
-        "bytes": dst.stat().st_size,
-    }
+    return delivery_report(info, dst)

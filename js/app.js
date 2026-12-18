@@ -1188,7 +1188,7 @@ function createNewBoard(k) {
 }
 
 function duplicateCurrentBoard() {
-  store.db.boards.push(duplicateBoard(store.current));
+  store.db.boards.push(duplicateBoard(store.current, uid));
   changeBoard(store.db.boards.length - 1);
 }
 

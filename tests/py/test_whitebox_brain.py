@@ -188,6 +188,8 @@ class WhiteboxBrainTests(unittest.TestCase):
             json.dumps({"color_prompt": "灰模卧室里的女孩", "video_prompt": "从首帧继续"}),
             json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": "未完成的3D预览"}),
             json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": "素模人偶在跳动"}),
+            json.dumps({"color_prompt": "一个有猫耳的人偶站在床边", "video_prompt": "从首帧继续"}),
+            json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": "3D 预览里的卧室"}),
             json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": "x" * 1801}),
         ):
             with self.assertRaises(ValueError):

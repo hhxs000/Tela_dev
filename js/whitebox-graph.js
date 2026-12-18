@@ -343,7 +343,7 @@ export function whiteboxPortRowHtml(artifact) {
   const isBlend = role === "blend";
   const isVideo = role === "guide";
   const drag = isBlend ? "" : ' data-wb-drag="1"';
-  const title = `${label} · ${artifact.mime || ""} · ${artifact.path}${version}`;
+  const title = `${label} · ${artifact.mime || ""}${version}`;
   const port =
     `id="wbport-${escapeHtml(artifact.id)}" data-wb-port="${escapeHtml(artifact.id)}"${drag} role="img" title="${escapeHtml(title)}"`;
   let thumb;
@@ -357,7 +357,7 @@ export function whiteboxPortRowHtml(artifact) {
   const download = `<a class="wbPortDownload" href="${escapeHtml(artifact.url)}" download="${escapeHtml(artifact.name || "")}" title="下载 ${escapeHtml(label)}">下载</a>`;
   return (
     `<div class="wbPortRow" data-wb-role="${escapeHtml(role)}" data-wb-artifact="${escapeHtml(artifact.id)}">` +
-    `${thumb}<div class="wbPortText"><b>${escapeHtml(label)}</b><small title="${escapeHtml(artifact.path)}">${escapeHtml(artifact.name || "")}${version}</small></div>${download}</div>`
+    `${thumb}<div class="wbPortText"><b>${escapeHtml(label)}</b><small title="${escapeHtml(artifact.name || "")}">${escapeHtml(artifact.name || "")}${version}</small></div>${download}</div>`
   );
 }
 
