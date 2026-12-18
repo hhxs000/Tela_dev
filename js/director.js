@@ -1072,7 +1072,9 @@ export class DirectorEngine {
           p.createSceneFromBrief(brief());
         } else {
           p.newWork("scene");
-          board.nodes.at(-1).idea = brief();
+          const created = board.nodes.at(-1);
+          created.idea = brief();
+          created.sourceStoryId = n.id;
           p.notify?.("scene-from-brief");
           p.draw();
         }

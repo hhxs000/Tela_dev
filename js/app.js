@@ -177,6 +177,7 @@ import {
   sceneShotForTarget,
   validateSceneDoc,
 } from "./scene-doc.js";
+import { runSceneAi, sceneAiRefs, sceneContextText } from "./scene-ai.js";
 import { paintSceneCanvas } from "./scene-view.js";
 import {
   SHOT_ASPECTS,
@@ -647,6 +648,7 @@ function restoreEdit(direction) {
   if (!store[direction](director.isBusy)) {
     return toast(direction === "undo" ? "暂无可撤销操作，或任务正在运行" : "暂无可重做操作，或任务正在运行");
   }
+  sceneCandidates.clear();
   selected = null;
   marked.clear();
   if (panel.classList.contains("editor")) panel.hidden = true;
@@ -2243,8 +2245,10 @@ const collectionPicks = new Map();
 const sceneSelection = new Map();
 const scenePreviewT = new Map();
 const sceneBusy = new Set();
+const sceneAiBusy = new Set();
+const sceneCandidates = new Map();
 const SCENE_ROLE_LABELS = { environment: "环境", prop: "道具", mannequin: "人偶" };
-const SCENE_SHAPE_LABELS = { box: "方体", cylinder: "圆柱", mannequin: "人偶" };
+const SCENE_SHAPE_LABELS = { box: "方体", cylinder: "圆柱", mannequin: "人偶", component: "构件", billboard: "立牌" };
 const SCENE_MOTION_LABELS = {
   static: "静止",
   push_in: "推近",
@@ -6101,12 +6105,12 @@ function setNodeNote(n, text) {
   lines();
 }
 
-function sceneNumberField(n, field, label, value, step = "0.1") {
-  return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-field" data-node="${n.id}" data-field="${field}"></label>`;
+function sceneNumberField(n, field, label, value, step = "0.1", disabled = false) {
+  return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-field" data-node="${n.id}" data-field="${field}" ${disabled ? "disabled" : ""}></label>`;
 }
 
-function sceneCameraField(n, field, label, value, step = "0.1") {
-  return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-camera" data-node="${n.id}" data-field="${field}"></label>`;
+function sceneCameraField(n, field, label, value, step = "0.1", disabled = false) {
+  return `<label>${label}<input type="number" step="${step}" value="${esc(value)}" data-change="scene-camera" data-node="${n.id}" data-field="${field}" ${disabled ? "disabled" : ""}></label>`;
 }
 
 function sceneTargetOf(n) {
@@ -6114,8 +6118,139 @@ function sceneTargetOf(n) {
   return target?.k === "video" ? target : null;
 }
 
+function sceneUiDoc(n) {
+  return sceneCandidates.get(n.id)?.doc || sceneDocFromNode(n);
+}
+
+function sceneEditLocked(n) {
+  return sceneCandidates.has(n.id) || sceneAiBusy.has(n.id) || sceneBusy.has(n.id);
+}
+
+function sceneSourceStory(n) {
+  if (n.sourceStoryId) {
+    const source = get(n.sourceStoryId);
+    if (source?.k === "story") return source;
+  }
+  const stories = store.current.nodes.filter((m) => m.k === "story");
+  return stories.length === 1 ? stories[0] : null;
+}
+
+function sceneTargetPrompt(n) {
+  const target = sceneTargetOf(n);
+  if (!target) return "";
+  return (target.links || [])
+    .map((id) => get(id))
+    .filter((m) => m?.k === "text" && typeof m.text === "string" && m.text.trim())
+    .map((m) => m.text.trim())
+    .join("\n");
+}
+
+function sceneReferenceNodes(n) {
+  return store.current.nodes.filter((m) => m.k === "file" && m.sceneRefOwner === n.id);
+}
+
+function sceneAiInput(n) {
+  return el(n)?.querySelector('[data-input="scene-ai-instruction"]')?.value.trim() || "";
+}
+
+async function askSceneModel(instruction, text, refs) {
+  const cfg = await callTool("config");
+  const cloud = !isLocalUrl(cfg.base);
+  const issue = modelIssue(cfg);
+  if (issue) throw Error(issue + "，请打开模型设置");
+  if (
+    cloud &&
+    !confirm(
+      `向 ${cfg.base} 的 ${cfg.model} 发送本次场景布景请求${
+        refs?.length ? `及 ${refs.length} 张参考图` : ""
+      }，可能产生费用。`,
+    )
+  ) {
+    throw Error("已取消模型调用");
+  }
+  const answer = await prod("ai", { refs, ...cfg, instruction, text, consent: cloud });
+  return answer.text;
+}
+
+async function runSceneAiForNode(n, mode, instruction = "") {
+  if (!n || sceneAiBusy.has(n.id)) return;
+  const changing = mode === "revise" || n.sceneDoc;
+  const current = sceneCandidates.get(n.id)?.doc || sceneDocFromNode(n);
+  if (mode === "revise" && !instruction) return toast("请先写一句想让 AI 怎么改");
+  const story = sceneSourceStory(n);
+  const target = sceneTargetOf(n);
+  const contextText = sceneContextText({ scene: n, story, target, prompt: sceneTargetPrompt(n) });
+  const refs = sceneAiRefs(sceneReferenceNodes(n));
+  if (!contextText.trim() && !instruction.trim() && !refs.length) {
+    return toast("先写一句场景描述或传一张参考图");
+  }
+  const shot = sceneShotForTarget(target).shot || sceneShotForTarget(null).shot;
+  sceneAiBusy.add(n.id);
+  draw();
+  try {
+    const result = await runSceneAi({
+      mode,
+      instruction,
+      baseDoc: changing && mode === "revise" ? current : null,
+      contextText,
+      refs,
+      shot,
+      ask: askSceneModel,
+    });
+    if (!result.ok) {
+      toast("AI 布景失败 · " + (result.error || "请稍后重试"));
+      return;
+    }
+    if (!result.doc.objects.some((obj) => obj.id === sceneSelection.get(n.id))) {
+      sceneSelection.set(n.id, result.doc.objects[0]?.id);
+    }
+    sceneCandidates.set(n.id, {
+      kind: mode,
+      doc: result.doc,
+      summary: result.summary,
+      intent: result.intent,
+      warnings: result.warnings || [],
+      attempts: result.attempts,
+    });
+    toast(mode === "generate" ? "AI 场景候选已生成" : "AI 修改候选已生成");
+  } catch (error) {
+    toast("AI 布景失败 · " + (error?.message || "请稍后重试"));
+  } finally {
+    sceneAiBusy.delete(n.id);
+    draw();
+  }
+}
+
+function applySceneCandidate(n) {
+  const candidate = sceneCandidates.get(n.id);
+  if (!candidate) return;
+  const check = validateSceneDoc(candidate.doc);
+  if (!check.ok) return toast(check.issues[0] || "AI 场景候选无效");
+  snapshot();
+  n.sceneDoc = JSON.parse(JSON.stringify(check.doc));
+  n.boxes = boxesFromSceneDoc(n.sceneDoc);
+  sceneCandidates.delete(n.id);
+  if (!n.sceneDoc.objects.some((obj) => obj.id === sceneSelection.get(n.id))) {
+    sceneSelection.set(n.id, n.sceneDoc.objects[0]?.id);
+  }
+  save();
+  draw();
+  toast("已应用 AI 场景候选");
+}
+
+function discardSceneCandidate(n) {
+  if (!sceneCandidates.has(n.id)) return;
+  sceneCandidates.delete(n.id);
+  draw();
+  toast("已放弃 AI 场景候选");
+}
+
 function sceneNodeHtml(n) {
-  const doc = sceneDocFromNode(n);
+  const doc = sceneUiDoc(n);
+  const candidate = sceneCandidates.get(n.id);
+  const locked = sceneEditLocked(n);
+  const aiBusy = sceneAiBusy.has(n.id);
+  const dis = locked ? "disabled" : "";
   let selectedId = sceneSelection.get(n.id);
   if (!doc.objects.some((obj) => obj.id === selectedId)) selectedId = doc.objects[0]?.id;
   if (selectedId) sceneSelection.set(n.id, selectedId);
@@ -6142,18 +6277,18 @@ function sceneNodeHtml(n) {
     .join("");
   const fields = selected
     ? `<div class="sceneObjectFields">
-      <label>名称<input type="text" maxlength="80" value="${esc(selected.name)}" data-change="scene-field" data-node="${n.id}" data-field="name"></label>
-      <label>角色<select data-change="scene-field" data-node="${n.id}" data-field="role">${optionsHtml(SCENE_ROLE_LABELS, selected.role)}</select></label>
-      <label>形状<select data-change="scene-field" data-node="${n.id}" data-field="shape" ${selected.shape === "mannequin" ? "disabled" : ""}>${optionsHtml(SCENE_SHAPE_LABELS, selected.shape)}</select></label>
-      <label>颜色<input type="color" value="${esc(selected.color)}" data-change="scene-field" data-node="${n.id}" data-field="color"></label>
-      ${sceneNumberField(n, "center.0", "中心 X", selected.center[0])}
-      ${sceneNumberField(n, "center.1", "中心 Y", selected.center[1])}
-      ${sceneNumberField(n, "center.2", "中心 Z", selected.center[2])}
-      ${sceneNumberField(n, "size.0", "宽", selected.size[0])}
-      ${sceneNumberField(n, "size.1", "深", selected.size[1])}
-      ${sceneNumberField(n, "size.2", "高", selected.size[2])}
-      ${sceneNumberField(n, "yaw", "朝向°", selected.yaw, "1")}
-      <div class="sceneObjectActions"><button type="button" data-action="scene-duplicate" data-node="${n.id}">复制</button><button type="button" data-action="scene-delete" data-node="${n.id}">删除</button></div>
+      <label>名称<input type="text" maxlength="80" value="${esc(selected.name)}" data-change="scene-field" data-node="${n.id}" data-field="name" ${dis}></label>
+      <label>角色<select data-change="scene-field" data-node="${n.id}" data-field="role" ${dis}>${optionsHtml(SCENE_ROLE_LABELS, selected.role)}</select></label>
+      <label>形状<select data-change="scene-field" data-node="${n.id}" data-field="shape" ${selected.shape === "mannequin" || locked ? "disabled" : ""}>${optionsHtml(SCENE_SHAPE_LABELS, selected.shape)}</select></label>
+      <label>颜色<input type="color" value="${esc(selected.color)}" data-change="scene-field" data-node="${n.id}" data-field="color" ${dis}></label>
+      ${sceneNumberField(n, "center.0", "中心 X", selected.center[0], "0.1", locked)}
+      ${sceneNumberField(n, "center.1", "中心 Y", selected.center[1], "0.1", locked)}
+      ${sceneNumberField(n, "center.2", "中心 Z", selected.center[2], "0.1", locked)}
+      ${sceneNumberField(n, "size.0", "宽", selected.size[0], "0.1", locked)}
+      ${sceneNumberField(n, "size.1", "深", selected.size[1], "0.1", locked)}
+      ${sceneNumberField(n, "size.2", "高", selected.size[2], "0.1", locked)}
+      ${sceneNumberField(n, "yaw", "朝向°", selected.yaw, "1", locked)}
+      <div class="sceneObjectActions"><button type="button" data-action="scene-duplicate" data-node="${n.id}" ${dis}>复制</button><button type="button" data-action="scene-delete" data-node="${n.id}" ${dis}>删除</button></div>
     </div>`
     : "<small>还没有对象。</small>";
   const cam = doc.camera;
@@ -6173,7 +6308,7 @@ function sceneNodeHtml(n) {
     ["end.target.1", "终看 Y", cam.end.target[1]],
     ["end.target.2", "终看 Z", cam.end.target[2]],
   ]
-    .map(([field, label, value, step]) => sceneCameraField(n, field, label, value, step))
+    .map(([field, label, value, step]) => sceneCameraField(n, field, label, value, step, locked))
     .join("");
   const busy = sceneBusy.has(n.id);
   const stale = Boolean(n.sceneRender) && isSceneRenderStale(n);
@@ -6186,25 +6321,37 @@ function sceneNodeHtml(n) {
         : `参考包已就绪 · ${n.sceneRender.id}`;
   const refs = Object.fromEntries(sceneRefNodes(n).map((m) => [m.sceneRole, m]));
   const canAttach = Boolean(
-    target && n.sceneRender && !stale && !busy && refs.first && refs.last && refs.guide,
+    target && n.sceneRender && !stale && !locked && refs.first && refs.last && refs.guide,
   );
-  const renderButton = `<button type="button" class="dark" data-action="scene-render" data-node="${n.id}" ${busy || !shotInfo.shot ? "disabled" : ""}>${icon("film")}渲染参考包</button>`;
-  const exportButton = `<button type="button" data-action="scene-export" data-node="${n.id}" ${busy ? "disabled" : ""}>${icon("download")}保存 .blend</button>`;
+  const renderButton = `<button type="button" class="dark" data-action="scene-render" data-node="${n.id}" ${busy || locked || !shotInfo.shot ? "disabled" : ""}>${icon("film")}渲染参考包</button>`;
+  const exportButton = `<button type="button" data-action="scene-export" data-node="${n.id}" ${busy || locked ? "disabled" : ""}>${icon("download")}保存 .blend</button>`;
   const attachButton = `<button type="button" data-action="scene-attach" data-node="${n.id}" ${canAttach ? "" : "disabled"}>${icon("link")}接入视频节点</button>`;
+  const candidateBar = candidate
+    ? `<div class="sceneCandidateBar" role="status"><strong>AI 候选 · 未应用</strong><span class="sceneCandidateSummary">${esc(candidate.summary || "候选场景")}</span><div class="sp"></div><button type="button" class="dark" data-action="scene-candidate-apply" data-node="${n.id}" ${aiBusy ? "disabled" : ""}>应用</button><button type="button" data-action="scene-candidate-discard" data-node="${n.id}" ${aiBusy ? "disabled" : ""}>放弃</button></div>`
+    : "";
+  const aiBar = `<div class="sceneAiBar">
+      <button type="button" class="dark" data-action="scene-ai-run" data-node="${n.id}" ${aiBusy ? "disabled" : ""}>${icon("sparkles")}AI 布景</button>
+      <button type="button" data-action="scene-ai-reset" data-node="${n.id}" ${aiBusy ? "disabled" : ""}>重新搭一版</button>
+      <label class="sceneAiInstruction">告诉 AI 怎么改<input type="text" maxlength="200" placeholder="例如：左边楼加高一点，镜头推近" data-input="scene-ai-instruction" data-node="${n.id}" ${aiBusy ? "disabled" : ""}></label>
+      <button type="button" data-action="scene-ai-revise" data-node="${n.id}" ${aiBusy ? "disabled" : ""}>修改</button>
+      ${aiBusy ? '<small class="sceneAiBusy" role="status">AI 正在布景…</small>' : '<small class="sceneAiBusy" role="status"></small>'}
+    </div>`;
   return `<canvas width="400" height="232"></canvas>
+    ${candidateBar}
     <div class="scenePreviewBar"><input aria-label="预览相机时间" type="range" min="0" max="100" step="1" value="${pt}" data-input="scene-preview-t" data-node="${n.id}"><span>${pt}%</span></div>
     <small class="sceneShotInfo">参考画面：${esc(shotText)}</small>
-    <div class="workBtns">${actionBtn("work", "AI 布景", "box", { node: n.id, work: "layout" })}${exportButton}${renderButton}</div>
+    ${aiBar}
+    <div class="workBtns">${exportButton}${renderButton}</div>
     <div class="sceneRenderBar"><small class="sceneRenderState" role="status">${esc(status)}</small><div class="sp"></div>${attachButton}</div>
     <section class="sceneEditor" aria-label="场景编辑">
-      <div class="sceneSectionHead"><strong>场景对象 · ${doc.objects.length}</strong><div class="sp"></div><button type="button" data-action="scene-add-box" data-node="${n.id}">+ 体块</button><button type="button" data-action="scene-add-prop" data-node="${n.id}">+ 道具</button><button type="button" data-action="scene-add-mannequin" data-node="${n.id}">+ 人偶</button></div>
+      <div class="sceneSectionHead"><strong>场景对象 · ${doc.objects.length}</strong><div class="sp"></div><button type="button" data-action="scene-add-box" data-node="${n.id}" ${dis}>+ 体块</button><button type="button" data-action="scene-add-prop" data-node="${n.id}" ${dis}>+ 道具</button><button type="button" data-action="scene-add-mannequin" data-node="${n.id}" ${dis}>+ 人偶</button></div>
       <div class="sceneObjects">${rows}</div>
       ${fields}
       <div class="sceneCameraFields">
         <div class="sceneSectionHead"><strong>相机与运镜</strong></div>
-        <label>目标视频<select data-change="scene-target" data-node="${n.id}">${targetOptions}</select></label>
-        <label>运镜预设<select data-change="scene-camera-preset" data-node="${n.id}">${optionsHtml(SCENE_MOTION_LABELS, cam.motion)}</select></label>
-        <label>缓动<select data-change="scene-camera-easing" data-node="${n.id}">${optionsHtml({ ease_in_out: "平滑", linear: "线性" }, cam.easing)}</select></label>
+        <label>目标视频<select data-change="scene-target" data-node="${n.id}" ${dis}>${targetOptions}</select></label>
+        <label>运镜预设<select data-change="scene-camera-preset" data-node="${n.id}" ${dis}>${optionsHtml(SCENE_MOTION_LABELS, cam.motion)}</select></label>
+        <label>缓动<select data-change="scene-camera-easing" data-node="${n.id}" ${dis}>${optionsHtml({ ease_in_out: "平滑", linear: "线性" }, cam.easing)}</select></label>
         <div class="sceneCameraGrid">${cameraFields}</div>
       </div>
     </section>`;
@@ -6213,10 +6360,14 @@ function sceneNodeHtml(n) {
 function paintScene(n) {
   const canvas = el(n)?.querySelector("canvas");
   if (!canvas) return;
-  paintSceneCanvas(canvas, sceneDocFromNode(n), scenePreviewT.get(n.id) ?? 0);
+  paintSceneCanvas(canvas, sceneUiDoc(n), scenePreviewT.get(n.id) ?? 0);
 }
 
 function commitSceneDoc(n, doc, reason = "scene-edit") {
+  if (sceneCandidates.has(n.id) || sceneAiBusy.has(n.id)) {
+    toast("请先应用或放弃 AI 候选");
+    return false;
+  }
   const check = validateSceneDoc(doc);
   if (!check.ok) {
     toast(check.issues[0] || "场景数据无效");
@@ -7216,6 +7367,23 @@ document.addEventListener("click", (e) => {
     case "scene-attach": {
       const n = get(nodeId);
       return n ? attachSceneReference(n) : undefined;
+    }
+    case "scene-ai-run":
+    case "scene-ai-reset": {
+      const n = get(nodeId);
+      return n ? runSceneAiForNode(n, "generate", "") : undefined;
+    }
+    case "scene-ai-revise": {
+      const n = get(nodeId);
+      return n ? runSceneAiForNode(n, "revise", sceneAiInput(n)) : undefined;
+    }
+    case "scene-candidate-apply": {
+      const n = get(nodeId);
+      return n ? applySceneCandidate(n) : undefined;
+    }
+    case "scene-candidate-discard": {
+      const n = get(nodeId);
+      return n ? discardSceneCandidate(n) : undefined;
     }
     case "work": return director.execute(nodeId, workAct, arg);
     case "voice-measure": {

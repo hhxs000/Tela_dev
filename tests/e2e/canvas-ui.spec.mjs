@@ -1,6 +1,7 @@
 // Canvas UI regression for the Apple Blue pass: tokens, node structure, accent
 // discipline, dock sides, zoom/port alignment and button-vs-drag behaviour.
 // Run: CHROME_PATH=/path/to/chrome node tests/e2e/run.mjs
+import { defaultSceneDoc } from "../../js/scene-doc.js";
 
 const TINY =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3Crect width='16' height='9' fill='%23555'/%3E%3C/svg%3E";
@@ -13,6 +14,27 @@ const BIG_IMAGE =
 
 const PROMPT =
   "雨夜的深夜咖啡馆，窗外霓虹被雨水拉成长条。她坐在靠窗的位置，手指沿着杯口缓慢划过，抬头看向门口。手持镜头，浅景深，暖色钨丝灯与少量薄荷绿霓虹并存。镜头缓慢推近，停在眼睛的反射上。";
+
+const SCENE_AI_PLAN = {
+  version: 1,
+  summary: "雨夜街道，一个人偶和路灯",
+  archetype: "street",
+  zones: [{ id: "ground", kind: "ground" }],
+  focus: ["hero"],
+  objects: [
+    {
+      id: "hero", name: "人偶", role: "mannequin", kind: "mannequin",
+      size: [0.6, 0.45, 1.7], color: "#7fb0d0",
+      placement: [{ type: "ground" }, { type: "facing", target: "camera" }],
+    },
+    {
+      id: "lamp", name: "路灯", role: "prop", kind: "component",
+      component: { type: "streetlamp" },
+      placement: [{ type: "left_of", target: "hero", gap: 1 }],
+    },
+  ],
+  camera: { shot: "wide", move: "static", subject: "hero", side: "front" },
+};
 
 const baseNodes = () => [
   { id: "p1", k: "text", x: 40, y: 96, links: [], p: {}, note: "", text: PROMPT, width: 342 },
@@ -2455,6 +2477,104 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     eq(state.sceneExports.at(-1).scene.version, 3, "导出请求携带 v3 场景");
     ok((await page.locator("#sc .workNote").innerText()).includes(".blend"), "节点显示保存路径");
   }, { nodes: sceneRenderNodes() });
+
+  const sceneAiNodes = () => [
+    {
+      id: "sc", k: "scene", x: 40, y: 96, links: [], p: {}, idea: "雨夜街道", sourceStoryId: "s1",
+      boxes: [[0, 0, -0.1, 10, 8, 0.2], [-3, 1, 1.5, 2, 3, 3]], angle: 35,
+    },
+    {
+      id: "s1", k: "story", x: 40, y: 900, links: [], p: {},
+      idea: "一个归家的故事", cast: "小林｜黑发", scenes: "S1 雨夜街口", md: "镜头 1：雨夜远景",
+    },
+  ];
+
+  await caseRun("AI 布景先生成候选，可放弃/应用/撤销，并读取创作上下文", async (page) => {
+    await page.locator('#sc [data-action="scene-ai-run"]').click();
+    await page.locator("#sc .sceneCandidateBar").waitFor();
+    ok((await page.locator("#sc .sceneCandidateSummary").innerText()).includes("新增"), "候选显示改动摘要");
+    eq(await page.locator('#sc .sceneObjects [data-action="scene-select"]').count(), 3, "候选预览包含自动地面、人偶和路灯");
+    eq(await page.locator('#sc .sceneObjectFields [data-change="scene-field"]').first().isDisabled(), true, "候选未决时手工字段禁用");
+    eq(await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc ?? null), null, "候选未应用时不写事实源");
+    ok(globalThis.__sceneAiSeen[0].text.includes("雨夜街道"), "请求包含场景描述");
+    ok(globalThis.__sceneAiSeen[0].text.includes("一个归家的故事"), "请求包含 sourceStoryId 指向的创作方向");
+    ok(globalThis.__sceneAiSeen[0].text.includes("镜头 1：雨夜远景"), "请求包含分镜上下文");
+    ok(Array.isArray(globalThis.__sceneAiSeen[0].refs) && globalThis.__sceneAiSeen[0].refs.length === 0, "无参考图时不伪造 refs");
+
+    await page.locator('#sc [data-action="scene-candidate-discard"]').click();
+    await page.waitForFunction(() => !document.querySelector("#sc .sceneCandidateBar"));
+    eq(await page.locator('#sc .sceneObjects [data-action="scene-select"]').count(), 2, "放弃后回到原场景");
+    eq(await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc ?? null), null, "放弃不写事实源");
+
+    await page.locator('#sc [data-action="scene-ai-run"]').click();
+    await page.locator("#sc .sceneCandidateBar").waitFor();
+    await page.locator('#sc [data-action="scene-candidate-apply"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc?.version === 3);
+    eq(await page.locator("#sc .sceneCandidateBar").count(), 0, "应用后候选消失");
+    const applied = await page.evaluate(() => {
+      const n = window.telaCanvas.getNode("sc");
+      return { ids: n.sceneDoc.objects.map((o) => o.id), boxes: n.boxes.length };
+    });
+    ok(applied.ids.includes("hero") && applied.ids.includes("lamp"), "应用写入候选场景");
+    eq(applied.boxes, 3, "旧 boxes 镜像同步");
+    await page.locator('nav [data-action="undo"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc === undefined);
+    eq(await page.locator("#sc .sceneCandidateBar").count(), 0, "撤销不会留下候选");
+  }, {
+    nodes: sceneAiNodes(),
+    setup: async (page, base) => {
+      globalThis.__sceneAiSeen = [];
+      await page.route(base + "/tools/config", (route) => route.fulfill({ json: { base, model: "local-test", hasKey: false } }));
+      await page.route(base + "/prod/ai", (route) => {
+        globalThis.__sceneAiSeen.push(JSON.parse(route.request().postData() || "{}"));
+        return route.fulfill({ json: { text: JSON.stringify(SCENE_AI_PLAN) } });
+      });
+    },
+  });
+
+  await caseRun("AI 修改只改指定对象并保留手工编辑；重新搭一版也要先应用", async (page) => {
+    await page.locator('#sc .sceneObjects [data-action="scene-select"]').nth(1).click();
+    const name = page.locator('#sc [data-change="scene-field"][data-field="name"]');
+    await name.fill("手工左楼");
+    await name.blur();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.objects[1].name === "手工左楼");
+    await page.locator('#sc [data-input="scene-ai-instruction"]').fill("把右边体块改名为右楼");
+    await page.locator('#sc [data-action="scene-ai-revise"]').click();
+    await page.locator("#sc .sceneCandidateBar").waitFor();
+    ok(globalThis.__sceneAiSeen[0].text.includes("当前场景"), "修改请求带当前场景");
+    ok(globalThis.__sceneAiSeen[0].text.includes("把右边体块改名为右楼"), "修改请求带用户指令");
+    await page.locator('#sc [data-action="scene-candidate-apply"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.objects[2].name === "右楼");
+    const afterEdit = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.objects.map((o) => o.name));
+    eq(afterEdit[1], "手工左楼", "未列出的手工编辑保留");
+    eq(afterEdit[2], "右楼", "列出的对象按补丁修改");
+
+    await page.locator('#sc [data-action="scene-ai-reset"]').click();
+    await page.locator("#sc .sceneCandidateBar").waitFor();
+    const beforeResetApply = await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.objects.map((o) => o.id));
+    ok(beforeResetApply.includes("env_3"), "重新搭一版在应用前不改事实源");
+    await page.locator('#sc [data-action="scene-candidate-apply"]').click();
+    await page.waitForFunction(() => window.telaCanvas.getNode("sc").sceneDoc.objects.some((o) => o.id === "hero"));
+    ok((await page.evaluate(() => window.telaCanvas.getNode("sc").sceneDoc.objects.map((o) => o.id))).includes("ground_plane"), "重新搭一版应用后替换整场");
+  }, {
+    nodes: [{
+      id: "sc", k: "scene", x: 40, y: 96, links: [], p: {}, idea: "雨夜街道",
+      sceneDoc: defaultSceneDoc(),
+    }],
+    setup: async (page, base) => {
+      let calls = 0;
+      globalThis.__sceneAiSeen = [];
+      await page.route(base + "/tools/config", (route) => route.fulfill({ json: { base, model: "local-test", hasKey: false } }));
+      await page.route(base + "/prod/ai", (route) => {
+        calls += 1;
+        globalThis.__sceneAiSeen.push(JSON.parse(route.request().postData() || "{}"));
+        const text = calls === 1
+          ? JSON.stringify({ version: 1, summary: "把右楼改名", ops: [{ op: "update", id: "env_3", changes: { name: "右楼" } }] })
+          : JSON.stringify(SCENE_AI_PLAN);
+        return route.fulfill({ json: { text } });
+      });
+    },
+  });
 
   await browser.close();
   return counts;
