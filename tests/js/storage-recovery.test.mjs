@@ -56,6 +56,7 @@ function validDb() {
         z: 1,
         x: 0,
         y: 0,
+        artifacts: [],
         nodes: [
           { id: "a1", k: "text", x: 0, y: 0, links: [], p: {} },
           { id: "b2", k: "video", x: 455, y: 0, links: ["a1"], p: { aspect: "16:9" } },
@@ -66,6 +67,7 @@ function validDb() {
         z: 1,
         x: 0,
         y: 0,
+        artifacts: [],
         nodes: [{ id: "c3", k: "image", x: 0, y: 0, links: [], p: {} }],
       },
     ],

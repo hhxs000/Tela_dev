@@ -340,10 +340,36 @@ function normalizeNode(node, known, issues, at) {
   return out;
 }
 
+function normalizeArtifacts(value, reservedIds, issues, at) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) {
+    issues.push(`${at}.artifacts`);
+    return [];
+  }
+  const out = [];
+  const seen = new Set(reservedIds);
+  value.forEach((item, index) => {
+    if (!isPlainObject(item) || typeof item.id !== "string" || !item.id) {
+      issues.push(`${at}.artifacts.${index}`);
+      return;
+    }
+    if (seen.has(item.id)) {
+      issues.push(`${at}.artifacts.${index}.duplicate`);
+      return;
+    }
+    seen.add(item.id);
+    out.push({ ...item });
+  });
+  return out;
+}
+
 function normalizeBoard(board, issues, i) {
-  const known = new Set(board.nodes.map((n) => n.id));
+  const reserved = new Set(board.nodes.map((n) => n.id));
+  const artifacts = normalizeArtifacts(board.artifacts, reserved, issues, `board-${i}`);
+  const known = new Set([...reserved, ...artifacts.map((item) => item.id)]);
   const out = {
     ...board,
+    artifacts,
     nodes: board.nodes.map((n, j) => normalizeNode(n, known, issues, `board-${i}.node-${j}`)),
   };
   if (typeof out.title !== "string") {

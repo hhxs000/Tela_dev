@@ -17,6 +17,7 @@ export const NODE_NAMES = {
   shotset: "分镜集合",
   scene: "场景搭建",
   cut: "剪辑台",
+  whitebox: "白模建模",
 };
 
 export const NODE_GLYPHS = {
@@ -33,6 +34,7 @@ export const NODE_GLYPHS = {
   hd: "scan",
   swap: "users",
   upscale: "expand",
+  whitebox: "box",
 };
 
 // Official Studio and Mie workflows live in js/workflows.js so titles, capacity
@@ -129,6 +131,7 @@ export const isPic = (n) => Boolean(n?.path && /\.(png|jpe?g|webp|bmp)$/i.test(n
 
 export function fileTitle(n) {
   if (!n?.path) return "参考素材";
+  if (/\.blend$/i.test(n.path)) return "Blender 工程";
   if (/\.(mp4|webm|mov|mkv|avi)$/i.test(n.path)) return "视频参考";
   if (/\.(mp3|wav|flac|ogg|m4a)$/i.test(n.path)) return "音频参考";
   return "图像参考";
@@ -173,8 +176,9 @@ export function createNode(k, x, y, links = [], idGen = defaultUid) {
       attention_mode: "default",
       no_upscale: false,
     },
+    whitebox: { aspect: "16:9" },
   };
-  return {
+  const node = {
     id: idGen(),
     k,
     x,
@@ -182,6 +186,8 @@ export function createNode(k, x, y, links = [], idGen = defaultUid) {
     links: [...links],
     p: defaults[k] ? { ...defaults[k] } : {},
   };
+  if (k === "whitebox") node.whitebox = { currentRunId: "", runs: [] };
+  return node;
 }
 
 export function createBoard(k, idGen = defaultUid, names = NODE_NAMES) {
@@ -268,6 +274,10 @@ export function duplicateBoard(board) {
 
 export function isAllowedConnection(fromNode, targetKind) {
   if (!fromNode) return true;
+  // Whitebox outputs are the typed artifact ports, never the parent node id.
+  if (fromNode.k === "whitebox") return false;
+  // A .blend port is download/re-import only; it is not an image/video source.
+  if (fromNode.artifact === true && fromNode.role === "blend") return false;
   if (targetKind === "story") return !isSpecial(fromNode.k);
   if (targetKind === "shotset") return fromNode.k === "story";
   // Collection outputs can feed generation nodes that accept a prompt; they
@@ -281,6 +291,9 @@ export function isAllowedConnection(fromNode, targetKind) {
     fromNode.k === "file" && fromNode.path
       ? { 视频参考: "video", 音频参考: "audio", 图像参考: "image" }[fileTitle(fromNode)]
       : fromNode.k;
+  if (targetKind === "whitebox") {
+    return fromNode.k === "text" || type === "image" || fileTitle(fromNode) === "Blender 工程";
+  }
   if (targetKind === "hd") return type === "mie" || !!fromNode.result?.attempt_id;
   if (targetKind === "seedvr") {
     return ["video", "file", "mie", "hd", "upscale", "swap", "seedvr"].includes(type);
@@ -293,17 +306,32 @@ export function isAllowedConnection(fromNode, targetKind) {
   return !["file", "text"].includes(targetKind);
 }
 
+// Unified board lookup: nodes first, then attached artifact (port) records.
+export function findBoardEntry(board, id) {
+  if (!board || typeof board !== "object" || typeof id !== "string" || !id) return undefined;
+  const node = Array.isArray(board.nodes) ? board.nodes.find((n) => n && n.id === id) : undefined;
+  if (node) return node;
+  if (Array.isArray(board.artifacts)) {
+    return board.artifacts.find((item) => item && item.id === id);
+  }
+  return undefined;
+}
+
 export function canConnect(board, fromNode, toNode) {
   if (!fromNode || !toNode) return false;
   if (!(isGen(toNode) || toNode.k === "cut" || toNode.k === "story")) return false;
-  const byId = new Map(board.nodes.map((n) => [n.id, n]));
   const seen = new Set();
   const reaches = (node) => {
     if (!node) return false;
     if (node.id === toNode.id) return true;
     if (seen.has(node.id)) return false;
     seen.add(node.id);
-    return (node.links || []).some((id) => reaches(byId.get(id)));
+    // An artifact is the immutable output of its parent whitebox node: its
+    // dependencies are the parent's inputs, so cycles through ports are caught.
+    if (node.artifact === true && typeof node.sourceNodeId === "string") {
+      return reaches(findBoardEntry(board, node.sourceNodeId));
+    }
+    return (node.links || []).some((id) => reaches(findBoardEntry(board, id)));
   };
   if (reaches(fromNode)) return false;
   return (toNode.links || []).includes(fromNode.id) || isAllowedConnection(fromNode, toNode.k);
@@ -348,8 +376,8 @@ export function connectionRule(board, fromNode, toNode) {
 }
 
 export function toggleConnection(board, fromId, toId) {
-  const fromNode = board.nodes.find((n) => n.id === fromId);
-  const toNode = board.nodes.find((n) => n.id === toId);
+  const fromNode = findBoardEntry(board, fromId);
+  const toNode = findBoardEntry(board, toId);
   if (!canConnect(board, fromNode, toNode)) return false;
   toNode.links = toNode.links.includes(fromNode.id)
     ? toNode.links.filter((id) => id !== fromNode.id)
@@ -452,13 +480,24 @@ export function repairLegacyBoard(board) {
 
 // ---------- Images, Prompt Helpers, Clips & Scene Validation ----------
 
-export function imagesForNode(board, node, byId = new Map(board.nodes.map(n => [n.id, n]))) {
-  return (node.links || []).map((id) => byId.get(id)).filter(isPic);
+function entriesById(board) {
+  const byId = new Map();
+  for (const n of board?.nodes || []) if (n) byId.set(n.id, n);
+  for (const item of Array.isArray(board?.artifacts) ? board.artifacts : []) {
+    if (item && !byId.has(item.id)) byId.set(item.id, item);
+  }
+  return byId;
+}
+
+export function imagesForNode(board, node, byId = null) {
+  return (node.links || [])
+    .map((id) => (byId ? byId.get(id) : findBoardEntry(board, id)))
+    .filter(isPic);
 }
 
 // Build once per projection. Links and file types can change in place between draws.
 export function pictureIndex(board) {
-  const byId = new Map(board.nodes.map(n => [n.id, n]));
+  const byId = entriesById(board);
   const inputs = new Map();
   const consumers = new Map();
   for (const node of board.nodes) {
@@ -477,7 +516,7 @@ export function pictureIndex(board) {
 export function reorderPicture(board, nodeId, fromIndex, toIndex) {
   const target = board.nodes.find((n) => n.id === nodeId);
   if (!target) return false;
-  const byId = new Map(board.nodes.map((n) => [n.id, n]));
+  const byId = entriesById(board);
   const pics = imagesForNode(board, target, byId);
   if (!pics[fromIndex] || !pics[toIndex] || fromIndex === toIndex) return false;
   pics.splice(toIndex, 0, pics.splice(fromIndex, 1)[0]);
@@ -779,7 +818,7 @@ export class BoardStore {
 
   getNode(id, board = this.current) {
     const target = board && Array.isArray(board.nodes) ? board : this.current;
-    return target.nodes.find((n) => n.id === id);
+    return findBoardEntry(target, id);
   }
 
   hasRunningJobs() {
