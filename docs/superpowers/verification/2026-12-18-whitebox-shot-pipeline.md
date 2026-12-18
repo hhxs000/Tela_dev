@@ -41,6 +41,7 @@
 - 真实 Studio：Tela Studio `0.4.15`、Tela `0.5.20`；最终 `inpaint` 请求经真实 `/api/preview-cmd` `ready=true`（仅 info 帧对齐提示），真实 `/api/generate/video` → 轮询 `/api/history` → done；任务耗时约 93.5 秒。
 - 早期 `shots` 路线真实产物 `wb_...` 的 `final.mp4` 已确认近似灰模复制；其为反面证据，未用作最终交付。0.4MP inpaint 真机 OOM；0.4MP 以上不盲目重试，640×360 成功。
 - 最终成片 ffprobe：H264/yuv420p、640×352、24/1fps、120 帧、**5.000000s**、无 audio stream、631,274 字节。
+- **真实导入/精修回流验证：** 将最终样本的 `scene.blend` 经真实 `POST /prod/whitebox/assets` 上传得到 blend asset，再 `POST /prod/whitebox/jobs/import` 创建任务 `wb_1d5cf22065`：跳过大脑作者调用，受控 Blender 重新渲染约 4.5 秒，记录 `attempt-01 status=kept`，再自动走同一 inpaint 视频桥并成功返回 640×352/5.000s/120 帧/无声成片，任务状态 `succeeded/done`。说明外部 `.blend` 上传和“改完再回流出片”的实际后端路径已经跑通。
 
 ## 4. 最终交付样本（真实任务）
 
