@@ -254,7 +254,21 @@ import { createWireRenderer } from "./wires.js";
 import { createMediaImports, linkImportedFile, replaceFileMedia } from "./media-import.js";
 import { activeHistoryJobs, createHistoryActions, historyDate as dateOf, historyPath, loadHistory } from "./history.js";
 import { createJobController, jobFeedback } from "./job-lifecycle.js";
-import { materializeWhiteboxRun, reconcileWhiteboxRuns } from "./whitebox-graph.js";
+import {
+  WHITEBOX_ROLE_LABELS,
+  clearWhiteboxNodeRunState,
+  isWhiteboxArtifact,
+  materializeWhiteboxRun,
+  reconcileWhiteboxRuns,
+  removeWhiteboxNodeArtifacts,
+  staleWhiteboxLinks,
+  stripWhiteboxArtifactLinks,
+  updateWhiteboxLinks,
+  whiteboxArtifacts,
+  whiteboxLatestRun,
+  whiteboxPortsHtml,
+  whiteboxVersionLabel,
+} from "./whitebox-graph.js";
 import { createCardRenderer, createIconRenderer } from "./card-renderer.js";
 import { createLibraryController, createProviderController } from "./panel-controllers.js";
 import { createSnapshotPanel } from "./snapshots.js";
@@ -1337,10 +1351,17 @@ function removeNodes(ids) {
   if (targets.some((n) => n.job || n.busy)) return toast("请先取消任务");
   snapshot();
   const gone = new Set(targets.map((n) => n.id));
+  const removedArtifacts = [];
+  for (const n of targets) {
+    if (n.k === "whitebox" && store.current.nodes.includes(n)) {
+      removedArtifacts.push(...removeWhiteboxNodeArtifacts(store.current, n.id));
+    }
+  }
   store.current.nodes = store.current.nodes.filter((n) => !gone.has(n.id));
   store.current.nodes.forEach((n) => {
     n.links = n.links.filter((x) => !gone.has(x));
   });
+  stripWhiteboxArtifactLinks(store.current, removedArtifacts);
   if (gone.has(panel.dataset.node) && panel.classList.contains("editor")) panel.hidden = true;
   if (selected && gone.has(selected)) selected = undefined;
   for (const id of gone) marked.delete(id);
@@ -1371,6 +1392,7 @@ function duplicateNode(id) {
   delete n.managed;
   delete n.owner;
   delete n.batch;
+  if (n.k === "whitebox") clearWhiteboxNodeRunState(n);
   n.x += 38;
   n.y += 56;
   store.current.nodes.push(n);
@@ -2804,7 +2826,7 @@ function workCardHtml(n, band, grip) {
     : n.k === "script" && scriptStoryOf(store.current.nodes, n)
       ? '<span class="nodeRefs">托管 · 归属创作台</span>'
       : "";
-  return `<article id="${id}" class="workNode ${n.k}${isDeskStory(n) ? " deskSkeleton" : ""}">${band}${nodeTitle(names[n.k], kindLabel(n), id, n.k, n.k, "", titleExtra)}<div class="workBody">${body}<p class="workNote">${esc(n.note)}</p>${(n.batch?.audit || n.auditLog)?.length ? `<details><summary>审片记录</summary><pre>${esc((n.batch?.audit || n.auditLog).join("\n"))}</pre></details>` : ""}</div>${grip}</article>`;
+  return `<article id="${id}" class="workNode ${n.k}${isDeskStory(n) ? " deskSkeleton" : ""}">${band}${nodeTitle(names[n.k], kindLabel(n), id, n.k, n.k, "", titleExtra)}<div class="workBody">${body}${whiteboxLinkNoticeHtml(n)}<p class="workNote">${esc(n.note)}</p>${(n.batch?.audit || n.auditLog)?.length ? `<details><summary>审片记录</summary><pre>${esc((n.batch?.audit || n.auditLog).join("\n"))}</pre></details>` : ""}</div>${grip}</article>`;
 }
 
 // A node's workflow token names either an official workflow (group/id) or a
@@ -2907,6 +2929,7 @@ function markValidation(n, message, field = "") {
 
 function kindLabel(n) {  const p = n.p || {};
   if (n.k === "text") return "PROMPT";
+  if (n.k === "whitebox") return "GENERATE · whitebox";
   if (n.k === "file") {
     if (!n.path) return "REFERENCE";
     if (/\.(mp4|webm|mov|mkv|avi)$/i.test(n.path)) return "REFERENCE · VIDEO";
@@ -2975,9 +2998,52 @@ function legacySceneHtml(n) {
   </div>`;
 }
 
+function whiteboxLinkNoticeHtml(n) {
+  if (!n || n.k === "whitebox") return "";
+  const stale = staleWhiteboxLinks(store.current, n);
+  const dirty = Boolean(n.inputDirty);
+  if (!stale.length && !dirty) return "";
+  const labels = [...new Set(stale.map((item) => WHITEBOX_ROLE_LABELS[item.role] || item.role))].join("、");
+  const stalePart = stale.length
+    ? `<div class="wbStale" role="status"><span>上游有新版本${labels ? " · " + esc(labels) : ""}</span><button type="button" class="wbUseLatest" data-action="whitebox-use-latest" data-node="${esc(n.id)}">使用最新版本</button></div>`
+    : "";
+  const dirtyPart = dirty ? '<div class="wbInputDirty" role="status">输入已更新，旧结果未重跑</div>' : "";
+  return `<div class="wbLinkNotice">${stalePart}${dirtyPart}</div>`;
+}
+
+function whiteboxCardHtml(n, band, issue) {
+  const id = n.id;
+  const current = whiteboxLatestRun(n);
+  const summary = String(current?.summary || "").trim();
+  const failed = typeof n.failed === "string" && n.failed ? n.failed : "";
+  const hint = failed
+    ? `<p class="wbNodeError" role="alert">${esc(failed)}</p>`
+    : summary
+      ? `<p class="wbNodeSummary" title="${esc(summary)}">${esc(summary)}</p>`
+      : '<p class="wbNodeSummary muted">连接提示词与可选参考图，手动运行后生成白模与五类产物端口。</p>';
+  return `<article id="${esc(id)}" class="gen whitebox${issue ? " invalid" : ""}">${band}${nodeTitle(
+    n.note || names.whitebox,
+    kindLabel(n),
+    id,
+    "gen",
+    "whitebox",
+    "手动运行 · 产物按版本固定",
+  )}
+    <div class="wbNodeBody">
+      <div class="wbNodeMeta"><span class="badge wbVersion">${esc(whiteboxVersionLabel(n))}</span><small>画幅 ${esc(n.p?.aspect || "16:9")} · 白模 960×544 · 5 秒</small></div>
+      ${hint}
+      <div class="status">${issue ? `<div class="validationHint" role="alert">${esc(issue.message)}</div>` : ""}</div>
+      ${whiteboxPortsHtml(whiteboxArtifacts(store.current, id))}
+    </div>
+    <div class="nodeActions"><button class="run" data-action="run" data-node="${esc(id)}"><span></span></button></div>
+    <div class="port in${issue ? " missing" : ""}"></div>
+  </article>`;
+}
+
 function cardHtml(n, band, pictures) {
   const grip = resizeGrip(n);
   if (isSpecial(n.k)) return workCardHtml(n, band, grip);
+  if (n.k === "whitebox") return whiteboxCardHtml(n, band, validationIssues.get(n.id));
   const k = n.k;
   const id = n.id;
   const f = (...a) => fieldHtml(n, ...a);
@@ -3037,7 +3103,7 @@ function cardHtml(n, band, pictures) {
   const titleText = n.shot || workflowTitle(n) || names[k];
   return `<article id="${id}" class="${g ? "gen " : k === "text" ? "promptNode " : "fileNode "}${k}${issue ? " invalid" : ""}">${band}${nodeTitle(titleText, kindLabel(n), id, g ? "gen" : k, k, workflowHint(n))}${body}${
     k === "file" ? fileNumberHtml(n, pictures) : ""
-  }${
+  }${whiteboxLinkNoticeHtml(n)}${
     g
       ? `<div class="port in${issue ? " missing" : ""}"></div>`
       : n.shot && n.links.includes(n.owner)
@@ -3127,7 +3193,9 @@ function status(n, deferIcons = false) {
           ? "高清重建"
           : n.k === "mie"
             ? "生成预览"
-            : "开始生成";
+            : n.k === "whitebox"
+              ? "开始建模"
+              : "开始生成";
   const caption = runBtn.lastElementChild;
   if (caption.textContent !== label) caption.textContent = label;
   runBtn.classList.toggle("tracking", Boolean(n.busy || n.job));
@@ -3280,7 +3348,13 @@ function lines() {
     ? "hidden"
     : "visible";
 
-  renderWires(B.nodes, el, n => n.job || n.submissionId || n.busy || director.lock?.n === n, temp);
+  renderWires(
+    B.nodes,
+    el,
+    n => n.job || n.submissionId || n.busy || director.lock?.n === n,
+    temp,
+    B.artifacts || [],
+  );
 }
 
 function fit() {
@@ -3636,6 +3710,30 @@ view.addEventListener("pointerdown", (e) => {
   const a = e.target.closest("article");
   const n = a && get(a.id);
   const ctrl = e.ctrlKey || e.metaKey;
+  const wbPort = e.target.closest("[data-wb-port]");
+  if (wbPort) {
+    const artifact = get(wbPort.dataset.wbPort || "");
+    const owner = artifact?.sourceNodeId ? get(artifact.sourceNodeId) : null;
+    if (artifact && isWhiteboxArtifact(artifact) && owner?.k === "whitebox") {
+      e.preventDefault();
+      selectNodes([owner.id]);
+      temp = {
+        n: artifact,
+        reverse: false,
+        port: "",
+        wbPort: true,
+        bounds: view.getBoundingClientRect(),
+      };
+      if (document.activeElement instanceof HTMLElement && document.activeElement.matches("input, textarea, select")) {
+        document.activeElement.blur();
+      }
+      window.getSelection()?.removeAllRanges();
+      gestureId = e.pointerId;
+      view.setPointerCapture(gestureId);
+      document.body.classList.add("canvasGesture");
+      return;
+    }
+  }
   if (e.target.closest("button,input,select,textarea,video,audio,summary,label,a,[contenteditable=true]")) {
     if (n && !marked.has(n.id)) selectNodes([n.id]);
     return;
@@ -7427,6 +7525,19 @@ document.addEventListener("click", (e) => {
     case "reload-file": return reloadFile(nodeId);
     case "pick-from-menu": dismissChoices(); return pick(nodeId);
     case "run": return toggleNode(nodeId);
+    case "whitebox-use-latest": {
+      const target = get(nodeId);
+      if (!target) return;
+      snapshot();
+      const changed = updateWhiteboxLinks(store.current, target);
+      if (!changed) {
+        store.discardSnapshot();
+        return toast("没有可更新的旧版本连线");
+      }
+      draw();
+      save();
+      return toast("已改用最新版本 · 旧结果保留，请手动重跑");
+    }
     case "recheck-job": return recheckJob(nodeId);
     case "job-history":
       historyOpener = $('header [data-action="history-panel"]');

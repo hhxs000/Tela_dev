@@ -350,6 +350,26 @@ export function connectionRule(board, fromNode, toNode) {
     return { ok: false, reason: "剧本卡是托管卡：归属创作台，不参与自由连线" };
   }
   const linked = (toNode.links || []).includes(fromNode.id);
+  if (fromNode.artifact === true && !linked) {
+    if (fromNode.role === "blend") {
+      return { ok: false, reason: "Blender 工程产物仅可下载/导入，不能作为连线来源" };
+    }
+    if (fromNode.role === "guide" && !["video", "seedvr", "cut", "upscale", "swap"].includes(toNode.k)) {
+      return {
+        ok: false,
+        reason: "引导视频是视频产物，只能接到视频处理节点（Tela 视频、SeedVR2、剪辑台等）",
+      };
+    }
+    if (
+      ["first", "mid", "last"].includes(fromNode.role) &&
+      !["image", "mie", "video", "swap", "upscale", "whitebox"].includes(toNode.k)
+    ) {
+      return {
+        ok: false,
+        reason: "白模帧是图片产物，只能接到接受图片的节点（如 Tela 图片、Tela 视频）",
+      };
+    }
+  }
   if (!linked && toNode.k === "story" && storyStrictOf(board)) {
     return {
       ok: false,

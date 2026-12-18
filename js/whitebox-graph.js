@@ -299,3 +299,87 @@ export function clearWhiteboxNodeRunState(node) {
   node.whitebox = { currentRunId: "", runs: [] };
   return node;
 }
+
+export function whiteboxLatestRun(node) {
+  const runs = Array.isArray(node?.whitebox?.runs) ? node.whitebox.runs : [];
+  if (!runs.length) return null;
+  return runs.find((run) => run && run.jobId === node.whitebox?.currentRunId) || runs[runs.length - 1];
+}
+
+export function whiteboxVersionLabel(node) {
+  const runs = Array.isArray(node?.whitebox?.runs) ? node.whitebox.runs : [];
+  const current = whiteboxLatestRun(node);
+  if (!current) return "尚未运行";
+  const ordinal = Number(current.ordinal) || runs.indexOf(current) + 1;
+  return `版本 ${ordinal}/${runs.length}`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+  });
+}
+
+// Pure HTML fragment for one typed output port. Images/video carry the drag
+// handle on a non-button element; the .blend port is download-only and never
+// claims a drag attribute. Missing path/url renders an honest missing row.
+export function whiteboxPortRowHtml(artifact) {
+  const role = artifact?.role;
+  const label = WHITEBOX_ROLE_LABELS[role] || role || "产物";
+  const usable =
+    typeof artifact?.path === "string" &&
+    artifact.path &&
+    typeof artifact?.url === "string" &&
+    artifact.url;
+  const version = Number.isFinite(artifact?.versionOrdinal) ? ` · 第 ${artifact.versionOrdinal} 版` : "";
+  if (!usable) {
+    return (
+      `<div class="wbPortRow missing" data-wb-role="${escapeHtml(role)}" data-wb-artifact="${escapeHtml(artifact?.id)}">` +
+      `<span class="wbPortThumb missing"><i data-lucide="file-warning"></i></span>` +
+      `<div class="wbPortText"><b>${escapeHtml(label)}</b><small>文件缺失 · ${escapeHtml(artifact?.name || "没有可用路径")}</small></div>` +
+      `</div>`
+    );
+  }
+  const isBlend = role === "blend";
+  const isVideo = role === "guide";
+  const drag = isBlend ? "" : ' data-wb-drag="1"';
+  const title = `${label} · ${artifact.mime || ""} · ${artifact.path}${version}`;
+  const port =
+    `id="wbport-${escapeHtml(artifact.id)}" data-wb-port="${escapeHtml(artifact.id)}"${drag} role="img" title="${escapeHtml(title)}"`;
+  let thumb;
+  if (isBlend) {
+    thumb = `<div class="wbPortThumb blend" ${port} aria-label="${escapeHtml(label)}"><i data-lucide="box"></i></div>`;
+  } else if (isVideo) {
+    thumb = `<div class="wbPortThumb video" ${port} aria-label="${escapeHtml(label)}"><video src="${escapeHtml(artifact.url)}#t=0.1" muted preload="metadata" playsinline></video></div>`;
+  } else {
+    thumb = `<div class="wbPortThumb" ${port} aria-label="${escapeHtml(label)}"><img src="${escapeHtml(artifact.url)}" alt="${escapeHtml(label)}" loading="lazy" draggable="false"></div>`;
+  }
+  const download = `<a class="wbPortDownload" href="${escapeHtml(artifact.url)}" download="${escapeHtml(artifact.name || "")}" title="下载 ${escapeHtml(label)}">下载</a>`;
+  return (
+    `<div class="wbPortRow" data-wb-role="${escapeHtml(role)}" data-wb-artifact="${escapeHtml(artifact.id)}">` +
+    `${thumb}<div class="wbPortText"><b>${escapeHtml(label)}</b><small title="${escapeHtml(artifact.path)}">${escapeHtml(artifact.name || "")}${version}</small></div>${download}</div>`
+  );
+}
+
+export function whiteboxPortsHtml(artifacts) {
+  const rows = (Array.isArray(artifacts) ? artifacts : []).map(whiteboxPortRowHtml).join("");
+  if (!rows) {
+    return '<div class="wbPortsEmpty" role="note">运行成功后在这里显示 首帧 / 中帧 / 尾帧 / 引导视频 / Blender 工程</div>';
+  }
+  return `<div class="wbPorts" aria-label="白模产物端口">${rows}</div>`;
+}
+
+export function stripWhiteboxArtifactLinks(board, artifactIds) {
+  const gone = new Set(artifactIds || []);
+  if (!board || !gone.size) return 0;
+  let touched = 0;
+  for (const node of board.nodes || []) {
+    if (!Array.isArray(node.links)) continue;
+    const next = node.links.filter((id) => !gone.has(id));
+    if (next.length !== node.links.length) {
+      node.links = next;
+      touched += 1;
+    }
+  }
+  return touched;
+}
