@@ -183,6 +183,9 @@ class WhiteboxService:
         record = self._asset_record(str(asset_id))
         return self.store.asset_path_from_record(record)
 
+    def reference_paths(self, job_id: str) -> list[Path]:
+        return self._ref_paths(self._load(job_id).get("source") or {})
+
     def _asset_record(self, asset_id: str, kind: str | None = None) -> dict:
         try:
             record = self.store.asset(str(asset_id))

@@ -15,7 +15,9 @@ from backend.whitebox_brain import (
     author_from_text,
     image_data_url,
     parse_json_object,
+    review_color_from_text,
     review_from_text,
+    visual_plan_from_text,
 )
 
 
@@ -160,6 +162,103 @@ class WhiteboxBrainTests(unittest.TestCase):
         self.assertFalse(missing.available)
         with self.assertRaises(WhiteboxBrainError):
             missing.author("x", reference_paths=[], width=1, height=1, fps=24, seconds=5, frames=120)
+
+    def test_visual_plan_parser_accepts_both_key_styles_and_rejects_bad_prompts(self) -> None:
+        plan = visual_plan_from_text(
+            json.dumps(
+                {
+                    "color_prompt": "彩色真人实拍：黑长直女孩穿紫色针织外套，真实卧室木地板与自然光。",
+                    "video_prompt": "从这张彩色真人首帧继续：女孩走到床边侧身坐下，保持长相、发型、服装与房间陈设保持一致。",
+                },
+                ensure_ascii=False,
+            )
+        )
+        self.assertIn("彩色真人实拍", plan["color_prompt"])
+        self.assertIn("保持一致", plan["video_prompt"])
+        self.assertIn("raw", plan)
+        camel = visual_plan_from_text(
+            json.dumps({"colorPrompt": "彩色真人实拍照片", "videoPrompt": "从彩色首帧继续"}, ensure_ascii=False)
+        )
+        self.assertEqual(camel["color_prompt"], "彩色真人实拍照片")
+        self.assertEqual(camel["video_prompt"], "从彩色首帧继续")
+        for bad in (
+            "not json",
+            "{}",
+            json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": ""}),
+            json.dumps({"color_prompt": "灰模卧室里的女孩", "video_prompt": "从首帧继续"}),
+            json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": "未完成的3D预览"}),
+            json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": "素模人偶在跳动"}),
+            json.dumps({"color_prompt": "彩色真人实拍", "video_prompt": "x" * 1801}),
+        ):
+            with self.assertRaises(ValueError):
+                visual_plan_from_text(bad)
+
+    def test_plan_visuals_sends_original_description_and_reference_images_only(self) -> None:
+        answer = json.dumps(
+            {
+                "color_prompt": "彩色真人实拍：女孩穿紫色针织外套，黑色长发，真实卧室材质与自然光。",
+                "video_prompt": "从彩色真人首帧继续：女孩走到床边侧身坐下，保持发型服装与房间陈设保持一致。",
+            },
+            ensure_ascii=False,
+        )
+        brain = self.brain(answer)
+        result = brain.plan_visuals("一位女孩从卧室门口慢慢走到床边", [self.image])
+        self.assertIn("紫色针织外套", result["color_prompt"])
+        self.assertIn("保持一致", result["video_prompt"])
+        call = self.calls[0]
+        payload_text = json.dumps(call["payload"], ensure_ascii=False)
+        self.assertIn("一位女孩从卧室门口慢慢走到床边", payload_text)
+        self.assertIn("data:image/jpeg;base64,", payload_text)
+        self.assertNotIn("灰模作者旧摘要", payload_text)
+        self.assertNotIn("OLD_SUMMARY_MARKER", payload_text)
+        self.assertNotIn("thinking", call["payload"])
+        user = call["payload"]["messages"][-1]["content"]
+        self.assertIsInstance(user, list)
+        self.assertEqual([item["type"] for item in user], ["text", "image_url"])
+        bad = self.brain(json.dumps({"color_prompt": "灰模卧室", "video_prompt": "从首帧继续"}, ensure_ascii=False))
+        with self.assertRaises(WhiteboxBrainError):
+            bad.plan_visuals("卧室", [])
+
+    def test_review_color_parses_strict_verdict_and_sends_off_mode_images(self) -> None:
+        parsed = review_color_from_text(
+            json.dumps(
+                {"verdict": "pass", "issues": ["左腿过渡略僵"], "warnings": ["画面偏暗"]},
+                ensure_ascii=False,
+            )
+        )
+        self.assertEqual(parsed["verdict"], "pass")
+        self.assertEqual(parsed["issues"], ["左腿过渡略僵"])
+        self.assertEqual(parsed["warnings"], ["画面偏暗"])
+        self.assertIn("raw", parsed)
+        with self.assertRaises(ValueError):
+            review_color_from_text(json.dumps({"verdict": "revise"}))
+        with self.assertRaises(ValueError):
+            review_color_from_text("[]")
+
+        brain = self.brain(
+            json.dumps(
+                {"verdict": "pass", "issues": ["左腿过渡略僵"], "warnings": ["画面偏暗"]},
+                ensure_ascii=False,
+            )
+        )
+        got = brain.review_color([self.image, self.image, self.image], kind="clip")
+        self.assertEqual(got["verdict"], "pass")
+        self.assertEqual(got["issues"], ["左腿过渡略僵"])
+        call = self.calls[0]
+        self.assertEqual(call["payload"].get("thinking"), {"type": "disabled"})
+        user = call["payload"]["messages"][-1]["content"]
+        self.assertEqual(
+            [item["type"] for item in user],
+            ["text", "image_url", "image_url", "image_url"],
+        )
+        self.assertIn("成片抽帧", user[0]["text"])
+        with self.assertRaises(ValueError):
+            brain.review_color([self.image], kind="other")
+        with self.assertRaises(WhiteboxBrainError):
+            brain.review_color([], kind="still")
+        bad = self.brain(json.dumps({"verdict": "maybe"}))
+        with self.assertRaises(WhiteboxBrainError):
+            bad.review_color([self.image], kind="still")
 
 
 if __name__ == "__main__":

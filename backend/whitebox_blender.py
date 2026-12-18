@@ -107,6 +107,7 @@ def probe_video_info(path: Path, *, run_fn: RunFn | None = None) -> dict:
             duration = frames / fps
         return {
             "codec_name": str(video.get("codec_name") or "").lower(),
+            "pix_fmt": str(video.get("pix_fmt") or "").lower(),
             "width": int(video.get("width") or 0),
             "height": int(video.get("height") or 0),
             "fps": fps,

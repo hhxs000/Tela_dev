@@ -2,17 +2,29 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
+import json
+import re
+import tempfile
 import urllib.parse
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
 from aiohttp import web
 
+from backend.whitebox_brain import visual_plan_from_text
+from backend.whitebox_color import (
+    WhiteboxColorError,
+    color_metrics,
+    sample_video_frames,
+    trim_to_delivery,
+)
 from backend.whitebox_service import WhiteboxNotFoundError, WhiteboxServiceError
 from backend.whitebox_store import IMAGE_EXTENSIONS
 
 MAX_UPLOAD_BYTES = 128 * 1024 * 1024
+FINAL_KEY = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 WHITEBOX_OUTPUT_ROLES = ("first", "mid", "last", "guide", "blend")
 _MIME_BY_SUFFIX = {
     ".png": "image/png",
@@ -277,6 +289,146 @@ class WhiteboxApi:
             raise WhiteboxNotFoundError("任务不存在")
         return job
 
+    def _resolve_input(self, value: object) -> Path:
+        if self.resolve_media is None:
+            raise ValueError("未配置本地素材解析器，无法使用本地文件路径")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("缺少待处理文件路径")
+        try:
+            resolved = self.resolve_media(value)
+        except Exception:
+            raise ValueError("文件不存在或不在已接入的目录中") from None
+        path = Path(str(resolved))
+        if not path.is_file():
+            raise ValueError("文件不存在")
+        return path
+
+    async def _visual_plan(self, job_id: str) -> web.Response:
+        job = self._modeling_job(job_id)
+        if job.get("status") != "succeeded" or job.get("stage") != "done":
+            raise ValueError("只有已成功的建模任务才能生成下游提示词")
+        cached = job.get("visualPlan")
+        if (
+            isinstance(cached, dict)
+            and isinstance(cached.get("colorPrompt"), str)
+            and cached["colorPrompt"].strip()
+            and isinstance(cached.get("videoPrompt"), str)
+            and cached["videoPrompt"].strip()
+        ):
+            return web.json_response(
+                {"colorPrompt": cached["colorPrompt"], "videoPrompt": cached["videoPrompt"]}
+            )
+        description = str((job.get("source") or {}).get("description") or "")
+        try:
+            ref_paths = self.service.reference_paths(job["id"])
+            plan = await asyncio.to_thread(
+                self.service.brain.plan_visuals, description, ref_paths
+            )
+        except Exception as error:
+            raise WhiteboxServiceError("下游提示词生成失败：" + str(error)[:500]) from None
+        if not isinstance(plan, dict):
+            raise WhiteboxServiceError("下游提示词生成失败：返回为空")
+        try:
+            normalized = visual_plan_from_text(
+                json.dumps(
+                    {
+                        "color_prompt": plan.get("color_prompt") or plan.get("colorPrompt"),
+                        "video_prompt": plan.get("video_prompt") or plan.get("videoPrompt"),
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        except ValueError as error:
+            raise WhiteboxServiceError("下游提示词无效：" + str(error)) from None
+        payload = {
+            "colorPrompt": normalized["color_prompt"],
+            "videoPrompt": normalized["video_prompt"],
+        }
+        latest = self.service.get(job_id)
+        latest["visualPlan"] = payload
+        self.service.store.save(latest)
+        return web.json_response(payload)
+
+    async def _color_review(self, request: web.Request) -> web.Response:
+        payload = await self._json(request)
+        kind = str(payload.get("kind") or "")
+        if kind not in {"still", "clip"}:
+            raise ValueError("复核类型必须是 still 或 clip")
+        path = self._resolve_input(payload.get("path"))
+        if kind == "still":
+            images = [path]
+            try:
+                metrics: dict | None = color_metrics(path)
+            except Exception:
+                metrics = None
+            try:
+                result = await asyncio.to_thread(
+                    self.service.brain.review_color, images, kind=kind
+                )
+            except Exception as error:
+                raise WhiteboxServiceError("颜色复核失败：" + str(error)[:500]) from None
+        else:
+            with tempfile.TemporaryDirectory(prefix="wb-review-") as tmp:
+                try:
+                    images = sample_video_frames(path, Path(tmp))
+                except WhiteboxColorError as error:
+                    raise WhiteboxServiceError("颜色复核抽帧失败：" + str(error)[:500]) from None
+                frame_metrics: list[dict] | None
+                try:
+                    frame_metrics = [color_metrics(item) for item in images]
+                except Exception:
+                    frame_metrics = None
+                try:
+                    result = await asyncio.to_thread(
+                        self.service.brain.review_color, images, kind=kind
+                    )
+                except Exception as error:
+                    raise WhiteboxServiceError("颜色复核失败：" + str(error)[:500]) from None
+            metrics = {"frames": frame_metrics} if frame_metrics is not None else None
+        if not isinstance(result, dict) or result.get("verdict") not in {"pass", "fail"}:
+            raise WhiteboxServiceError("颜色复核返回无效结果")
+        issues = result.get("issues") or []
+        if not isinstance(issues, list):
+            issues = [str(issues)]
+        warnings = result.get("warnings") or []
+        if not isinstance(warnings, list):
+            warnings = [str(warnings)]
+        response: dict = {
+            "verdict": result["verdict"],
+            "issues": [str(item).strip() for item in issues if str(item).strip()],
+            "warnings": [str(item).strip() for item in warnings if str(item).strip()],
+        }
+        if metrics is not None:
+            response["metrics"] = metrics
+        return web.json_response(response)
+
+    async def _finalize(self, request: web.Request) -> web.Response:
+        payload = await self._json(request)
+        key = str(payload.get("key") or "")
+        if not FINAL_KEY.fullmatch(key):
+            raise ValueError("交付副本编号无效：仅支持 1–80 位字母、数字、下划线和连字符")
+        source = self._resolve_input(payload.get("path"))
+        target = self.service.store.root / "exports" / key / "final.mp4"
+        try:
+            report = await asyncio.to_thread(trim_to_delivery, source, target)
+        except WhiteboxColorError as error:
+            raise WhiteboxServiceError("交付裁剪失败：" + str(error)[:500]) from None
+        return web.json_response(
+            {
+                "path": report["path"],
+                "url": f"/prod/whitebox/exports/{key}/final.mp4",
+                "width": report["width"],
+                "height": report["height"],
+                "fps": report["fps"],
+                "frames": report["frames"],
+                "seconds": report["seconds"],
+                "hasAudio": report["hasAudio"],
+                "codec": report["codec"],
+                "pixFmt": report["pixFmt"],
+                "bytes": report["bytes"],
+            }
+        )
+
     async def _dispatch(self, request: web.Request) -> web.StreamResponse:
         tail = str(request.match_info.get("tail") or "").strip("/")
         method = request.method.upper()
@@ -353,6 +505,18 @@ class WhiteboxApi:
                     raise self._method_not_allowed(request, {"POST"})
                 job = self._modeling_job(parts[1])
                 return web.json_response(public_job(self.service.cancel(job["id"]), self.service))
+            if len(parts) == 3 and parts[2] == "visual-plan":
+                if method != "POST":
+                    raise self._method_not_allowed(request, {"POST"})
+                return await self._visual_plan(parts[1])
+        if tail == "color-review":
+            if method != "POST":
+                raise self._method_not_allowed(request, {"POST"})
+            return await self._color_review(request)
+        if tail == "finalize":
+            if method != "POST":
+                raise self._method_not_allowed(request, {"POST"})
+            return await self._finalize(request)
         if tail.startswith("asset-file/"):
             if method != "GET":
                 raise self._method_not_allowed(request, {"GET"})
@@ -363,6 +527,16 @@ class WhiteboxApi:
                 path = self.service.asset_path(asset_id)
             except ValueError:
                 raise WhiteboxNotFoundError("文件不存在") from None
+            return self._file_response(path)
+        if tail.startswith("exports/"):
+            if method != "GET":
+                raise self._method_not_allowed(request, {"GET"})
+            parts = tail.split("/")
+            if len(parts) != 3 or not FINAL_KEY.fullmatch(parts[1]) or parts[2] != "final.mp4":
+                raise WhiteboxNotFoundError("文件不存在")
+            path = self.service.store.root / "exports" / parts[1] / "final.mp4"
+            if not path.is_file():
+                raise WhiteboxNotFoundError("文件不存在")
             return self._file_response(path)
         if tail.startswith("file/"):
             if method != "GET":
