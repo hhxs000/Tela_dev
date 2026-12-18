@@ -1,0 +1,392 @@
+diff --git a/reports/2026-12-17-baseline/evidence/browser-verify.json b/reports/2026-12-17-baseline/evidence/browser-verify.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..dd0a75e84ae9627d29f84cc4507d688106fd6080
+--- /dev/null
++++ b/reports/2026-12-17-baseline/evidence/browser-verify.json
+@@ -0,0 +1,94 @@
++{
++  "base": "http://127.0.0.1:17888",
++  "profile": "/workspace/tela-test-profile",
++  "consoleErrors": [],
++  "pageErrors": [],
++  "failedRequests": [],
++  "stylesheets": [
++    {
++      "url": "/styles/style.css",
++      "status": 200
++    },
++    {
++      "url": "/styles/skins.css",
++      "status": 200
++    },
++    {
++      "url": "/styles/setup-ui.css",
++      "status": 200
++    },
++    {
++      "url": "/styles/nodes.css",
++      "status": 200
++    },
++    {
++      "url": "/styles/shell-ui.css",
++      "status": 200
++    },
++    {
++      "url": "/styles/inspector.css",
++      "status": 200
++    },
++    {
++      "url": "/styles/liquid.css",
++      "status": 200
++    },
++    {
++      "url": "/styles/studio-desk.css",
++      "status": 200
++    }
++  ],
++  "checks": {
++    "title": "Tela Canvas · 创作画布",
++    "headerVisible": true,
++    "canvasToolsVisible": true,
++    "cardsRoot": 1,
++    "scaleText": "112%",
++    "bodyFontSize": "13px",
++    "themeAttr": "light",
++    "emptyGuideHidden": true,
++    "width1024": {
++      "toolbarVisible": true,
++      "headerOverflow": false,
++      "scaleText": "112%"
++    },
++    "zoomAfter85": "95%",
++    "zoomAfterReset": "100%",
++    "prefsOpen": true,
++    "schemeOptions": [
++      "跟随系统",
++      "白天",
++      "黑夜"
++    ],
++    "fontRange": {
++      "min": "14",
++      "max": "22",
++      "value": "16"
++    },
++    "darkThemeAttr": "dark",
++    "fontNumText": "22 px",
++    "fontSizeAfter22": "13px",
++    "boardsMenuVisible": true,
++    "hasCreateBoard": 5,
++    "createBoardLabels": [
++      "新建空白项目",
++      "新建创作台",
++      "视频",
++      "二阶段",
++      "图片"
++    ],
++    "localStorageKeys": [
++      "background",
++      "canvasPalette",
++      "telaBoards",
++      "telaBoards.meta",
++      "telaSize",
++      "themeChoice"
++    ]
++  },
++  "screenshots": [
++    "canvas-1440-light.png",
++    "prefs-dark-22px.png",
++    "boards-menu.png"
++  ]
++}
+\ No newline at end of file
+diff --git "a/reports/2026-12-17-baseline/\345\237\272\347\272\277\346\212\245\345\221\212.md" "b/reports/2026-12-17-baseline/\345\237\272\347\272\277\346\212\245\345\221\212.md"
+new file mode 100644
+index 0000000000000000000000000000000000000000..680cbde72267622ff739a72e8e5f53d16c2b54d9
+--- /dev/null
++++ "b/reports/2026-12-17-baseline/\345\237\272\347\272\277\346\212\245\345\221\212.md"
+@@ -0,0 +1,285 @@
++# Tela Canvas 基线记录与第一阶段独立验收清单
++
++- 记录时间：2026-12-17（Asia/Shanghai）
++- 角色：测试工程师（独立复测，未修改业务代码、未提交）
++- 基线仓库：`https://github.com/Rafeal-Code/TelaCanvas` 分支 `handoff/telacanvas-20261217-5aaac19`
++- 基线 SHA：`5aaac19eac65ef96d1a3c5f6d7cc1e84a9841b27`
++- SHA 核对结果：`git ls-remote --heads origin handoff/telacanvas-20261217-5aaac19` 返回同一 SHA；提交标题 `test(gap): cover binding existing assets, manual scaffold, confirmation and 3D inputs`，提交时间 2026-12-17 18:27:30 +0800。克隆后工作树干净。
++
++> 平台声明：本轮全部实跑均在 Linux 沙箱完成，**Windows 未验**。下文凡是 Windows 才能成立的结论均标注“Windows 未验”，不据 Linux 结果对 Windows 行为下结论。
++
++## 1. 测试环境
++
++| 项 | 值 |
++| --- | --- |
++| 系统 | Linux 6.18.5 x86_64，glibc 2.41（非 Windows） |
++| Python | 3.13.5（venv：`/workspace/tela-test-venv`） |
++| Python 依赖 | aiohttp 3.14.3、psutil 7.2.2、Pillow 13.0.0 |
++| Node | 22.23.4 |
++| npm 依赖 | `npm ci` 安装 47 个包；playwright-core 1.66.0、biome 2.6.11、vite 8.4.3、typescript 5.9.3 |
++| 浏览器 | Google Chrome 157.0.8103.38（headless；真实二进制 `/opt/google/chrome/chrome`） |
++| 媒体工具 | FFmpeg / FFprobe 存在；Blender 不存在；无 NVIDIA GPU（`nvidia-smi` 不可用） |
++| 外部服务 | 17860 Studio、17870/8191 Mie、8192 SeedVR2 均未运行 |
++| 资源 | 约 9.8 GB 内存，磁盘剩余约 1327 GB |
++| 基线工作区 | `/workspace/tela-baseline-5aaac19`（独立克隆，未改业务代码） |
++
++隔离措施：
++
++- 单独克隆基线，不触碰团队主工作区 `TelaCanvas-17bc9dmv` 的业务文件。
++- 独立 Python venv，避免污染系统 Python。
++- 真实 CanvasHost 只绑定 `127.0.0.1:17888/17891`，数据根在沙箱 `/workspace`，不写用户 Windows 数据目录。
++- 浏览器验证使用独立 profile：`/workspace/tela-test-profile`；e2e 使用 Playwright 临时 profile。未使用用户正常浏览器 profile。
++- 未跑真实推理、未下载模型、未调用 17860/17870/8191/8192；所有外部端口均为离线。
++- 未修改、未删除 `/workspace/.uploads` 或任何用户文件。
++
++## 2. 基线结果
++
++### 2.1 汇总
++
++| 套件 | 命令 | 结果 | 备注 |
++| --- | --- | --- | --- |
++| Python 单测 | `python -m unittest discover -s tests/py -v` | **254 passed / 0 failed**（13.487s，`OK`） | Windows 相关用例为 mock，非真实 Windows |
++| JS 单测 | `node --test --test-reporter=spec tests/js/*.test.mjs` | **333 passed / 0 failed**（1.95s） | 实际用例数 333；团队知识中的“21 例”已过期 |
++| Lint | `npm run lint` | **通过**：116 文件，无修复 | biome |
++| 类型检查 | `npm run typecheck` | **通过**：39 文件，存量 0、新增 0；`tsc -p ui` 通过 | |
++| 构建 | `npm run build` | **通过**：16 modules，183ms | 生成 `.packages/ui/*` |
++| 官方 e2e | `CHROME_PATH=/opt/google/chrome/chrome npm run test:e2e` | **失败**：glass 套件第 4 个场景断言失败，运行器中止 | 见 2.2；中止后 resize legacy 未在该命令内执行 |
++| e2e 补充（跳过 glass） | 本地脚本按官方顺序跑其余 19 套件 | **15 套件通过：159 cases / 1427 assertions**；4 套件在断言处失败 | 失败项均单独复现，见 2.2 |
++| 存储恢复 e2e | E01–E12 | **12 cases / 146 assertions 全通过** | 含 E07 旧版画布加载 |
++| 视觉 e2e | S01–S10 | **10 截图 / 34 assertions 全通过** | |
++| legacy resize | `node tests/legacy/resize-test.cjs --mock` | **通过**：mie/hd/swap/upscale/seedvr/story/script/deskcard/shotset/scene/cut | mock，非真实引擎 |
++
++### 2.2 e2e 失败项（基线现状，Linux 环境；Windows 未验）
++
++官方命令在 glass 套件中止，其余套件未执行；为拿到完整基线，另用同一基线、同一 Chrome、跳过 glass 补跑其余套件。以下 5 项均可单独复现：
++
++1. **glass：10 节点手势期间不逐帧重绘 WebGL 玻璃** — 实际 `1`，期望 `0`（`tests/e2e/glass.spec.mjs:254`）。
++   - 单跑 `runGlassSuite` 同样失败；前 3 个 glass 场景通过。
++   - 事实记录：headless + SwiftShader 渲染路径下平移/滚轮手势期间多出 1 次 `drawArrays`。是否与 headless/软件渲染有关需 Windows 复核，本轮不作为新版缺陷结论。
++2. **shell-ui：最窄视口中的未保存警告和全部入口均可操作** — `false !== true`。
++   - 定位：320px 宽下，header 无横向溢出（scrollWidth = clientWidth = 302），`#saved` 文本完整，可见按钮均可点；失败来自 `#overviewBtn` 仍为 `hidden`（宽 0）。该按钮由 `deskHasOverview()` 控制，该用例 fixture 无创作台故事，按钮按逻辑隐藏。
++3. **dock：bottom-1536 全部节点可用** — 选择器按钮数 `13 !== 11`。
++   - 实际 13 项：提示词、参考素材、Tela 视频、Tela 图片、Mie 二阶段、Tela 角色替换、Tela 超分辨率、SeedVR2 · 视频超分、创作台、剧本卡、创作台卡片、场景搭建、剪辑台。
++4. **import-retry：strict mode violation** — 文本“需要先生成或从历史导入 Mie 预览”同时命中 2 个元素：`div.validationHint[role=alert]` 与 `div#toast[role=status]`。
++5. **preferences：切页和滚动时弹窗、导航及关闭按钮位置不变** — 几何位置差：实际 `54` vs 期望 `44`（弹窗/导航/关闭按钮坐标），推测与 Linux 字体度量有关，需 Windows 复核。
++
++补充：上述 4 个套件（shell-ui、dock、import-retry、preferences）在“单独起 mock host、单独浏览器”下仍复现，排除套件顺序耦合。其余 15 个套件、存储 E01–E12、视觉 S01–S10 全通过。
++
++### 2.3 真实 CanvasHost（17888）与关键页面
++
++启动：`/workspace/tela-test-venv/bin/python server.py`（真实 `backend.server.run_host`，不是 mock）。
++
++| 检查 | 结果 |
++| --- | --- |
++| `GET /` | 200，标题 `Tela Canvas · 创作画布` |
++| 8 个 CSS（style/skins/nodes/setup-ui/shell-ui/inspector/liquid/studio-desk） | **全部 200** |
++| 关键 JS（app/board-graph/engines/director/setup-view） | 全部 200 |
++| `/ports`、`/paths`、`/setup/check`、`/metrics` | 200 |
++| `/graph`（无 `sid`） | 400，符合缺参预期 |
++| `/native`（17891） | 503 `Studio 连接已关闭`：本机未运行 17860 Studio，属环境缺失，不是页面故障 |
++| 控制台错误 / pageerror / 失败请求 | 0 / 0 / 0 |
++| 页面结构 | header、`#canvasToolsNav`、`#cards` 均渲染；空画布引导不遮挡编辑 |
++| `#scale` 初始值 | 112%（按视口适应） |
++| 1024×768 | 工具栏可见，无横向溢出 |
++| 85% 缩放 | `100%` 点一次 `−` 后为 `85%`（`−` 的倍率是 0.85） |
++| 明暗模式 | 设置项：跟随系统/白天/黑夜；切到黑夜后 `<html data-theme="dark">` |
++| 界面字号 | 范围 14–22；设为 22 时 `--size: 22px`、`#fontNum` 显示 `22 px`；header 按钮字号固定 14px（未随 `--size` 变化） |
++| 项目总览/新建入口 | 菜单可见，5 个新建入口：新建空白项目、新建创作台、视频、二阶段、图片 |
++| 隔离 profile 内 localStorage 键 | `background`、`canvasPalette`、`telaBoards`、`telaBoards.meta`、`telaSize`、`themeChoice` |
++| `/ports` 基线值 | `{17860:false, 17870:false, 8191:false, 8192:false, 17888:true, 17891:true}` |
++| `/setup/check` | `blender:false`、`gpu:[]`、`seed:false`、外部服务均 false；`ffmpeg/ffprobe:true` |
++
++页面证据：[1440 浅色](evidence/canvas-1440-light.png)、[1024 浅色](evidence/canvas-1024-light.png)、[1024 + 22px](evidence/canvas-1024-22px.png)、[深色 + 22px](evidence/prefs-dark-22px.png)、[项目总览](evidence/boards-menu.png)、[浏览器检查 JSON](evidence/browser-verify.json)。
++
++## 3. 第一阶段独立验收清单
++
++执行约定：
++
++- 每条都在**隔离 profile + 隔离测试画布**执行，不写用户正常浏览器；结束后删除/导出隔离画布。
++- “基线状态”只描述本轮在 5aaac19 上看到的事实，**未实现的新版能力不下缺陷结论**。
++- 每条同时记录“模拟结果”（mock host）与“实机结果”（真实 17888），分开报告。
++- 未执行或环境不成立的条目标“未验证”，不以推断代替结果。
++
++### AC-01 空台 → 四镜 → 拉出/收回
++
++步骤：
++
++1. 在隔离 profile 打开 17888，项目总览 → 新建创作台，得到空台。
++2. 手动加 4 个镜头（“镜头”按钮 4 次），逐镜填写提示词、时长、画幅；确认镜号 1–4。
++3. 拉出：把剧本卡、分镜卡、素材卡分别拖到画布，确认成为独立浮卡；台内仍能定位/编辑。
++4. 收回：把浮卡拖回或执行收回动作，确认恢复台内简洁排版。
++5. 刷新页面，重复检查镜号、卡片类型、数据。
++
++预期：4 镜齐全且编号连续；拉出/收回不产生重复节点或丢字段；收回后台内不残留浮卡；刷新后状态一致。
++
++判定证据：DOM 中 4 行镜号 + 每类卡片数量；`window.telaCanvas.getBoard().nodes` 的节点 id/kind/owner/deskCard；刷新前后 JSON 对比。
++
++基线状态：代码已有“新建创作台 / 镜头 / 拆出本镜 / 全部拆出 / 拆出选中”等入口；canvas-ui 套件中“剧本卡阅读/编辑/保存，放到画布后收回”“分镜卡与素材卡……拖到画布可再收回”通过。**“空台→四镜→拉出→收回”整链本轮未单独执行，未验证。**
++
++### AC-02 只拆第 2 镜
++
++步骤：
++
++1. 在 AC-01 的四镜台上，只点第 2 行的“拆出本镜”。
++2. 检查画布新增节点数量、名称、归属；第 1/3/4 行仍显示“拆出本镜”，第 2 行变为“定位镜头节点”。
++3. 再点一次第 2 行，确认不重复建节点。
++4. 把第 2 镜节点连到视频节点，检查提示词、时长、画幅（必要时分辨率）是否写入。
++
++预期：只新增第 2 镜对应节点；其它 3 镜不受影响；重复点击不重复生成；下游收到第 2 镜参数而不是第 1 镜。
++
++判定证据：节点 id/kind/owner、镜头键；下游节点 `p` 参数；DOM 行状态。
++
++基线状态：canvas-ui 用例“每行拆出本镜只生成第2镜节点，手动连线让现有视频实际收到提示词/时长/画幅”在基线上通过（该套件 81 cases / 773 assertions）。
++
++### AC-03 手动拖小圆球接视频
++
++步骤：
++
++1. 在 100% 和 85% 缩放下，从镜头/卡片的输出端口（小圆球）拖到视频节点输入端口。
++2. 拖动过程中检查连线是否跟随指针、松开空白处是否取消。
++3. 连接成功后检查连线端点与端口圆心、端口状态、下游参数。
++4. 拖动节点/缩放/平移后再次检查端点对齐；断开后重连一次。
++
++预期：连接成功且持久化；线头与端口圆心偏差不超过 1px（或团队约定阈值）；松手空白处不误连；拖动端口不带动整卡。
++
++判定证据：`getBoundingClientRect()` 与 SVG 线端点坐标比对；`links`/端口绑定数据；截图（100%、85%、深浅各一张）。
++
++基线状态：canvas-ui“端口拖线建立连接”“85% 缩放端口与连线端点对齐”通过；`grabMode` 默认“顶部专用拖动条”，可切“整个标题栏”。新版实现后需在同一清单上复测。
++
++### AC-04 刷新恢复
++
++步骤：
++
++1. 完成 AC-01–AC-03 后按 F5；再次刷新一次。
++2. 检查画布、节点、连线、端口、拆分状态、视口、选中态与刷新前一致。
++3. 检查保存状态提示不阻塞编辑；异常存储时出现可操作的保护提示。
++
++预期：刷新后无丢节点/断线/重复节点；镜头表与视频参数一致；存储异常时不清空原存档、不覆盖。
++
++判定证据：刷新前后 `telaBoards` JSON 对比；截图；控制台无 pageerror。
++
++基线状态：存储恢复 E01–E12 全通过（含 E06 正常编辑保存刷新一致、E07 旧版画布加载成功、E08 读取失败提示、E12 配额不足保留重试）；快照套件“保存失败仍完成轮询 / 未保存 / 重试 / 导出导入 / 刷新恢复”通过。
++
++### AC-05 重叠两卡：输入与顶部拖动条
++
++步骤：
++
++1. 放两张可编辑卡片并部分重叠。
++2. 分别点击上层卡片的输入框、被遮挡区域露出的下层卡片输入框，确认焦点进入正确卡片。
++3. 用上层卡片顶部拖动条拖动，确认只移动该卡；拖动条以外的输入区不触发整卡拖动。
++4. 切换设置“拖动节点：顶部专用拖动条 / 整个标题栏”，各重复一次。
++5. 在 85% 与 22px 字号下重复。
++
++预期：输入不串卡、不因重叠导致无法聚焦；顶部拖动条始终可点且不遮挡输入；两种拖动模式下行为可预期；缩放/字号变化后仍成立。
++
++判定证据：`document.activeElement` 归属；卡片 `getBoundingClientRect()` 前后变化；输入值写回对应节点。
++
++基线状态：`grabMode` 两种模式存在，默认“顶部专用拖动条”；“点击按钮不会带动节点”“拖动节点后撤销回原位”通过。**“重叠两卡 + 输入 + 两种拖动条”组合本轮未单独执行，未验证。**
++
++### AC-06 1024 宽 / 85% 缩放 / 深浅模式 / 22px 字号
++
++步骤：
++
++1. 视口设为 1024×768：检查 header、工具栏、缩放条、检查器/弹层不横向溢出、按钮可点、面板不互相遮挡。
++2. 复位 100% 后点一次 `−` 到 85%：检查百分比、端口/连线对齐、文字不被裁切；再检查 22px 字号下的 85%。
++3. 设置切“白天/黑夜/跟随系统”，各检查 1024 与 1440、85% 与 100%、22px。
++4. 检查字号滑杆 14–22、`--size` 实际生效、长中文标签不撑破卡片/弹窗。
++
++预期：无横向滚动；关键入口全部可点；线头对齐；两种主题下对比度可读；22px 下不溢出、不截断、不遮挡。
++
++判定证据：`scrollWidth <= innerWidth`、元素矩形的视口包含关系、`elementFromPoint` 命中；`--size` 计算值；截图矩阵。
++
++基线状态：1024 宽工具栏可见且无横向溢出；100% → 85% 可复现；白天/黑夜切换生效；22px 写入 `--size: 22px` 且 `#fontNum` 显示 22 px；header 按钮字号固定 14px。**“1024 + 85% + 深浅 + 22px”四者组合及溢出检查本轮未完整执行，未验证。**
++
++### AC-07 端口四态可辨
++
++步骤：
++
++1. 用 mock `/ports` 分别返回：未检测、检测中、已连接、离线/异常（按新版定义的四态）。
++2. 检查服务灯/端口行的图形、颜色、图标或文字差异；不只靠颜色区分。
++3. 检查每态的可访问名称/tooltip，键盘可达。
++4. 真实 17888 上只做“外部服务全离线”和“仅 17888/17891 在线”两态，不启动真实推理服务。
++
++预期：四态在浅色、深色、22px、1024 宽下均可辨；状态变更后 15s 轮询或手动刷新能更新；不误报已连接。
++
++判定证据：DOM class/文本/aria-label；截图四态对照；`/ports` 原始 JSON。
++
++基线状态：当前 `serviceLight` 只有三态 `online / partial / offline`；`/ports` 返回各端口布尔值。**“四态”属于新版要求，基线未实现，本轮不据此下缺陷结论。**
++
++### AC-08 线头对齐
++
++步骤：
++
++1. 在 100%、85%、112%（初始适应值）下，对每条连线读取 SVG 端点与对应端口圆心坐标。
++2. 拖动/缩放/平移/调整节点大小后重复。
++3. 深浅模式下各检查一次。
++4. 记录最大偏差与样本数。
++
++预期：所有线头与端口圆心偏差在约定阈值内（建议 ≤1px）；无悬空线头、无错位到卡片边缘。
++
++判定证据：自动化坐标比对结果；局部放大截图。
++
++基线状态：canvas-ui“85% 缩放端口与连线端点对齐”通过。**新版权限、端口形态变化后需重跑同一测量。**
++
++### AC-09 旧画布副本无损进入新版
++
++步骤：
++
++1. 从旧版导出画布 JSON（`export-backup`）或复制旧版 `localStorage.telaBoards`，保留原始文件与哈希。
++2. 在隔离 profile 的新版中导入该副本（导入画布 JSON / 迁移入口）。
++3. 对比：节点数、节点 id/kind、坐标 x/y/z、links、端口绑定、创作台/分镜/素材字段、镜号与镜头键。
++4. 刷新后再次对比；导出新版 JSON 与旧版逐字段比对（允许版本号/新增默认字段，但不得丢字段或改 id）。
++5. 另用损坏 JSON 验证：拒绝导入且不覆盖当前存档。
++
++预期：旧副本可进入新版，画布结构与镜头数据无损；刷新后一致；损坏副本不破坏现有存档。
++
++判定证据：导入前后 JSON diff；节点/链接计数；截图；E01/E05 同类保护用例。
++
++基线状态：E04“导出原始数据与下载内容逐字节一致”、E07“旧版画布加载成功”通过；legacy resize mock 的 `story/script/deskcard/shotset/scene/cut` 均 ok。**新版迁移入口尚未实现，本轮不对新版下结论；旧版副本与新版的对比需在新版上执行。**
++
++## 4. 复现命令
++
++```bash
++# 基线
++git clone https://github.com/Rafeal-Code/TelaCanvas.git tela-baseline-5aaac19
++cd tela-baseline-5aaac19
++git checkout --detach 5aaac19eac65ef96d1a3c5f6d7cc1e84a9841b27
++python3 -m venv /workspace/tela-test-venv
++/workspace/tela-test-venv/bin/pip install -r requirements.txt
++npm ci
++
++# 单测 / 静态检查
++/workspace/tela-test-venv/bin/python -m unittest discover -s tests/py -v
++node --test --test-reporter=spec tests/js/*.test.mjs
++npm run lint && npm run typecheck && npm run build
++
++# 真实宿主（17888 / 17891）
++/workspace/tela-test-venv/bin/python server.py
++
++# e2e（使用真实 Chrome 二进制，不能用 /usr/local/bin/google-chrome 包装器）
++CHROME_PATH=/opt/google/chrome/chrome npm run test:e2e
++
++# legacy
++node tests/legacy/resize-test.cjs --mock
++```
++
++环境提示：`/usr/local/bin/google-chrome` 是只接受 URL 的包装器，Playwright 传启动参数会报 `Cannot open managed browser`；必须用 `/opt/google/chrome/chrome`。这是本轮 e2e 首次失败的原因，属环境问题，已改用真实二进制。
++
++## 5. 结论与边界
++
++- 基线可重复运行：Python 254 通过、JS 333 通过、lint/typecheck/build 通过；存储与视觉 e2e 全通过。
++- e2e 在 Linux headless Chrome 157 下稳定复现 5 项失败（glass 1 项 + 功能套件 4 项）。这些是**当前基线的环境相关结果**：Windows 未验，均不作为新版缺陷结论，待 Windows 或实现者环境复测对照。
++- 真实 CanvasHost 17888 页面、8 个 CSS、关键 JS、`/ports`、`/setup/check` 均正常；`/native` 503 仅因本机没有 17860 Studio。
++- 未验证：真实 Windows CanvasHost、真实 Tela/Mie/SeedVR2 推理、Blender/GPU 路径、模型安装、`/native` 成功代理、新版四态端口与新迁移入口。
++- 测试隔离：独立克隆、独立 venv、独立 Chrome profile、独立测试画布；未污染用户正常浏览器与用户文件。
++
++## 6. 证据
++
++- [Python 测试日志](evidence/py.log)
++- [JS 测试日志](evidence/js.log)
++- [lint](evidence/lint.log)、[typecheck](evidence/typecheck.log)、[build](evidence/build.log)
++- [官方 e2e 日志（glass 中止）](evidence/e2e.log)
++- [补跑 e2e 日志（跳过 glass，含 4 个失败项与 15 个通过套件）](evidence/e2e-no-glass.log)
++- [legacy resize mock 日志](evidence/legacy-resize.log)
++- [真实宿主浏览器检查 JSON](evidence/browser-verify.json)
++- 截图：[1440 浅色](evidence/canvas-1440-light.png)、[1024 浅色](evidence/canvas-1024-light.png)、[1024 + 22px](evidence/canvas-1024-22px.png)、[深色 + 22px](evidence/prefs-dark-22px.png)、[项目总览](evidence/boards-menu.png)

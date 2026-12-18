@@ -1,0 +1,44 @@
+{
+  "updated_at": "2026-12-18T11:12:00+08:00",
+  "last_round": "2026-12-18 11:00",
+  "note": "branch -> last reported head sha; do not re-interpret unchanged branches",
+  "repos": {
+    "Rafeal-Code/TelaCanvas": {
+      "main": "ff47853",
+      "feat/studio-desk-canvas-overnight": "d1432b8",
+      "feat/studio-desk-phase1": "e819d91",
+      "feat/storyboard-node": "95d53ba",
+      "feat/storyboard-tt106": "185c440",
+      "handoff/telacanvas-20261217-5aaac19": "5aaac19",
+      "desk-782cb35": "b73ce7b",
+      "desk-e106598": "bfa8b46",
+      "desk-d26cd96": "e3c9ce0",
+      "2026-12-15-studio-0.5.0-workflows": "331d9de",
+      "trae/agent-25dd4b7efaae9545": "c6a89d7",
+      "trae/agent-3df7c7146344ff6f": "ff47853",
+      "trae/agent-46740bd37cedbede": "3b98e53",
+      "trae/agent-4dc4df681eddd899": "8e2e0a9",
+      "trae/agent-68961d711947cbb5": "9ef3477",
+      "trae/agent-9d9a2f7b130da3c7": "86c0eb6",
+      "trae/agent-b63e8d35443f0ae3": "6e79d5b",
+      "trae/agent-ca3f101235b49968": "ff47853",
+      "trae/agent-d0e8def6e119ea47": "16075b8",
+      "trae/agent-d94268085236e892": "72ecbd2",
+      "trae/agent-edce77278529886b": "2fa8f4c"
+    },
+    "TT-106/TelaCanvas": {
+      "main": "612c262",
+      "integration/rc1": "36d0fdc",
+      "local/liquid-glass-ui": "f7b3277",
+      "explore/long-video": "f99020e",
+      "trae/agent-1baf67577692d103": "3c23b4d"
+    },
+    "hhxs000/Tela_dev": {
+      "main": "2eea848",
+      "fix/restore-six-part-structure": "99bd646",
+      "trae/agent-fadd1b8c62981f44": "92d4a7e",
+      "trae/agent-408f9141114d6920": "6dee313",
+      "trae/agent-39ddc287dee32636": "d6363d3"
+    }
+  }
+}

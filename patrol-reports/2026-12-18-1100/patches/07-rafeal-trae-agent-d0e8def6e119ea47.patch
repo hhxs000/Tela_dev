@@ -1,0 +1,531 @@
+diff --git a/design-audit/index.html b/design-audit/index.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..03e8fe41f51293b3056a9c06a7f0e35c96f9a35d
+--- /dev/null
++++ b/design-audit/index.html
+@@ -0,0 +1,525 @@
++<!doctype html>
++<html lang="zh-CN">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>Tela Canvas · 创作台重构 · 第一阶段设计验收清单</title>
++<style>
++  :root {
++    --ink: #1d1d1f;
++    --ink-2: #4b5565;
++    --muted: #667085;
++    --line: #dfe3ea;
++    --bg: #f4f6f9;
++    --sheet: #ffffff;
++    --blue: #0071e3;
++    --blue-soft: #eaf3ff;
++    --ok: #146644;
++    --ok-soft: #e9f7f0;
++    --warn: #8a4b00;
++    --warn-soft: #fff5dd;
++    --danger: #a11d30;
++    --danger-soft: #fdecef;
++  }
++  * { box-sizing: border-box; }
++  body {
++    margin: 0;
++    background: var(--bg);
++    color: var(--ink);
++    font: 14px/1.65 "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
++  }
++  main { max-width: 1180px; margin: 0 auto; padding: 40px 28px 80px; }
++  header.hero {
++    background: #fff;
++    border: 1px solid var(--line);
++    border-radius: 18px;
++    padding: 26px 28px;
++    box-shadow: 0 10px 30px -24px rgba(16,24,40,.35);
++  }
++  .eyebrow { color: var(--blue); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
++  h1 { font-size: 26px; line-height: 1.3; margin: 8px 0 10px; letter-spacing: -.01em; }
++  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
++  .chip {
++    font-size: 12px; color: var(--ink-2); background: #f1f4f8;
++    border: 1px solid #e3e8ef; border-radius: 999px; padding: 3px 9px;
++  }
++  .chip b { color: var(--ink); }
++  h2 { font-size: 20px; margin: 40px 0 12px; letter-spacing: -.01em; }
++  h3 { font-size: 15px; margin: 24px 0 8px; }
++  p { margin: 8px 0; }
++  .lede { color: var(--ink-2); }
++  .grid { display: grid; gap: 14px; }
++  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++  .card {
++    background: var(--sheet); border: 1px solid var(--line); border-radius: 14px;
++    padding: 16px 18px;
++  }
++  .card h3 { margin-top: 0; }
++  .card p:last-child { margin-bottom: 0; }
++  .kpi { font-size: 12px; color: var(--muted); }
++  .kpi b { display: block; font-size: 22px; color: var(--ink); line-height: 1.2; margin-bottom: 4px; }
++  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
++  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid #eef1f5; }
++  th { background: #f8fafc; color: var(--ink-2); font-size: 12px; font-weight: 700; white-space: nowrap; }
++  tr:last-child td { border-bottom: 0; }
++  .table-wrap { border: 1px solid var(--line); border-radius: 12px; overflow: auto; }
++  code {
++    font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px;
++    background: #f2f5f9; border-radius: 4px; padding: 1px 4px;
++  }
++  .tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
++  .t-ok { color: var(--ok); background: var(--ok-soft); }
++  .t-warn { color: var(--warn); background: var(--warn-soft); }
++  .t-bad { color: var(--danger); background: var(--danger-soft); }
++  .t-info { color: #1c4f92; background: var(--blue-soft); }
++  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }
++  .legend span { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
++  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
++  figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
++  figure img { display: block; width: 100%; height: auto; }
++  figcaption { padding: 9px 11px; font-size: 12px; color: var(--muted); border-top: 1px solid #eef1f5; }
++  figcaption b { color: var(--ink); }
++  ul.checklist { list-style: none; margin: 8px 0 0; padding: 0; }
++  ul.checklist li {
++    display: grid; grid-template-columns: 18px 1fr; gap: 8px;
++    padding: 7px 0; border-bottom: 1px dashed #e7ebf1;
++  }
++  ul.checklist li:last-child { border-bottom: 0; }
++  ul.checklist input { margin: 4px 0 0; }
++  ul.checklist b { font-weight: 600; }
++  .callout {
++    border-left: 3px solid var(--blue); background: #f7fbff;
++    border-radius: 0 10px 10px 0; padding: 12px 14px; margin: 14px 0;
++  }
++  .callout.bad { border-left-color: var(--danger); background: #fff7f8; }
++  .callout.warn { border-left-color: #d18b00; background: #fffbf0; }
++  .callout p:first-child { margin-top: 0; }
++  .callout p:last-child { margin-bottom: 0; }
++  .small { font-size: 12px; color: var(--muted); }
++  .nowrap { white-space: nowrap; }
++  footer { margin-top: 48px; color: var(--muted); font-size: 12px; }
++  @media (max-width: 860px) {
++    .grid.two, .grid.three, .shots { grid-template-columns: minmax(0, 1fr); }
++    main { padding: 20px 14px 60px; }
++  }
++  @media print {
++    body { background: #fff; }
++    main { max-width: none; padding: 0; }
++    .card, .hero { box-shadow: none; }
++    figure { break-inside: avoid; }
++  }
++</style>
++</head>
++<body>
++<main>
++
++<header class="hero">
++  <div class="eyebrow">只读设计审查 · 第一阶段</div>
++  <h1>Tela Canvas · 创作台重构：可执行验收清单与风险点</h1>
++  <p class="lede">审查对象：线框图六个画面 + 设计说明；对照基线 <code>handoff/telacanvas-20261217-5aaac19</code>（SHA <code>5aaac19eac65ef96d1a3c5f6d7cc1e84a9841b27</code>）的 <code>js/</code>、<code>styles/</code>、全局设置与工作空间代码。本报告只给结论、验收项与风险，不提供替代设计稿，不修改仓库代码、不提交、不推送。</p>
++  <div class="meta">
++    <span class="chip">审查日期 <b>2026-12-17</b></span>
++    <span class="chip">基线 <b>5aaac19</b></span>
++    <span class="chip">视口 <b>1280×800 / 1024×768</b></span>
++    <span class="chip">缩放 <b>fit / 100% / 85%</b></span>
++    <span class="chip">字号 <b>16px / 22px</b></span>
++    <span class="chip">模式 <b>浅色 / 深色</b></span>
++  </div>
++</header>
++
++<h2 id="verdict">0. 结论摘要</h2>
++
++<div class="grid three">
++  <div class="card kpi"><b>5</b>个 P0 结构阻塞：台面模型、卡片摆放状态、卡片端口、首屏可读性、22px 字号失效。</div>
++  <div class="card kpi"><b>3</b>项已具备：卡片独立创建、旧大页签退出新建但保留旧读取、至少保留一个工作空间与删除保护。</div>
++  <div class="card kpi"><b>6</b>处线框与设计文档自相矛盾，需先拍板再实现。</div>
++</div>
++
++<div class="callout bad">
++  <p><b>不能按“照线框改样式”进入阶段一。</b>基线 5aaac19 的创作台是<strong>画布上的 story 节点</strong>，三张卡片是<strong>右侧独立的画布节点</strong>；线框要求的是<strong>视口内浮动台面 + 台内卡片架 + 拖出/收回</strong>。两者不是同一套布局与状态模型，先做视觉微调会返工。</p>
++  <p>建议第一阶段先冻结 5 个决策（见第 5 节第 1–5 条），再按第 3 节清单验收；否则“拖到画布”“收回”“端口四态”“22px”都无法给出客观通过标准。</p>
++</div>
++
++<p>已具备、可直接复用的能力：手册条 + 输入框 + 五类素材接口 + 手动创建三类卡（<code>js/creation-desk.js:13-33</code>、<code>js/app.js:3960-3988</code>、<code>js/app.js:3834-3845</code>）；剧本结构化编辑且不暴露格式标记（<code>js/script-doc.js</code>）；素材缺口分支的生成/素材库/上传/跳过与“回到分镜”（<code>js/app.js:3628-3663</code>）；工作空间菜单、运行任务阻断删除、至少保留一个（<code>js/app.js:1772-1778</code>）；旧 <code>story</code> 节点仍走旧渲染（<code>js/app.js:4117-4142</code>）。</p>
++
++<h2 id="evidence">1. 证据与方法</h2>
++
++<div class="table-wrap">
++<table>
++  <thead><tr><th>项</th><th>做法</th><th>结论强度</th></tr></thead>
++  <tbody>
++    <tr>
++      <td>线框六个画面</td>
++      <td>逐屏阅读 <code>wireframe.html</code> 的 DOM/CSS，并在 1440×900 与 1024×768 渲染截图；核对设计文档 A.2 的排版数值与 E 阶段划分。</td>
++      <td><span class="tag t-ok">已验证</span></td>
++    </tr>
++    <tr>
++      <td>基线前端</td>
++      <td>从 origin 取回 <code>5aaac19</code> 并解包到临时目录，静态核对 <code>js/app.js</code>（9405 行）、<code>styles/studio-desk.css</code>（1567 行）、<code>js/creation-desk.js</code>、<code>js/script-doc.js</code>、全局设置与 board 预设。</td>
++      <td><span class="tag t-ok">已验证（代码）</span></td>
++    </tr>
++    <tr>
++      <td>渲染核对</td>
++      <td>用本机 Chromium 无头模式加载基线页面，通过 <code>window.telaCanvas</code> 注入“已生成三张卡”的同一场景（剧本 2 场、分镜 3 镜、素材 3 项），在 1280/1024、fit/100%/85%、浅/深、16/22px 下截图并读取 DOM 尺寸。注入只写浏览器 localStorage，不改仓库。</td>
++      <td><span class="tag t-ok">已验证（渲染）</span></td>
++    </tr>
++    <tr>
++      <td>工作区检出差异</td>
++      <td>当前工作区 HEAD 为 <code>ff47853</code>，与要求的 <code>5aaac19</code> 内容不同（工作区缺少 <code>styles/studio-desk.css</code>、<code>js/shot-row.js</code> 等）。因此本报告所有行号均指 <code>5aaac19</code> 解包副本，不对应当前工作区行号。</td>
++      <td><span class="tag t-warn">受阻 / 已声明</span></td>
++    </tr>
++    <tr>
++      <td>未覆盖</td>
++      <td>未在 Windows 真实浏览器 + 17888/17860/17870/8191/8192 服务链路下跑真实 AI 生成；未做真实鼠标拖拽、输入法、触控板、Zoom 85% 下的连续拖放。相关结论标为静态推断或待验。</td>
++      <td><span class="tag t-warn">受阻</span></td>
++    </tr>
++  </tbody>
++</table>
++</div>
++
++<div class="legend">
++  <span><span class="tag t-ok">已验证</span> 截图或 DOM 实测</span>
++  <span><span class="tag t-info">静态</span> 代码/样式推断</span>
++  <span><span class="tag t-warn">假设</span> 需产品确认</span>
++  <span><span class="tag t-bad">受阻</span> 环境或基线不可得</span>
++</div>
++
++<h3>实测数值（同一注入场景）</h3>
++<div class="table-wrap">
++<table>
++  <thead><tr><th>指标</th><th>1280×800</th><th>1024×768</th><th>说明</th></tr></thead>
++  <tbody>
++    <tr><td>启动后自动 fit 缩放</td><td>0.3398（≈34%）</td><td>0.3772（≈38%）</td><td>三卡 + 台面同时入画；13px 正文实际约 4.4px / 4.9px，不可读</td></tr>
++    <tr><td>100% 时创作台节点</td><td colspan="2">560×324</td><td>新建时写入 <code>width: 560</code>，覆盖 CSS 的 640/880 默认宽</td></tr>
++    <tr><td>100% 时剧本卡 / 正文列</td><td colspan="2">426px / 426px（内边距后 342px）</td><td>16px/1.8，约 26 字/行；线框设计值为 620–680px</td></tr>
++    <tr><td>100% 时分镜卡 / 表格</td><td colspan="2">686px / 665px（min-width 660px）</td><td>素材列固定 64px；素材胶囊无样式，文字溢出到“拆出”列</td></tr>
++    <tr><td>端口可视尺寸</td><td colspan="2">16×16px</td><td>命中区同为 16px；85% 时约 13.6px，低于 24×24 目标</td></tr>
++    <tr><td>顶部拖动条</td><td colspan="2">高 16px，可见横条 4px</td><td><code>.dragBand</code>；卡片头光标为 grab，但 band 模式下不响应拖动</td></tr>
++    <tr><td>22px 设置后的主界面</td><td colspan="2">body 13px、卡片 13px、剧本正文 16px</td><td>设置只把 <code>--size</code> 置为 22px；主界面被 13px 规则覆盖</td></tr>
++    <tr><td>22px 设置后的设置对话框</td><td colspan="2">19px</td><td><code>--pref-text</code> 跟随 <code>--size</code>，与主界面不同步</td></tr>
++    <tr><td>1024×768 设置对话框</td><td colspan="2">800×720，内容 718</td><td>接近满高，底部“管理素材库 / 新建 Ref”被裁切</td></tr>
++  </tbody>
++</table>
++</div>
++
++<h2 id="screens">2. 六个画面逐项结论</h2>
++
++<div class="table-wrap">
++<table>
++  <thead><tr><th>画面</th><th>线框主张</th><th>基线 5aaac19 现状</th><th>判定</th></tr></thead>
++  <tbody>
++    <tr>
++      <td>01 初始态</td>
++      <td>台面 940px 居中悬浮：手册条 → 16px 输入 → 五素材接口 → 手动创建；无节点、无卡片、无格式标记。</td>
++      <td>内容层级齐（手册、输入、素材接口、note），但整块是 560px 宽的 <code>story</code> 节点，带节点标题、菜单、调整大小手柄；新建即落节点，画布非空。发送按钮为产品蓝，线框为近黑。</td>
++      <td><span class="tag t-bad">形态不符</span><br><span class="small">层级：部分通过</span></td>
++    </tr>
++    <tr>
++      <td>02 生成后</td>
++      <td>三张卡在台内，370px + 1fr，一屏最多 3 张；每卡 1 个主操作 + 来源切换 + 更多。</td>
++      <td>三张卡是台面右侧的三个独立节点，纵向堆叠；剧本卡 426、分镜卡 686、素材卡 386；无“台内/画布”区分；分镜表素材胶囊在 100% 下已与“拆出”列重叠。</td>
++      <td><span class="tag t-bad">不符</span></td>
++    </tr>
++    <tr>
++      <td>03 卡片拖到画布</td>
++      <td>台内卡片架（标“画布上”）+ 投放区 + 画布卡片 + 右侧 13px 输出端口；只改位置不改归属；拖回/按钮/键盘三种收回。</td>
++      <td>没有 <code>placement</code>、没有台内卡片架、没有投放区、没有“收回创作台”、卡片上没有任何端口；卡片本来就是画布节点，只能整体拖动或删除。归属 <code>owner</code> 已存在，但只用于数据回写。</td>
++      <td><span class="tag t-bad">未实现</span></td>
++    </tr>
++    <tr>
++      <td>04 剧本编辑模式</td>
++      <td>语义块编辑，无 Markdown/六段标记；场标题、对白、声音结构化控件；阅读列 620–680px。</td>
++      <td><code>scriptDoc</code> 结构、块类型切换、对白角色/情绪、粘贴清洗均已有，界面不显示标记；但阅读/编辑列宽仅 342–426px，约为线框的 55–63%。</td>
++      <td><span class="tag t-warn">基本符合</span><br><span class="small">宽度与 22px 待定</span></td>
++    </tr>
++    <tr>
++      <td>05 素材缺口分支</td>
++      <td>从分镜卡展开的分支面板；逐缺口 AI 生成/素材库/上传/跳过；“回到分镜”定位；不阻塞主线。</td>
++      <td>已实现：缺口徽标、展开面板、逐项生成/素材项/素材库/上传/跳过、全部生成、回到分镜；状态由节点/索引派生，不另存副本。</td>
++      <td><span class="tag t-ok">符合</span><br><span class="small">窄屏与 22px 待验</span></td>
++    </tr>
++    <tr>
++      <td>06 工作空间切换</td>
++      <td>工作空间菜单、新建创作台/空白画布、重命名、复制、导出、删除；删除前列节点/卡片数；共享素材库。</td>
++      <td>菜单、最近访问、复制、导出/导入、删除确认、运行任务阻断、至少一个空间均已实现；重命名上限 60 字（线框 1–40），没有显式“保存/Ctrl+S”。</td>
++      <td><span class="tag t-warn">部分符合</span></td>
++    </tr>
++  </tbody>
++</table>
++</div>
++
++<h2 id="checklist">3. 第一阶段验收清单（可执行）</h2>
++
++<p class="small">使用方式：每条都有“验收动作 + 通过标准”。未拍板的项先不勾选，决策记录附在阶段一启动单上。截图统一用同一场景（2 场剧本、3 镜分镜、3 项素材，2 必需 1 可选）。</p>
++
++<h3>A. 空台信息层级（主动作 / 标题 / 正文 / 高级设置；1024 与 22px）</h3>
++<ul class="checklist">
++  <li><input type="checkbox"><span><b>A1 初始态只渲染四层。</b>动作：新建创作台后截图。标准：手册条、输入框、五素材接口、note 四层存在；无剧本/分镜/素材卡、无空占位卡、无 Markdown/参数。<br><span class="small">现状：内容四层已在；但仍是 560px 节点且画布非空，见 A2。</span></span></li>
++  <li><input type="checkbox"><span><b>A2 台面形态先定案。</b>动作：产品确认台面是“视口浮层”还是“画布节点”。标准：若浮层，则新建后 <code>nodes: []</code>、台面不随画布缩放；若节点，则线框与设计文档同步改为节点形态，并删除“台面视口坐标”描述。<br><span class="small">现状：基线 <code>createStudioBoard</code> 写入 1 个 story 节点（<code>js/board-graph.js:210-227</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>A3 主动作唯一且用苹果蔚蓝。</b>动作：截取初始态并标注唯一主按钮。标准：发送为唯一高强调主按钮，颜色取 <code>--action</code>（浅 <code>#0071e3</code> / 深 <code>#0a84ff</code>）；“手动创建”为次级文本按钮；线框若保留近黑 <code>#1a1e25</code>，需在设计 token 中明确它是“主按钮”还是“墨色”。<br><span class="small">现状：基线 .deskSend 用 <code>--action</code>（<code>styles/studio-desk.css:133-145</code>）；线框用 <code>#1a1e25</code>（<code>wireframe.html:249-252</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>A4 标题层级可辨。</b>动作：初始态截图。标准：工作空间名在工作台顶栏，台面内不出现与输入框竞争的同级大标题；“操作手册”保持 13px/600 以下，不被读成页面标题；正文 16px，辅助 12–13px。<br><span class="small">现状：基线台面内只有手册条，无产品标题；顶栏名 13px/600。线框同样没有台面标题，需确认这是有意。</span></span></li>
++  <li><input type="checkbox"><span><b>A5 1024×768、100% 下长中文可读。</b>动作：1024×768、100%、输入一段 60 字中文并生成三卡，截图。标准：输入占位不换行超过 2 行；五个素材 chip 不裁切、不出现横向滚动；剧本正文每行 ≥15 个汉字；分镜提示词列每行 ≥12 个汉字；无文字压线/重叠。<br><span class="small">现状：基线 fit 仅 38%，三卡场景正文实际约 5px；必须点“100%”后才可读，但 100% 下画布内容会超出视口（截图 05）。</span></span></li>
++  <li><input type="checkbox"><span><b>A6 1024 窄屏形态明确。</b>动作：1024×768 与 1023×768 各截一张。标准：按设计文档“小于 1024 变底部全宽抽屉”给出实际断点、抽屉高度、卡片列数、分镜表滚动方式；1024 本身属于哪一侧必须写清。<br><span class="small">现状：线框只有 1280 固定台面（940/1160/620），1024 直接右侧裁切（截图 02）；基线没有抽屉，只有 fit 缩放。</span></span></li>
++  <li><input type="checkbox"><span><b>A7 22px 字号真正生效且不破版。</b>动作：设置 14 → 22px，逐一截图初始态/三卡/分镜表/设置页。标准：正文、卡片标题、表格、按钮同步放大（或明确只放大阅读区并在设置中写明）；1024 下无横向溢出、无文字裁切、表格列不被压到每列 2–3 字。<br><span class="small">现状：22px 只改变 <code>--size</code>，主界面仍 13px，设置对话框 19px；<code>styles/style.css:3986-3992</code> 覆盖了 <code>:831-838</code>。</span></span></li>
++  <li><input type="checkbox"><span><b>A8 高级设置有入口。</b>动作：初始态寻找模型/参数入口。标准：至少有一个明确入口（顶栏“服务/设置”或台面“更多”），且不要求先建卡；线框未画，需补决策记录。<br><span class="small">现状：全局设置有“提示词模型”，但台面无入口；线框初始态也没有。</span></span></li>
++  <li><input type="checkbox"><span><b>A9 深浅模式各截一张初始态。</b>标准：输入框边框、占位文字、手册条、chip 在两种模式下对比度 ≥4.5:1（正文）/≥3:1（边框图标）；深色下不出现纯白卡片或不可见分隔线。</span></li>
++</ul>
++
++<h3>B. 卡片拖到画布与收回（只改位置不改归属）</h3>
++<ul class="checklist">
++  <li><input type="checkbox"><span><b>B1 有且只有一个摆放状态。</b>动作：把剧本卡从台内拖到画布。标准：持久化字段为 <code>cards[type].placement = "desk" | "canvas"</code> + <code>x/y/order</code>；同一时刻只存在一份卡片 DOM，不出现“台内一份 + 画布一份”。<br><span class="small">现状：无 placement 字段，卡片始终是画布节点；<code>data-docked="node"</code> 是硬编码（<code>js/app.js:3599/3715/3754</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>B2 拖动只改位置与顺序。</b>动作：拖出后刷新、再拖回。标准：<code>ownerId</code> 不变；剧本/分镜/素材内容仍写回同一个宿主；不产生副本节点；<code>cards</code> 之外的创作数据不变。<br><span class="small">现状：归属 <code>owner</code> 已有（<code>js/creation-desk.js:148-176</code>），但没有摆放切换，无法验证。</span></span></li>
++  <li><input type="checkbox"><span><b>B3 三种收回路径。</b>动作：分别用投放区、标题栏“收回创作台”、键盘 Alt+←。标准：三条路径都回到台内最后位置；Esc/失焦取消不写历史；移动 <4px 视为点击。<br><span class="small">现状：均未实现。</span></span></li>
++  <li><input type="checkbox"><span><b>B4 撤销与恢复。</b>动作：拖出 → Ctrl+Z → Ctrl+Y → 刷新。标准：每次投放只记一次快照；撤销恢复 placement 与坐标；刷新后台内按 order、画布按 x/y 复原。</span></li>
++  <li><input type="checkbox"><span><b>B5 三类卡独立创建、无顺序门禁。</b>动作：新空间只建素材卡；另一个只建分镜卡；再只建剧本卡。标准：三种都能单独出现并编辑；不要求先有剧本；素材卡可最先建。<br><span class="small">现状：已支持（<code>js/app.js:3834-3845</code>、<code>js/creation-desk.js:45-55</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>B6 台内卡片架反映画布卡片。</b>动作：拖出一张后截图。标准：台内仍列出该卡并标记“画布上”；台内/画布上数量正确；点击可定位。<br><span class="small">现状：无卡片架；卡片节点始终在画布上。</span></span></li>
++  <li><input type="checkbox"><span><b>B7 1024 与 85% 下拖放判定正确。</b>动作：1024×768、画布 85%，从台内拖到画布再拖回。标准：落点用世界坐标换算，不因缩放产生偏移；投放区热区包含 24px 容差；卡片不会被放到视口外。</span></li>
++  <li><input type="checkbox"><span><b>B8 删除卡片只清摆放、不删内容。</b>动作：删除剧本卡后重新创建。标准：内容仍在，可恢复；恢复不产生重复版本；删除可撤销。</span></li>
++</ul>
++
++<h3>C. 卡片边缘端口四态、线头对齐与拖动条抢点击</h3>
++<ul class="checklist">
++  <li><input type="checkbox"><span><b>C1 卡片上确有端口。</b>动作：把分镜卡放到画布并截图。标准：至少分镜卡右侧有输出端口；是否给剧本/素材卡输入口、是否允许自由连线，必须先拍板；台内卡片不显示端口。<br><span class="small">现状：卡片无任何端口；<code>workCardHtml</code> 只渲染 band/title/body/grip（<code>js/app.js:4176-4177</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>C2 四态可辨且不只靠颜色。</b>动作：截取正常/悬停/可接入/已接入四张。标准：四态在填充、描边、外环、尺寸或图标上至少两项不同；深色下同样成立；色盲模拟下仍可分。<br><span class="small">现状：只有 normal/hover；<code>.port.missing</code> 只在生成节点上移除/添加（<code>js/app.js:4259-4260</code>），没有 connectable/connected 类。<code>styles/nodes.css:898-905</code>。</span></span></li>
++  <li><input type="checkbox"><span><b>C3 命中区 ≥24×24。</b>动作：用 85% 缩放在端口边缘点击/拖线。标准：视觉圆点可 14–16px，但命中热区 ≥24×24（透明扩边或伪元素）；85% 下仍可稳定命中。<br><span class="small">现状：命中区 = 16px；85% ≈13.6px，低于 WCAG 2.5.8 的 24px。</span></span></li>
++  <li><input type="checkbox"><span><b>C4 深浅模式对比达标。</b>动作：取端口描边/填充与卡片底色计算对比度。标准：非文本 ≥3:1；浅色当前 <code>--wire #7c8a9c</code> 对白底约 3.2:1（临界），深色 <code>#5ac8fa</code> 充足；四态不得有一态掉到 3:1 以下。<br><span class="small">现状：<code>styles/style.css:2605</code>、<code>:2778-2784</code>、<code>:3575-3581</code>。</span></span></li>
++  <li><input type="checkbox"><span><b>C5 线头在缩放/调整大小后对齐。</b>动作：85% 连接分镜卡 → 调整卡片宽高 → 平移画布。标准：线头始终贴住端口中心，误差 ≤1px；卡片左右两端都按端口 DOM 实测，不以卡片中心代替。<br><span class="small">现状：源端支持 <code>data-port-id</code> 实测，目标端固定为卡片高度一半（<code>js/wires.js:14-37</code>）；若线框端口固定在顶部 132px，会错位。</span></span></li>
++  <li><input type="checkbox"><span><b>C6 顶部拖动条与端口/按钮解耦。</b>动作：改完拖动条后截图并点击端口、卡头按钮。标准：端口仍显示且可拖线；编辑/镜头/更多按钮仍可点；拖动条不覆盖卡头第一行。<br><span class="small">现状：band 高 16px、z-index 1（<code>styles/style.css:2144-2169</code>）；卡头按钮在 padding 之后，目前不重叠，但 band 加高就会压住按钮。</span></span></li>
++  <li><input type="checkbox"><span><b>C7 拖动 affordance 与真实手柄一致。</b>动作：100% 与 85% 下观察卡头光标并拖动。标准：可拖动处显示 grab 且确实可拖；不可拖处不显示 grab；可见手柄 ≥24×24 或 band ≥24px 且有 hover 提示。<br><span class="small">现状：<code>.deskCardHead</code> 光标 grab（<code>styles/studio-desk.css:302-321</code>），但 band 模式下只有 16px 的 <code>.dragBand</code> 能拖；<code>.deskGrip</code> 只有 CSS、无 DOM。</span></span></li>
++  <li><input type="checkbox"><span><b>C8 连线规则与卡片一致。</b>动作：尝试分镜卡连 shotset、素材卡连创作台。标准：只允许线框定义的关系；拒绝时给出与 <code>connectionRule</code> 一致的文案；不产生悬空线。<br><span class="small">现状：规则是 story→shotset（<code>js/board-graph.js:342-371</code>），卡片尚不在规则内。</span></span></li>
++  <li><input type="checkbox"><span><b>C9 85% 下端口状态可抓住。</b>动作：85% 浅/深各截四态。标准：正常态圆点 ≥12px 可视；悬停光环 ≥20px；可接入/已接入在 50cm 观察距离下仍可区分；不依赖 1px 细线。</span></li>
++</ul>
++
++<h3>D. 全局设置外观页（三分组 / 稳定标签 / 统一主题网格 / 22px）</h3>
++<ul class="checklist">
++  <li><input type="checkbox"><span><b>D1 三个分组存在且顺序固定。</b>动作：打开外观页截图。标准：依次为“主题”“画布与交互”“高级外观”，每组有标题与分隔；组内不再混入无关开关。<br><span class="small">现状：无分组；顺序是 明暗模式/液态玻璃 → 主题皮肤 → 经典配色 → 自定义配色 → 界面字号/工具栏位置/拖动节点/画布背景（<code>js/app.js:5737-5760</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>D2 稳定标签，一名一义。</b>标准：字体（或“界面字号”只能二选一）、工具栏位置、节点拖动方式、背景；不得同时出现“主题皮肤/经典配色/自定义配色”三套叫法指同一件事。<br><span class="small">现状：字号叫“界面字号”，拖动叫“拖动节点”，背景叫“画布背景”；主题拆成“主题皮肤”+“经典配色”。</span></span></li>
++  <li><input type="checkbox"><span><b>D3 主题卡统一网格。</b>动作：外观页截图并量卡片。标准：7 张主题卡同列宽、同预览高度、同圆角、同标签基线；列数在 1024/1280 下明确（3 或 4 或自适应）；<code>aria-pressed</code> 与键盘可达保留。<br><span class="small">现状：新皮肤 3 列（168.7px，预览高 40px）、经典配色 4 列（124.5px，预览高 24px）；<code>styles/style.css:1510-1512</code>、<code>:2913-2937</code>、<code>styles/setup-ui.css:79</code>。</span></span></li>
++  <li><input type="checkbox"><span><b>D4 归属明确。</b>标准：明暗模式、液态玻璃、显示画布装饰、显示“启动托管”入口各自归入上述三组之一，并在验收单上写明；不得把“显示启动托管”塞在配色标题行。<br><span class="small">现状：“显示「启动托管」入口”与“经典配色”同一行（<code>js/app.js:5746</code>），截图中已挤在主题卡旁。</span></span></li>
++  <li><input type="checkbox"><span><b>D5 22px 下外观页可完整操作。</b>动作：1024×768、22px 打开外观页。标准：不出现内容被底部裁切；需要滚动时底部动作按钮可达；标签不破词、不压到控件；滑块当前值可读。<br><span class="small">现状：对话框 800×720、内容 718，底部动作被裁（截图 09）。</span></span></li>
++  <li><input type="checkbox"><span><b>D6 高级外观默认折叠且可回退。</b>标准：“自定义配色与动效”在高级组内，默认关闭；保留“还原预设/撤销还原/导出/导入”；展开后不与主题网格抢层级。</span></li>
++  <li><input type="checkbox"><span><b>D7 对比度/焦点/目标尺寸。</b>标准：分组标题、说明文字 ≥4.5:1；控件边框 ≥3:1；焦点环 2px + 2px offset；所有下拉/按钮命中 ≥32×32。<br><span class="small">现状：焦点环已有（<code>styles/style.css:1535-1538</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>D8 深浅模式与 85% 不影响设置页。</b>标准：设置页不随画布缩放；深浅两套截图；液态玻璃开启时仍满足对比度。</span></li>
++</ul>
++
++<h3>E. 旧版大页签创作台：退出“新建”，保留旧画布读取</h3>
++<ul class="checklist">
++  <li><input type="checkbox"><span><b>E1 新建入口不再产生旧大页签。</b>动作：从节点菜单、导演“新建创作”、工作空间“新建创作台”各建一次。标准：三者都得到新骨架（<code>deskSkeleton</code>），不出现旧分镜/素材大页签。<br><span class="small">现状：已验证三条插入路径都设置 <code>deskSkeleton = true</code>（<code>js/app.js:2011</code>、<code>:4851</code>、<code>:7872</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>E2 旧存档可读可编辑。</b>动作：导入一份只有旧 <code>story</code> 节点（无 <code>deskSkeleton</code>）的备份。标准：仍渲染旧页签/托管区；可编辑、保存、继续生成；不被自动转成新卡片；不丢 <code>script/md/assets</code>。<br><span class="small">现状：旧分支保留（<code>js/app.js:4117-4142</code>），迁移函数不动 story（<code>js/board-graph.js:428-474</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>E3 旧素材连线仍可读。</b>标准：旧画布的 story 素材连线不被 <code>storyStrict</code> 清掉，显示“旧版素材连线”提示；新画布仍禁止素材连入。<br><span class="small">现状：已有提示分支（<code>js/app.js:4119-4130</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>E4 备份往返不丢新字段。</b>动作：导出 → 导入 → 再导出。标准：<code>deskSkeleton/deskCards/scriptDoc/owner/links</code> 原样保留；旧 <code>story</code> 不被改写；未知字段保留。</span></li>
++  <li><input type="checkbox"><span><b>E5 “新建创作台”不再落节点（若 A2 选浮层）。</b>标准：新空间 <code>nodes: []</code>，画布为空；旧“空白项目”仍可选。<br><span class="small">现状：仍创建 story 节点（<code>js/board-graph.js:210-227</code>），与“初始态画布为空”冲突。</span></span></li>
++  <li><input type="checkbox"><span><b>E6 卡片节点失去宿主时降级。</b>标准：删除宿主后，画布上的 script/deskcard 显示“原创作台已删除，这张卡片只保留位置”，可单独删除，不报错。<br><span class="small">现状：已有降级文案（<code>js/app.js:4147/4152</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>E7 删除保护与保底。</b>标准：运行中任务/托管时禁止删除；仅剩 1 个时禁止删除；确认框列出节点/卡片数；不删共享素材。<br><span class="small">现状：已验证（<code>js/app.js:1772-1778</code>、<code>:1780-1795</code>）。</span></span></li>
++</ul>
++
++<h3>F. 跨项回归（每个阶段末都跑）</h3>
++<ul class="checklist">
++  <li><input type="checkbox"><span><b>F1 截图矩阵。</b>标准：1280×800 与 1024×768 × fit/100%/85% × 浅/深 × 16/22px，共 16 张同场景截图；文件名含场景、视口、缩放、主题、字号。</span></li>
++  <li><input type="checkbox"><span><b>F2 中文排版。</b>标准：左对齐、不两端对齐；正文行高 1.6–1.8；长中文不被压成每行 3–4 字；标点不出现在行首；数字用 tabular-nums。</span></li>
++  <li><input type="checkbox"><span><b>F3 键盘与焦点。</b>标准：Tab 可走完设置页三组；卡片手柄聚焦后可用 Alt+←/→ 收回/拖出；Esc 关闭弹层；焦点环可见。</span></li>
++  <li><input type="checkbox"><span><b>F4 动效与降级。</b>标准：卡片拖出/收回 180ms；<code>prefers-reduced-motion</code> 下取消位移；不因动效影响拖放判定。</span></li>
++  <li><input type="checkbox"><span><b>F5 保存与冲突。</b>标准：拖放后 1s 内标记已保存；刷新恢复；多标签页冲突走现有暂停/冲突副本流程；不静默覆盖。<br><span class="small">现状：自动保存已有；显式 Ctrl+S 未实现（键盘只处理 Ctrl+Z/Y，<code>js/app.js:5221-5228</code>）。</span></span></li>
++  <li><input type="checkbox"><span><b>F6 不改旧画布行为。</b>标准：旧 board 的节点、连线、托管、导出全量回归；新字段缺省时不影响旧逻辑。</span></li>
++</ul>
++
++<h2 id="risks">4. 风险清单</h2>
++
++<div class="table-wrap">
++<table>
++  <thead><tr><th>级别</th><th>风险</th><th>触发条件 / 影响</th><th>证据</th></tr></thead>
++  <tbody>
++    <tr>
++      <td><span class="tag t-bad">P0</span></td>
++      <td>台面模型未定</td>
++      <td>一边按浮层做拖放，一边保留 story 节点；导致两套坐标、两套 fit、两套卡片生命周期。直接阻塞 B/C 全部验收。</td>
++      <td>截图 03；<code>js/board-graph.js:210-227</code>；<code>js/app.js:3971</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-bad">P0</span></td>
++      <td>没有 placement 状态，卡片就是节点</td>
++      <td>实现“拖回台面”时容易复制卡片 DOM/数据，出现台内与画布双份；撤销、保存、缺口分支各自指向不同副本。</td>
++      <td><code>js/creation-desk.js:148-176</code>；<code>js/app.js:3599</code>；全仓无 <code>placement</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-bad">P0</span></td>
++      <td>卡片无端口，四态无实现</td>
++      <td>现在只有生成节点端口；补卡片端口后，若沿用目标端“卡片中心”算法，线头会错位；85% 下 16px 命中区不可用。</td>
++      <td><code>js/app.js:4176-4177</code>；<code>js/wires.js:14-37</code>；<code>styles/nodes.css:898-905</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-bad">P0</span></td>
++      <td>首屏 fit 后不可读</td>
++      <td>三卡场景 1280 fit 34%、1024 fit 38%，13px 正文实际 4–5px；用户会先看到“糊成一片”的创作台，误判产品坏了。</td>
++      <td>截图 03、05；实测 scale 0.3398/0.3772</td>
++    </tr>
++    <tr>
++      <td><span class="tag t-bad">P0</span></td>
++      <td>22px 字号是“假设置”</td>
++      <td>主界面被 13px 规则固定，22px 只放大设置对话框等局部；验收若只看设置页会误判通过，实际画布/卡片完全没放大。</td>
++      <td><code>styles/style.css:831-838</code> vs <code>:3986-3992</code>；<code>styles/setup-ui.css:3</code>；实测 body 13 / prefs 19</td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P1</span></td>
++      <td>分镜表素材列溢出</td>
++      <td>素材列 64px，<code>.deskMatPill</code> 无任何 CSS；100% 下“角色·林默/场景·站台”已压到“拆出本镜”按钮上，85% 更严重，可能误点拆出。</td>
++      <td>截图 04、06；<code>styles/studio-desk.css:586-588</code>；<code>js/app.js:3671</code>；全仓无 <code>.deskMatPill</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P1</span></td>
++      <td>拖动条不可见、affordance 错位</td>
++      <td>band 仅 16px 高、可见 4px；卡头光标是 grab 但 band 模式下拖不动；修 band 时若加高会覆盖卡头按钮；若用隐藏 title 实现会把端口一起隐藏。</td>
++      <td><code>styles/style.css:2144-2169</code>；<code>js/app.js:5016-5021</code>；<code>styles/studio-desk.css:302-321</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P1</span></td>
++      <td>外观页无分组、主题卡两套网格</td>
++      <td>用户找不到“字号/工具栏/拖动/背景”；7 个主题被拆成 3+4 两组、两种高度；改分组会牵动已有偏好键与截图基线。</td>
++      <td>截图 08；<code>js/app.js:5737-5760</code>；<code>styles/style.css:1510-1512/2913-2937</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P1</span></td>
++      <td>1024×768 + 22px 设置页裁切</td>
++      <td>对话框高 720（视口 768），内容 718，底部动作不可见；用户无法完成“管理素材库/新建 Ref”。</td>
++      <td>截图 09；实测 800×720</td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P1</span></td>
++      <td>主色与主按钮不一致</td>
++      <td>产品苹果蓝 <code>#0071e3/#0a84ff</code>；线框 accent <code>#0066cc</code>、主按钮近黑 <code>#1a1e25</code>。照线框实现会偏离“苹果蔚蓝主色”。</td>
++      <td><code>styles/style.css:2605/2630</code>；<code>wireframe.html:16/249-252</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P1</span></td>
++      <td>设计文档引用过期</td>
++      <td>设计文档基线是 <code>f78d8a8</code>，行号与 <code>5aaac19</code> 不一致（如 changeBoard 文档写 1184，实际 1934）；实施者会改错位置。</td>
++      <td>设计 MD 第 4/104 行；<code>js/app.js:1934</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P2</span></td>
++      <td>外部素材缓存未按工作空间分区</td>
++      <td><code>externalMaterial</code> 只按查询串缓存 60s；切换空间可能把 A 空间结果带进 B 空间，缺口分支显示错误命中。</td>
++      <td><code>js/app.js:2996-3040</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P2</span></td>
++      <td>命名/保存规范偏差</td>
++      <td>重命名上限 60 字（线框 1–40）；无 Ctrl+S 与显式保存按钮；与“保存”验收项不一致。</td>
++      <td><code>js/app.js:1761</code>；<code>js/app.js:5221-5228</code></td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P2</span></td>
++      <td>空台没有高级设置入口</td>
++      <td>用户第一次进来无法选模型/服务，只能去顶栏“设置”找；线框也没画，容易在实现时被忽略。</td>
++      <td>截图 01；设计 MD A.2.3“渐进披露”</td>
++    </tr>
++    <tr>
++      <td><span class="tag t-warn">P2</span></td>
++      <td>深色模式没有设计稿</td>
++      <td>线框只有浅色；产品默认跟随系统且深色是主处理。端口四态、卡片边界、表格分隔只能靠实现猜，验收无对照。</td>
++      <td><code>wireframe.html</code> 无 dark 规则；<code>styles/style.css:3983-3985</code></td>
++    </tr>
++  </tbody>
++</table>
++</div>
++
++<h2 id="decisions">5. 线框没说清、实现时必须自行决定的地方</h2>
++
++<p>以下 12 项在建卡/写代码前需要产品拍板；未拍板就实现，验收会变成“各人按各人理解通过”。</p>
++
++<div class="table-wrap">
++<table>
++  <thead><tr><th>#</th><th>未说明点</th><th>为什么必须先定</th><th>建议的验收落点</th></tr></thead>
++  <tbody>
++    <tr><td>1</td><td>台面是视口浮层还是画布节点</td><td>决定坐标、fit、卡片生命周期、旧画布兼容；是 P0 总开关。</td><td>A2 / B1 / E5</td></tr>
++    <tr><td>2</td><td>1024 的形态与断点</td><td>设计文档说“&lt;1024 底部全宽抽屉”，线框只有 1280；1024 本身算哪边没写。</td><td>A6</td></tr>
++    <tr><td>3</td><td>22px 的缩放范围</td><td>全 UI 放大 / 仅阅读区 / 仅设置页，三种实现的布局代价完全不同。</td><td>A7 / D5</td></tr>
++    <tr><td>4</td><td>端口范围与四态语义</td><td>只有分镜卡输出？是否要输入口？可接入/已接入用什么形状而非只换颜色？命中区多大？</td><td>C1–C4</td></tr>
++    <tr><td>5</td><td>拖动条高度与卡头按钮共存</td><td>band 加高会压住“编辑/镜头/更多”；隐藏 title 又可能连带隐藏端口。</td><td>C6–C7</td></tr>
++    <tr><td>6</td><td>主题分组归属与网格列数</td><td>液态玻璃、显示装饰、启动托管归哪组；7 个主题合并后 3 列还是 4 列；预览高度统一到 24 还是 40。</td><td>D1–D4</td></tr>
++    <tr><td>7</td><td>新建创作台是否零节点</td><td>线框要求空画布，基线新建就落 story 节点；若零节点，首个生成如何惰性建宿主。</td><td>A2 / E5</td></tr>
++    <tr><td>8</td><td>旧 story 是只读还是可继续用</td><td>“保留兼容读取”不等于“保留完整编辑/生成”；影响回归范围。</td><td>E2–E4</td></tr>
++    <tr><td>9</td><td>卡片最小宽与 1024/22px 的冲突</td><td>线框剧本列 370（文字 338），22px 时仅约 15 字/行，低于设计文档 17–40 字建议。</td><td>A5 / A7 / D5</td></tr>
++    <tr><td>10</td><td>删卡语义与恢复入口</td><td>删卡只清 cards 保留数据，但“恢复”入口在哪、是否可删宿主，线框只画了删除确认。</td><td>B8</td></tr>
++    <tr><td>11</td><td>分镜表“拆出”列去留</td><td>线框 6 列，基线 7 列（多“拆出”）；窄屏隐藏顺序与素材胶囊最小宽未定。</td><td>A5 / D5</td></tr>
++    <tr><td>12</td><td>空台标题与高级设置入口</td><td>线框台面内没有标题；工作空间名是否足够？模型/服务入口放顶栏还是台面“更多”？</td><td>A4 / A8</td></tr>
++  </tbody>
++</table>
++</div>
++
++<h2 id="contradictions">6. 线框与设计文档的自相矛盾（必须先修文档）</h2>
++
++<div class="callout warn">
++  <p><b>1. 字号自相矛盾。</b>设计文档 A.2.1 规定正文 14px、表格正文 13px、表头/标签 12px、剧本阅读 16px（第 44–55 行）；线框实际大量使用 9.5–12.5px：表头 10.5、表格 11.5、素材胶囊 10、缩略图 9.5、卡片标题 13.5（<code>wireframe.html:294/324/339-361</code>）。按线框实现会低于文档下限；按文档实现又不是线框看到的样子。</p>
++  <p><b>2. 1024 缺失。</b>文档 A.2.3 说“小于 1024px 台面变底部全宽抽屉”，但线框只有 1280 固定台面（940/1160/620），1024 下右侧直接裁切（截图 02），没有抽屉画面。</p>
++  <p><b>3. 阅读列三个数。</b>文档要求剧本列 620–680px（第 61 行）；线框卡内文字列约 338px；基线实际 426px。三处互不一致，且 22px 时 338px 只剩约 15 字/行。</p>
++  <p><b>4. 深色缺稿。</b>产品样式注释明确“Dark is the primary treatment”（<code>styles/style.css:3983-3985</code>），线框只有浅色，无深色 token、无深色端口/表格态。</p>
++  <p><b>5. 外观页不在六画面里。</b>用户要求的“主题 / 画布与交互 / 高级外观”三分组、稳定标签、统一主题网格，线框六个画面完全没有对应画面；基线也没有分组。这是新需求，需要补一屏线框或至少补一份分组表。</p>
++  <p><b>6. 基线引用过期。</b>设计文档基线是 <code>f78d8a8</code>，代码行号与 <code>5aaac19</code> 不一致（示例：文档写 <code>changeBoard</code> 在 <code>js/app.js:1184</code>，实际在 <code>:1934</code>）。实施前应把设计文档的代码引用整体重标到 <code>5aaac19</code>。</p>
++</div>
++
++<h2 id="shots">7. 截图证据</h2>
++
++<div class="shots">
++  <figure>
++    <img src="shots/01-wireframe-1280.png" alt="线框初始态 1440 宽">
++    <figcaption><b>01 线框初始态（1280 台面，1440 视口）</b>：四层信息齐；主动作为近黑发送键；无标题、无高级设置入口；文字 9.5–13.5px。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/02-wireframe-1024.png" alt="线框在 1024 宽被裁切">
++    <figcaption><b>02 线框 1024×768</b>：1280 固定台面右侧裁切，发送键与“手动创建”移出视口；只能横向滚动。证明 1024 未设计。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/03-baseline-1280-fit-40.png" alt="基线 1280 自动 fit 40%">
++    <figcaption><b>03 基线 5aaac19，1280×800，自动 fit</b>：创作台是左侧 story 节点，三卡在右侧纵向堆叠；fit=40%，文字不可读。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/04-baseline-1280-100.png" alt="基线 1280 100% 分镜表素材列重叠">
++    <figcaption><b>04 基线 1280×800，100%</b>：分镜卡 686px；素材列 64px，胶囊文字压到“拆出本镜”按钮上；卡片无端口。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/05-baseline-1024-fit-38.png" alt="基线 1024 自动 fit 38%">
++    <figcaption><b>05 基线 1024×768，自动 fit</b>：fit=38%，正文约 5px；没有线框要求的底部抽屉或单列布局。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/06-baseline-dark-100.png" alt="基线深色 100%">
++    <figcaption><b>06 基线深色，1280×800，100%</b>：卡片/表格深色可读；素材列重叠依旧；线框没有对应深色稿可对照。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/07-baseline-script-edit-85.png" alt="基线剧本编辑 85%">
++    <figcaption><b>07 基线剧本编辑，画布 85%</b>：结构化块、对白/动作/转场控件齐全，不暴露 Markdown；卡片屏幕宽约 362px，长中文约 20 字/行。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/08-prefs-16px.png" alt="基线外观设置 16px">
++    <figcaption><b>08 基线外观页，1280×800，16px</b>：无三分组；3 列新皮肤 + 4 列经典配色；“显示启动托管”挤在配色行。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/09-prefs-1024-22px.png" alt="基线外观设置 1024 22px 裁切">
++    <figcaption><b>09 基线外观页，1024×768，22px</b>：对话框 800×720，底部“管理素材库/新建 Ref”被裁切；正文变 19px，但画布不受影响。</figcaption>
++  </figure>
++  <figure>
++    <img src="shots/10-baseline-1024-22px.png" alt="基线 1024 22px 画布无变化">
++    <figcaption><b>10 基线画布，1024×768，设置 22px</b>：卡片标题仍 13px、剧本正文仍 16px，与 16px 设置截图几乎无差异，证明字号设置没有作用到主界面。</figcaption>
++  </figure>
++</div>
++
++<h2 id="dod">8. 第一阶段出口标准（建议写进启动单）</h2>
++<div class="card">
++  <ul class="checklist">
++    <li><input type="checkbox"><span>第 5 节第 1–5 条决策已签字（台面模型、1024 抽屉、22px 缩放范围、端口范围/四态、拖动条方案）。</span></li>
++    <li><input type="checkbox"><span>第 3 节 A–E 的 P0 项全部通过；P1 项逐条有负责人、截图与截止日；不存在“未测先勾”。</span></li>
++    <li><input type="checkbox"><span>16 张截图矩阵齐全，全部使用同一场景、同一分辨率、同一浏览器；截图保留原始状态，不重绘、不美化。</span></li>
++    <li><input type="checkbox"><span>设计文档代码引用已重标到 <code>5aaac19</code>；线框与文档的字号/列宽/1024/深色矛盾已修，或明确以哪一份为准。</span></li>
++    <li><input type="checkbox"><span>旧画布兼容回归通过：旧 story 可读可编辑、旧素材连线保留、备份往返不丢字段、删除保护可用。</span></li>
++    <li><input type="checkbox"><span>审查期间产品代码零改动；仓库只新增未跟踪的 <code>design-audit/</code> 报告与截图，不提交、不推送。</span></li>
++  </ul>
++</div>
++
++<footer>
++  <p>报告路径：<code>/workspace/TelaCanvas-tdvxnr7c/design-audit/index.html</code>；截图：<code>design-audit/shots/</code>。基线：<code>5aaac19eac65ef96d1a3c5f6d7cc1e84a9841b27</code>。本报告为只读审查结论，不含替代设计稿。</p>
++</footer>
++
++</main>
++</body>
++</html>
