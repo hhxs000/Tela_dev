@@ -14,14 +14,14 @@ import {
 
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-test("旧 boxes 场景迁移为 v2，包围盒可无损回写", () => {
+test("旧 boxes 场景迁移为 v3，包围盒可无损回写", () => {
   const boxes = [
     [0, 0, -0.1, 10, 8, 0.2],
     [-3, 1, 1.5, 2, 3, 3],
   ];
   const doc = sceneDocFromNode({ boxes, angle: 35 });
-  assert.equal(SCENE_VERSION, 2);
-  assert.equal(doc.version, 2);
+  assert.equal(SCENE_VERSION, 3);
+  assert.equal(doc.version, 3);
   assert.equal(doc.objects.length, 2);
   assert.deepEqual(doc.objects[0].center, [0, 0, -0.1]);
   assert.deepEqual(doc.objects[0].size, [10, 8, 0.2]);
@@ -30,9 +30,26 @@ test("旧 boxes 场景迁移为 v2，包围盒可无损回写", () => {
 
 test("无 boxes 的旧节点从默认体块生成文档", () => {
   const doc = sceneDocFromNode({});
-  assert.equal(doc.version, 2);
+  assert.equal(doc.version, 3);
   assert.ok(doc.objects.length >= 1);
   assert.ok(validateSceneDoc(doc).ok);
+});
+
+test("v2 sceneDoc 读取迁移为 v3，对象与相机逐字段不变", () => {
+  const v3 = defaultSceneDoc();
+  const legacy = structuredClone(v3);
+  legacy.version = 2;
+  const before = structuredClone(legacy);
+  const checked = validateSceneDoc(legacy);
+  assert.equal(checked.ok, true);
+  assert.equal(checked.doc.version, 3);
+  assert.deepEqual(checked.doc.objects, before.objects);
+  assert.deepEqual(checked.doc.camera, before.camera);
+  const fromNode = sceneDocFromNode({ sceneDoc: legacy });
+  assert.equal(fromNode.version, 3);
+  assert.deepEqual(fromNode.objects, before.objects);
+  assert.deepEqual(fromNode.camera, before.camera);
+  assert.equal(validateSceneDoc({ ...legacy, version: 1 }).ok, false);
 });
 
 test("校验拒绝重复 ID、坏尺寸、非有限数、布尔与无效相机", () => {
@@ -102,7 +119,7 @@ test("无目标默认 5 秒 16:9，非法时长或画幅不入渲染", () => {
 test("解析带围栏的 AI 场景 JSON，并拒绝不合法结构", () => {
   const doc = defaultSceneDoc();
   const parsed = parseSceneLayoutAnswer(`好的：\n\`\`\`json\n${JSON.stringify(doc)}\n\`\`\``);
-  assert.equal(parsed.version, 2);
+  assert.equal(parsed.version, 3);
   assert.equal(parsed.objects.length, doc.objects.length);
   assert.equal(parseSceneLayoutAnswer('{"objects":[{"id":"x"}],"camera":{}}'), null);
   assert.equal(parseSceneLayoutAnswer("not json"), null);

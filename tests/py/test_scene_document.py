@@ -45,8 +45,21 @@ class SceneDocumentTests(unittest.TestCase):
         doc["objects"][0]["color"] = "#8F9AA6"
         out = validate_scene_document(doc)
         self.assertEqual(out["objects"][0]["color"], "#8f9aa6")
-        self.assertEqual(out["version"], 2)
+        self.assertEqual(out["version"], 3)
         self.assertNotIn("shot", out)
+
+    def test_v3_document_and_unknown_version(self):
+        doc = copy.deepcopy(valid_doc())
+        doc["version"] = 3
+        out = validate_scene_document(doc)
+        self.assertEqual(out["version"], 3)
+        self.assertEqual(out["objects"][0]["id"], "ground")
+        for bad_version in (1, 4, "3", True):
+            bad = copy.deepcopy(doc)
+            bad["version"] = bad_version
+            with self.subTest(version=bad_version):
+                with self.assertRaisesRegex(ValueError, "场景数据无效"):
+                    validate_scene_document(bad)
 
     def test_rejects_bool_nan_duplicate_and_bad_size(self):
         cases = []

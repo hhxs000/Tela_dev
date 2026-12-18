@@ -1,9 +1,10 @@
-// Editable Blender scene document (v2): imperative objects, a start/end camera
+// Editable Blender scene document (v3): imperative objects, a start/end camera
 // and deterministic helpers shared by the browser preview, director and editor.
 
 import { BASE_SCENE_BOXES } from "./board-graph.js";
 
-export const SCENE_VERSION = 2;
+export const SCENE_VERSION = 3;
+export const SCENE_LEGACY_VERSION = 2;
 export const SCENE_ROLES = Object.freeze(["environment", "prop", "mannequin"]);
 export const SCENE_SHAPES = Object.freeze(["box", "cylinder", "mannequin"]);
 export const SCENE_MOTIONS = Object.freeze([
@@ -108,7 +109,9 @@ export function validateSceneDoc(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { ok: false, issues: ["场景文档必须是对象"] };
   }
-  if (value.version !== SCENE_VERSION) issues.push("场景文档版本必须为 2");
+  if (value.version !== SCENE_VERSION && value.version !== SCENE_LEGACY_VERSION) {
+    issues.push("场景文档版本必须为 2 或 3");
+  }
   if (!Array.isArray(value.objects) || value.objects.length < 1 || value.objects.length > 80) {
     issues.push("场景对象数量必须在 1–80 之间");
   }
@@ -148,7 +151,15 @@ export function validateSceneDoc(value) {
     });
   }
   cameraIssues(value.camera, (message) => issues.push(message));
-  return { ok: issues.length === 0, issues };
+  if (issues.length) return { ok: false, issues };
+  const doc = clone(value);
+  doc.version = SCENE_VERSION;
+  doc.objects = doc.objects.map((obj) => ({
+    ...obj,
+    name: obj.name.trim(),
+    color: normalizedColor(obj.color),
+  }));
+  return { ok: true, issues: [], doc };
 }
 
 function normalizedColor(color) {
@@ -156,13 +167,9 @@ function normalizedColor(color) {
 }
 
 export function sceneDocFromNode(node) {
-  if (node?.sceneDoc && validateSceneDoc(node.sceneDoc).ok) {
-    const doc = clone(node.sceneDoc);
-    doc.objects.forEach((obj) => {
-      obj.name = obj.name.trim();
-      obj.color = normalizedColor(obj.color);
-    });
-    return doc;
+  if (node?.sceneDoc) {
+    const check = validateSceneDoc(node.sceneDoc);
+    if (check.ok) return clone(check.doc);
   }
   const boxes = Array.isArray(node?.boxes) ? node.boxes.filter(validLegacyBox) : [];
   const source = boxes.length ? boxes : BASE_SCENE_BOXES;

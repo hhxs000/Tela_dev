@@ -6,7 +6,8 @@ import math
 import re
 from typing import Any
 
-SCENE_VERSION = 2
+SCENE_VERSION = 3
+SCENE_LEGACY_VERSIONS = frozenset({2})
 SCENE_ROLES = frozenset({"environment", "prop", "mannequin"})
 SCENE_SHAPES = frozenset({"box", "cylinder", "mannequin"})
 SCENE_MOTIONS = frozenset(
@@ -51,8 +52,13 @@ def _invalid(detail: str) -> ValueError:
 def validate_scene_document(value: object) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise _invalid("文档必须是对象")
-    if value.get("version") != SCENE_VERSION or isinstance(value.get("version"), bool):
-        raise _invalid("版本必须为 2")
+    version = value.get("version")
+    if (
+        isinstance(version, bool)
+        or not isinstance(version, int)
+        or version not in ({SCENE_VERSION} | SCENE_LEGACY_VERSIONS)
+    ):
+        raise _invalid("版本必须为 2 或 3")
     raw_objects = value.get("objects")
     if not isinstance(raw_objects, list) or not 1 <= len(raw_objects) <= 80:
         raise _invalid("对象数量必须在 1–80 之间")

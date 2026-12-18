@@ -6303,7 +6303,13 @@ function sceneShotOf(n) {
 }
 
 function sceneRenderKeyFor(n, doc = sceneDocFromNode(n)) {
-  return JSON.stringify({ target: n.targetId || "", scene: doc, shot: sceneShotOf(n).shot });
+  // Canonicalize the document version so a v2 render stays valid after the
+  // lossless v3 migration; all render-relevant fields still participate.
+  return JSON.stringify({
+    target: n.targetId || "",
+    scene: { ...doc, version: 2 },
+    shot: sceneShotOf(n).shot,
+  });
 }
 
 function isSceneRenderStale(n) {

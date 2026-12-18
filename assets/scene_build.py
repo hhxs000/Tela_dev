@@ -288,7 +288,7 @@ def main():
             bpy.context.object.dimensions = box[3:]
         bpy.ops.wm.save_as_mainfile(filepath=str(path.with_suffix(".blend")))
         return
-    if not isinstance(payload, dict) or payload.get("version") != 2:
+    if not isinstance(payload, dict) or payload.get("version") not in (2, 3):
         raise ValueError("不支持的场景文档")
     scene = bpy.context.scene
     build_scene(payload, path)

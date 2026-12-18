@@ -2365,7 +2365,7 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     await page.waitForFunction(() => document.querySelector("#sc .sceneRenderState")?.textContent.includes("参考包已就绪"));
     const state1 = await (await fetch(base + "/__state")).json();
     const req = state1.sceneRenders.at(-1);
-    eq(req.scene.version, 2, "渲染请求携带 v2 场景");
+    eq(req.scene.version, 3, "渲染请求携带 v3 场景");
     eq(req.shot.fps, 24, "镜头帧率 24fps");
     eq(req.shot.frames, 120, "5 秒目标为 120 帧");
     eq(req.shot.width, 960, "16:9 预览宽 960");
@@ -2452,7 +2452,7 @@ export async function runCanvasUiSuite({ base, chromePath }) {
     await page.locator('#sc [data-action="scene-export"]').click();
     await page.waitForFunction(() => (window.telaCanvas.getNode("sc").note || "").includes(".blend"));
     const state = await (await fetch(base + "/__state")).json();
-    eq(state.sceneExports.at(-1).scene.version, 2, "导出请求携带 v2 场景");
+    eq(state.sceneExports.at(-1).scene.version, 3, "导出请求携带 v3 场景");
     ok((await page.locator("#sc .workNote").innerText()).includes(".blend"), "节点显示保存路径");
   }, { nodes: sceneRenderNodes() });
 

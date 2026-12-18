@@ -346,7 +346,7 @@ test("DirectorEngine end aborts cleanly without error toast, layout enforces val
   layout.objects[1].name = "左楼";
   engine.ports.askDirector = async () => JSON.stringify(layout);
   await engine.execute(scene.id, "layout");
-  assert.equal(scene.sceneDoc.version, 2);
+  assert.equal(scene.sceneDoc.version, 3);
   assert.equal(scene.sceneDoc.objects[1].name, "左楼");
   assert.deepEqual(scene.boxes, boxesFromSceneDoc(layout));
   const previous = structuredClone(scene.sceneDoc);
