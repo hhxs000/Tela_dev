@@ -1,0 +1,16 @@
+# generated / machine-local, rebuilt by npm run build / build.mjs
+node_modules/
+dist/
+.test-out/
+.video_agent/
+
+# dev artifacts (screenshots, logs)
+dev/shots/
+*.log
+
+# source fonts downloaded by tools/build-fonts.py (the subsets in src/ui/fonts/ are committed)
+tools/fonts-src/
+
+# os noise
+Thumbs.db
+.DS_Store

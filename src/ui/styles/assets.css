@@ -1,0 +1,148 @@
+/* ---------- 素材库（AssetsView） ---------- */
+
+/* gallery on the left, detail panel on the right */
+.assets-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* direction-aware empty-state wording follows the layout switch */
+.assets-layout .hint-stack {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .assets-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assets-layout .hint-side {
+    display: none;
+  }
+
+  .assets-layout .hint-stack {
+    display: inline;
+  }
+}
+
+.asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: var(--space-3);
+}
+
+.asset-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.asset-card:hover {
+  border-color: var(--line-strong);
+}
+
+.asset-card.is-on {
+  border-color: var(--key);
+  box-shadow: 0 0 0 2px var(--selected);
+}
+
+.asset-thumb {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  background: var(--input);
+  color: var(--faint);
+  overflow: hidden;
+}
+
+.asset-thumb img,
+.asset-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.asset-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+/* detail panel */
+.detail-preview {
+  display: grid;
+  place-items: center;
+  background: var(--input);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  min-height: 140px;
+  color: var(--faint);
+}
+
+.detail-preview > img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.detail-preview > video {
+  width: 100%;
+  display: block;
+}
+
+.usage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+/* drag & drop import */
+.drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-6);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-xl);
+  color: var(--muted);
+  text-align: center;
+}
+
+.page {
+  position: relative;
+}
+
+.page.is-dragging {
+  outline: 2px dashed var(--key);
+  outline-offset: -10px;
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 10px 16px;
+  border: 2px dashed var(--key);
+  border-radius: var(--radius-xl);
+  background: var(--accent-soft);
+  display: grid;
+  place-items: center;
+  color: var(--key-text);
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 5;
+}

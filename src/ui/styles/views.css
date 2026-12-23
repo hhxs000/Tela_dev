@@ -1,0 +1,436 @@
+/* Full-page views (script page, structure board, storyboard table, assets, bible, settings): shared page scaffolding. */
+
+.view {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 78px 20px 110px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page-wide {
+  max-width: 1480px;
+}
+
+.page-head {
+  display: flex;
+  /* baseline (not flex-end): with a wrapping description the big title used to sink to the
+     bottom of the block while the description started at the top — broken-looking */
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* the page title is one of the two serif accents (the other is the project name in the top bar) */
+.page-title {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: var(--lh-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.page-desc {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  flex: 1;
+  min-width: 200px;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.card {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--surface-shadow), var(--surface-inset);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.card-head h3 {
+  font-size: var(--text-head);
+  line-height: var(--lh-head);
+  flex: 1;
+}
+
+.card-body {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.card-body.row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.toolbar .input {
+  width: auto;
+  min-width: 160px;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--input);
+  border-radius: var(--radius-ctrl);
+}
+
+.tab {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  font-size: var(--text-body);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab.is-active {
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--control-shadow);
+}
+
+/* (the 自定义中心 shell — its nav, groups and rows — lives in settings.css) */
+
+@media (max-width: 760px) {
+  .page {
+    padding: 72px 12px 100px;
+  }
+
+  /* narrow heads stack: title + action buttons share the first row, the description
+     moves below them at full width instead of squeezing between them */
+  .page-head {
+    align-items: flex-start;
+  }
+
+  .page-head .page-desc {
+    order: 1;
+    flex: 1 1 100%;
+  }
+
+  .grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- script page ---------- */
+/* the episode title is this page's title: the serif accent at the 28/36 step */
+.episode-title {
+  width: min(440px, 100%);
+  min-width: 0;
+  height: auto;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: var(--lh-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  background: transparent;
+  border-color: transparent;
+}
+
+.script-page {
+  max-width: 1480px;
+}
+
+.script-scenes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.scene-art {
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.scene-art.is-dragging {
+  opacity: 0.6;
+}
+
+.scene-art.is-drop-before {
+  box-shadow: 0 -2px 0 var(--key), 0 -7px 0 -4px color-mix(in srgb, var(--key) 40%, transparent), var(--surface-shadow);
+}
+
+.drop-line {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--key);
+}
+
+.scene-art-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.scene-art-head .grip {
+  color: var(--faint);
+  cursor: grab;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  width: 16px;
+}
+
+.scene-art-no {
+  font-size: var(--text-head);
+  line-height: var(--lh-head);
+  white-space: nowrap;
+}
+
+.scene-art-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.scene-art-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-4);
+  gap: var(--space-4);
+}
+
+.scene-art-script {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.scene-art-title {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-head);
+  line-height: var(--lh-head);
+  font-weight: 600;
+  padding: 2px 4px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+}
+
+.scene-art-title::placeholder {
+  font-weight: 400;
+}
+
+.scene-art-title:focus {
+  outline: none;
+  background: var(--sheet);
+  box-shadow: var(--control-shadow);
+}
+
+.scene-art-board {
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .scene-art-body {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .scene-art-board {
+    border-left: 1px solid var(--line);
+    padding-left: var(--space-4);
+  }
+}
+
+/* ---------- structure board ---------- */
+/* lanes share the episode's runtime proportionally; when the beats' minimum widths do not fit
+   (many custom beats), the row scrolls instead of crushing a lane's content */
+.lanes {
+  display: flex;
+  gap: var(--space-3);
+  align-items: stretch;
+  min-height: 420px;
+  overflow-x: auto;
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  flex: var(--lane-grow, 1) 1 0%;
+  min-width: 180px;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid var(--line);
+}
+
+.lane-head {
+  padding: 2px 4px 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+
+.lane-head .row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.lane-head b {
+  font-size: var(--text-body);
+  white-space: nowrap;
+}
+
+.lane-head .num {
+  white-space: nowrap;
+}
+
+.lane-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.beat-card {
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  box-shadow: var(--surface-shadow), var(--surface-inset);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.beat-card:hover {
+  border-color: var(--line-strong);
+}
+
+.beat-card.is-dragging {
+  opacity: 0.6;
+}
+
+.beat-card.is-drop-before {
+  box-shadow: 0 -2px 0 var(--key), 0 -6px 0 -3px color-mix(in srgb, var(--key) 40%, transparent);
+}
+
+.beat-card .row {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.beat-card .row .num {
+  white-space: nowrap;
+}
+
+.beat-card .row .badge.warn {
+  flex: none;
+}
+
+.beat-card .grip {
+  color: var(--faint);
+  cursor: grab;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
+/* a scene number is neutral — blue is for the primary button, selection and focus only */
+.beat-no {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--kind-neutral) 12%, transparent);
+  color: var(--kind-neutral-ink);
+  font-size: var(--text-aux);
+  font-weight: 500;
+  line-height: var(--lh-aux);
+  font-variant-numeric: tabular-nums;
+}
+
+.lane-empty {
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--faint);
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  text-align: center;
+}
+
+/* ---------- welcome ---------- */
+.welcome {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6);
+}
+
+/* small screens: lanes stack top-to-bottom; empty lanes collapse because a bare trailing header
+   under the last card reads like a stray duplicate */
+@media (max-width: 760px) {
+  .lanes {
+    flex-direction: column;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .lane {
+    flex: none !important;
+    min-width: 0;
+  }
+
+  /* stacked lanes: an empty lane under the last card reads like a stray duplicated header —
+     collapse it, but keep the placeholders when the whole board is empty */
+  .lanes:has(.beat-card) .lane:has(.lane-empty) {
+    display: none;
+  }
+}

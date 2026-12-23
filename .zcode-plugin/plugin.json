@@ -1,0 +1,43 @@
+{
+  "name": "storydesk",
+  "version": "0.1.6",
+  "description": "剧本分镜台：在 ZCode 右侧面板里写剧本、拆分镜；对话里的 Agent 读写的是同一份工程，改动实时出现在面板上。",
+  "description_i18n": {
+    "zh-CN": "剧本分镜台：无限画布上的剧本积木 + 分镜表 + 设定库 + 素材库。右侧面板里写剧本、拆分镜，AI 接口按需配置；对话里的 Agent 读写同一份工程，改动实时出现在面板上。",
+    "en-US": "StoryDesk: screenplay building blocks, a storyboard table, a story bible and an asset library on an infinite canvas, in a ZCode side panel. The agent in the conversation reads and writes the same project and edits show up live."
+  },
+  "author": {
+    "name": "Rafeal-Code"
+  },
+  "license": "MIT",
+  "skills": "skills",
+  "mcpServers": {
+    "storydesk": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${ZCODE_PLUGIN_ROOT}/dist/server.mjs"
+      ],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "env": {
+        "STORYDESK_WORKSPACE": "${ZCODE_PROJECT_DIR}",
+        "STORYDESK_DATA": "${ZCODE_PLUGIN_DATA}"
+      }
+    }
+  },
+  "ui": {
+    "surfaces": [
+      {
+        "id": "storydesk",
+        "title": {
+          "zh-CN": "剧本分镜台",
+          "en-US": "StoryDesk"
+        },
+        "icon": "clapperboard",
+        "server": "storydesk",
+        "resourceUri": "ui://storydesk/panel.html",
+        "availability": "session"
+      }
+    ]
+  }
+}

@@ -1,0 +1,610 @@
+/* ---------- 自定义中心（SettingsView）: inset grouped lists ---------- */
+
+/* white rounded groups on a soft grey page — no borders, no shadows; hairlines do the splitting */
+.view-settings {
+  background: var(--settings-bg);
+}
+
+.view-settings .page {
+  max-width: 1024px;
+  padding-bottom: var(--space-8);
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* --- section nav --- */
+
+.settings-nav {
+  /* stays in reach while a long section scrolls, and clears the floating top bar; in a short window
+     it never grows past what fits (the page's bottom padding included), so it can always sit there —
+     it scrolls inside instead of being pushed under the bar at the end of a section */
+  position: sticky;
+  top: calc(var(--topbar-h) + var(--space-5));
+  max-height: calc(100vh - var(--topbar-h) - var(--space-5) - var(--space-8));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-group + .nav-group {
+  margin-top: var(--space-4);
+}
+
+.nav-title {
+  padding: 0 10px 4px;
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+  color: var(--faint);
+}
+
+.settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  font-size: var(--text-body);
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.settings-nav button .icon {
+  flex: none;
+  color: var(--faint);
+}
+
+.settings-nav button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.settings-nav button.is-active {
+  background: var(--selected);
+  color: var(--key-text);
+  font-weight: 600;
+}
+
+.settings-nav button.is-active .icon {
+  color: var(--key);
+}
+
+/* one highlight at a time: while the pointer — or the keyboard focus — rests on another item, the
+   selected one steps back; it returns as soon as the pointer leaves the nav */
+.settings-nav:has(button:hover) button.is-active:not(:hover),
+.settings-nav:has(button:focus-visible) button.is-active:not(:focus-visible) {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.settings-nav:has(button:hover) button.is-active:not(:hover) .icon,
+.settings-nav:has(button:focus-visible) button.is-active:not(:focus-visible) .icon {
+  color: var(--faint);
+}
+
+/* --- sections --- */
+
+.set-sec {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.set-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  padding: 0 4px 6px;
+}
+
+.set-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-head);
+  line-height: var(--lh-head);
+  font-weight: 600;
+}
+
+.set-sub {
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  font-weight: 400;
+  color: var(--faint);
+}
+
+.set-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.set-group {
+  background: var(--sheet);
+  border-radius: var(--radius-xl);
+  /* keeps the rows' washes and the open body inside the rounded corners */
+  overflow: hidden;
+}
+
+/* rows are split by hairlines only */
+.set-group > * + * {
+  border-top: 1px solid var(--group-sep);
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 8px 14px 8px 16px;
+  min-width: 0;
+}
+
+/* a row that is a button (open in the browser): an inset wash when pointed at, so its focus ring fits */
+.set-row.is-btn {
+  width: calc(100% - 12px);
+  margin: 0 6px;
+  padding: 8px 8px 8px 10px;
+  border-radius: var(--radius-lg);
+  text-align: left;
+  font-size: var(--text-body);
+  color: var(--key-text);
+}
+
+.set-row.is-btn:hover {
+  background: var(--hover);
+}
+
+.set-label {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--text-body);
+  color: var(--ink);
+}
+
+.set-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex: none;
+  max-width: 62%;
+  min-width: 0;
+}
+
+.set-ctrl .input {
+  width: 200px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 3px 10px;
+}
+
+.set-ctrl .input[type='number'] {
+  width: 88px;
+}
+
+.set-ctrl .input[readonly] {
+  color: var(--muted);
+}
+
+.set-ctrl .sel-anchor {
+  width: 200px;
+  max-width: 100%;
+}
+
+.set-ctrl .sel {
+  min-height: 30px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* a row whose field takes the rest of the line (词表, 快照备注, 占位符) */
+.set-row.is-grow .set-label {
+  flex: 0 0 auto;
+}
+
+.set-row.is-grow .set-ctrl {
+  max-width: none;
+  flex: 1 1 0;
+  justify-content: flex-start;
+}
+
+.set-row.is-grow .input {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+/* a line of things that truncate before the row's actions do */
+.set-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.set-desc {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  color: var(--faint);
+}
+
+.set-when {
+  flex: none;
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  color: var(--muted);
+}
+
+.set-value {
+  font-size: var(--text-body);
+  color: var(--muted);
+}
+
+/* a plain padded area inside a group */
+.set-pad {
+  padding: var(--space-4);
+}
+
+/* actions under a group */
+.set-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 4px 0;
+}
+
+/* a stacked block inside a group: a label over a textarea */
+.set-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px 14px;
+  min-width: 0;
+}
+
+/* the grey note under a group */
+.set-note {
+  padding: 6px 6px 0;
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+
+/* the duration bar under its line: a plain full-width track, not a flex item of a row */
+.set-note .bar {
+  flex: none;
+  margin-top: 8px;
+}
+
+/* a multi-line control: the label sits on its first line */
+.set-row.is-top {
+  align-items: flex-start;
+}
+
+.set-row.is-top > .set-label {
+  padding-top: 6px;
+}
+
+.set-chips {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* a numbered step of 「关于」 */
+.set-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--hover-deep);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+}
+
+/* --- table sections (时长预设 / 分镜列 / 积木类型): a column header, then hairline-split edit rows --- */
+
+.set-th {
+  display: grid;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 9px 14px 7px 16px;
+}
+
+.set-th span {
+  font-size: var(--text-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+  color: var(--faint);
+}
+
+/* the on / off checkbox of a column row */
+.set-check {
+  display: block;
+  width: 15px;
+  height: 15px;
+  margin-left: 3px;
+  accent-color: var(--key);
+}
+
+.edit-row {
+  display: grid;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 6px 14px 6px 16px;
+}
+
+.edit-row .input {
+  min-width: 0;
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 10px;
+}
+
+.edit-row .sel-anchor {
+  min-width: 0;
+}
+
+.edit-row .sel {
+  min-height: 30px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* below 520px the 4–5-column rows cannot fit: stack each row into two columns instead of
+   letting the grid silently push the trailing inputs out of the panel; the column header,
+   squeezed the same way, would only mislead — the fields name themselves in placeholders */
+@media (max-width: 520px) {
+  .edit-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    row-gap: 6px;
+  }
+
+  .set-th {
+    display: none;
+  }
+}
+
+/* --- AI 服务: the providers as one group; a row shows name · model · status, clicking opens its fields --- */
+
+.prov-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  /* inset from the group's edge so the wash, and the focus ring, stay inside the rounded corners */
+  width: calc(100% - 12px);
+  margin: 0 6px;
+  min-height: 46px;
+  padding: 8px 10px 8px 12px;
+  border-radius: var(--radius-lg);
+  text-align: left;
+  color: var(--ink);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.prov-row:hover,
+.prov.is-open > .prov-row {
+  background: var(--hover);
+}
+
+.prov-main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.prov-name,
+.prov-model {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prov-name {
+  flex: 0 1 auto;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+/* the model gives way first when the row gets tight */
+.prov-model {
+  flex: 0 1000 auto;
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  color: var(--faint);
+}
+
+.prov-model::before {
+  content: '·';
+  margin: 0 6px;
+}
+
+.prov-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--faint);
+}
+
+.prov-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prov-mark.is-dirty {
+  color: var(--warning);
+  font-weight: 500;
+}
+
+.prov-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.prov-chev {
+  flex: none;
+  color: var(--faint);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.prov-row[aria-expanded='true'] .prov-chev {
+  transform: rotate(180deg);
+}
+
+.prov-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 14px 16px 14px;
+  background: light-dark(#f7f8fa, #1a1c22);
+  border-top: 1px solid var(--group-sep);
+}
+
+.prov-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.prov-wide {
+  grid-column: 1 / -1;
+}
+
+/* white fields on the tinted body */
+.prov-body .input {
+  background: var(--sheet);
+  border-color: var(--line);
+}
+
+/* the note under a field (the key's promise) */
+.field-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-xs);
+  color: var(--faint);
+}
+
+.prov-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.prompt-preview {
+  margin: 0;
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  color: var(--muted);
+  background: var(--input);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.kbd-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  /* every section stays visible: a wrapping chip row beats a hidden horizontal scroll — the groups
+     flatten into it and their titles step aside */
+  .settings-nav {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-bottom: 4px;
+  }
+
+  .nav-group {
+    display: contents;
+  }
+
+  .nav-group + .nav-group {
+    margin-top: 0;
+  }
+
+  .nav-title {
+    display: none;
+  }
+
+  .settings-nav button {
+    height: 30px;
+    padding: 0 8px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  /* label over control instead of squeezing both into 400px */
+  .set-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .set-ctrl {
+    max-width: 100%;
+    flex: 1 1 160px;
+  }
+
+  .prov-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

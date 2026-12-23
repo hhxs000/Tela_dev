@@ -1,0 +1,30 @@
+{
+  "name": "storydesk",
+  "version": "0.1.6",
+  "private": true,
+  "description": "StoryDesk (剧本分镜台) — an infinite-canvas screenwriting and storyboard workbench that runs as a ZCode side panel.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs --no-bump --no-stage",
+    "release": "node build.mjs",
+    "web": "node tools/start-web.mjs",
+    "web:serve": "node dist/server.mjs --web=17899",
+    "servers": "node tools/reload.mjs",
+    "reload": "node build.mjs --no-bump --no-stage && node tools/reload.mjs --stop",
+    "check": "tsc --noEmit",
+    "test": "node build.mjs --tests-only && node --test \".test-out/*.test.mjs\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "2.0.0",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "@preact/signals": "^2.0.0",
+    "fflate": "^0.8.2",
+    "preact": "^10.27.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  }
+}

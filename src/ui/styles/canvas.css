@@ -1,0 +1,206 @@
+/* Infinite canvas: dotted background, transformed world layer, wires, marquee, guide. */
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--dot) 0.9px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 12px 12px;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.canvas.is-panning,
+.canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.wires {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: var(--z-wires);
+}
+
+/* wires: grey hairlines, one on-screen width at any zoom; the selected card's wires turn primary */
+.wire {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke var(--duration-fast) var(--ease-standard),
+    stroke-width var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+.wire.is-lit {
+  stroke: var(--key);
+  stroke-width: 2;
+}
+
+/* with a card selected, every wire that is not its own steps back */
+.wire.is-dim {
+  opacity: var(--wire-dim);
+}
+
+/* the wire being dragged out of a port */
+.wire.is-temp {
+  stroke: var(--key);
+  stroke-width: 2;
+  stroke-dasharray: 6 7;
+}
+
+.marquee {
+  position: absolute;
+  z-index: 5;
+  border: 1px solid var(--key);
+  background: var(--accent-soft);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+}
+
+/* the gesture tip: a frosted pill centred 16px over the dock (it leaves for good after 懂了, or
+   after three showings — see chrome.tsx) */
+.canvas-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock-h) + var(--space-4) * 2);
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - var(--space-12));
+  padding: 5px 6px 5px 14px;
+  border-radius: var(--radius-full);
+  background: var(--bar-glass);
+  -webkit-backdrop-filter: var(--bar-blur);
+  backdrop-filter: var(--bar-blur);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-bar);
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.canvas-hint .btn {
+  flex: none;
+}
+
+/* narrow panels: the zoom pill sits stacked above the two-row dock on the left (see chrome.css),
+   so the tip keeps to its right and wraps instead of running under it */
+@media (max-width: 760px) {
+  .canvas-hint {
+    left: calc(var(--space-4) + 150px);
+    transform: none;
+    max-width: calc(100% - var(--space-4) - 150px - var(--space-4));
+    white-space: normal;
+  }
+}
+
+.canvas-guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -54%);
+  z-index: 6;
+  width: min(440px, calc(100% - var(--space-8)));
+  padding: var(--space-6);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow), var(--surface-inset);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  user-select: text;
+}
+
+.canvas-guide h2 {
+  font-size: var(--text-head);
+  line-height: var(--lh-head);
+}
+
+.canvas-guide p {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+}
+
+.canvas-guide .row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.canvas-guide .steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-2);
+  text-align: left;
+}
+
+.canvas-guide .steps div {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--sheet-2);
+  border: 1px solid var(--line);
+  font-size: var(--text-aux);
+  color: var(--muted);
+  line-height: var(--lh-aux);
+}
+
+.canvas-guide .steps b {
+  display: block;
+  color: var(--key-text);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  margin-bottom: 2px;
+}
+
+@media (max-width: 520px) {
+  .canvas-guide .steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* keyboard focus ring for blocks / rows reached through "jump to" */
+.flash {
+  animation: flash 1.4s var(--ease-standard);
+}
+
+@keyframes flash {
+  0%,
+  35% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--key) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}

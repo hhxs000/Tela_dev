@@ -1,0 +1,1262 @@
+/* App chrome: top bar, dock, buttons, inputs, chips, popovers, modals, toasts. */
+
+/* ---------- top bar (floating pill, Tela style) ---------- */
+
+/* the bars are frosted glass: the canvas scrolls under them and shows through, blurred */
+.topbar,
+.dock,
+.zoom {
+  background: var(--bar-glass);
+  -webkit-backdrop-filter: var(--bar-blur);
+  backdrop-filter: var(--bar-blur);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-bar);
+}
+
+.topbar {
+  position: absolute;
+  top: var(--topbar-margin);
+  left: var(--topbar-margin);
+  right: var(--topbar-margin);
+  height: var(--topbar-h);
+  z-index: var(--z-topbar);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-radius: var(--radius-xl);
+  white-space: nowrap;
+}
+
+/* dev preview badge (?mock=1 only): always visible under the top bar so demo data can never be
+   mistaken for a project that is saved to disk. pointer-events: none keeps the canvas usable. */
+.mock-banner {
+  position: absolute;
+  top: calc(var(--topbar-margin) + var(--topbar-h) + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-topbar);
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  max-width: calc(100% - var(--space-6));
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--warning) 42%, transparent);
+  background: color-mix(in srgb, var(--warning) 13%, var(--bar-glass));
+  -webkit-backdrop-filter: var(--bar-blur);
+  backdrop-filter: var(--bar-blur);
+  box-shadow: var(--shadow-bar);
+  color: var(--warning);
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  font-weight: 600;
+  font-size: var(--text-body);
+  user-select: none;
+  flex: none;
+}
+
+.brand-tile {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--action);
+  color: var(--action-text);
+  flex: none;
+}
+
+.sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 var(--space-1);
+  flex: none;
+}
+
+.tb-btn {
+  height: 36px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-body);
+  color: var(--muted);
+  max-width: 220px;
+  min-width: 0;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+/* the top bar degrades in a defined order as the panel narrows: the switcher buttons truncate to
+   an ellipsis first, the budget bar collapses below 760px and hides below 470px, and the save
+   state / gear / episode selector always stay inside the viewport */
+.tb-btn .ellipsis {
+  min-width: 0;
+}
+
+.topbar .pop-anchor {
+  min-width: 0;
+}
+
+.tb-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.tb-btn strong {
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the project name: one of the two serif accents (the other is the page title) */
+.tb-btn .tb-project {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.tb-btn.is-active {
+  background: var(--selected);
+  color: var(--key-text);
+}
+
+.save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  flex: none;
+}
+
+.save-state::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.save-state.is-saved::before {
+  background: var(--success);
+}
+
+.save-state.is-saving::before {
+  background: var(--warning);
+}
+
+.save-state.is-error {
+  color: var(--danger);
+}
+
+.save-state.is-error::before {
+  background: var(--danger);
+}
+
+.budget {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--input);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  flex: none;
+}
+
+.budget .bar {
+  width: 72px;
+}
+
+/* ---------- bottom dock ---------- */
+.dock {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  z-index: var(--z-dock);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--dock-h);
+  padding: 4px;
+  border-radius: var(--radius-xl);
+  max-width: calc(100% - var(--space-6));
+}
+
+.dock-btn {
+  height: 38px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-ctrl);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-body);
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.dock-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* the AI actions in the dock: purple, like every ✧ button */
+.dock-btn.is-ai {
+  color: var(--kind-ai-ink);
+}
+
+.dock-btn.is-ai:hover {
+  background: color-mix(in srgb, var(--kind-ai) 12%, transparent);
+  color: var(--kind-ai-ink);
+}
+
+.dock-btn.is-active {
+  background: var(--selected);
+  color: var(--key-text);
+  font-weight: 600;
+}
+
+.dock-btn.is-primary {
+  background: var(--action);
+  color: var(--action-text);
+  font-weight: 600;
+}
+
+/* the short variant of a dock label only shows in the narrow two-row dock (see below) */
+.dock-label-sm {
+  display: none;
+}
+
+.dock-btn.is-primary:hover {
+  background: var(--action-hover);
+  color: var(--action-text);
+}
+
+.dock-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dock-btn:disabled:hover {
+  background: none;
+  color: var(--muted);
+}
+
+.dock .sep {
+  margin: 0 2px;
+}
+
+.dock-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+/* bottom-left: the bottom-right corner belongs to the host chat composer (see 自定义中心 → 画布) */
+.zoom {
+  position: absolute;
+  left: var(--space-4);
+  right: auto;
+  bottom: var(--space-4);
+  z-index: var(--z-dock);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--dock-h);
+  padding: 4px;
+  border-radius: var(--radius-xl);
+}
+
+.zoom .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.zoom-value {
+  min-width: 48px;
+  text-align: center;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  height: 36px;
+  border-radius: var(--radius-ctrl);
+}
+
+.zoom-value:hover {
+  background: var(--hover);
+}
+
+/* medium widths: the one-row dock is centred and still wider than the room left of it, so the
+   bottom-left zoom pill stacks just above the dock instead of sliding under it */
+@media (min-width: 761px) and (max-width: 1279px) {
+  .zoom {
+    bottom: calc(var(--space-4) + var(--dock-h) + var(--space-3));
+  }
+}
+
+/* ---------- buttons ---------- */
+.btn {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-ctrl);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--text-body);
+  font-weight: 500;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--action);
+  color: var(--action-text);
+  font-weight: 600;
+}
+
+.btn-primary:not(:disabled):hover {
+  background: var(--action-hover);
+}
+
+/* secondary action: neutral grey — blue is kept for the one primary button on screen */
+.btn-soft {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.btn-soft:not(:disabled):hover {
+  background: var(--hover-deep);
+}
+
+/* an AI action (the ✧ buttons): purple, like the console — and nothing else is */
+.btn-ai {
+  background: color-mix(in srgb, var(--kind-ai) 12%, transparent);
+  color: var(--kind-ai-ink);
+}
+
+.btn-ai:not(:disabled):hover {
+  background: color-mix(in srgb, var(--kind-ai) 19%, transparent);
+}
+
+.btn-ghost {
+  color: var(--muted);
+}
+
+.btn-ghost:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.btn-outline {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.btn-outline:not(:disabled):hover {
+  background: var(--hover);
+}
+
+.btn-danger {
+  background: color-mix(in srgb, var(--danger) 12%, var(--sheet));
+  color: var(--danger);
+}
+
+.btn-danger:not(:disabled):hover {
+  background: color-mix(in srgb, var(--danger) 18%, var(--sheet));
+}
+
+.btn-sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  border-radius: var(--radius-sm);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn .spin {
+  width: 14px;
+  height: 14px;
+}
+
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted);
+  flex: none;
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.icon-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.icon-btn.is-active {
+  background: var(--selected);
+  color: var(--key-text);
+}
+
+.icon-btn.is-ai {
+  color: var(--kind-ai-ink);
+}
+
+.icon-btn.is-ai:hover {
+  background: color-mix(in srgb, var(--kind-ai) 12%, transparent);
+  color: var(--kind-ai-ink);
+}
+
+.icon-btn.danger:hover {
+  background: color-mix(in srgb, var(--danger) 14%, var(--sheet));
+  color: var(--danger);
+}
+
+.icon-btn-sm {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+.link {
+  color: var(--key-text);
+  font-size: var(--text-body);
+  cursor: pointer;
+  background: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- inputs ---------- */
+.input,
+.textarea {
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 6px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--input);
+  color: var(--ink);
+  font-size: var(--text-body);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.input:hover,
+.textarea:hover {
+  border-color: var(--line);
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--key);
+  background: var(--sheet);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* placeholders use --placeholder (#A1A1A6 light / #6E6E73 dark), set once in base.css */
+
+.textarea {
+  resize: none;
+  line-height: var(--lh-body);
+  min-height: 60px;
+}
+
+/* ---------- dropdown (Select in fields.tsx: a button that opens a popover) ---------- */
+.sel-anchor {
+  display: flex;
+  min-width: 0;
+}
+
+.sel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-h);
+  padding: 6px 10px 6px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--input);
+  color: var(--ink);
+  font-size: var(--text-body);
+  text-align: left;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.sel:hover:not(:disabled) {
+  border-color: var(--line);
+}
+
+/* open and keyboard-focused look like a focused input */
+.sel:focus-visible,
+.sel[aria-expanded='true'] {
+  outline: none;
+  border-color: var(--key);
+  background: var(--sheet);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.sel:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sel-label {
+  flex: 1;
+}
+
+.sel .icon {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.sel[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field > label,
+.field-label {
+  font-size: var(--text-label);
+  line-height: var(--lh-label);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox input {
+  accent-color: var(--key);
+  width: 15px;
+  height: 15px;
+}
+
+.range {
+  accent-color: var(--key);
+  width: 100%;
+}
+
+/* ---------- chips, tags, badges ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+  background: var(--hover);
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+button.chip:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.chip-selectable {
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.chip-selectable:hover {
+  border-color: var(--line-strong);
+}
+
+.chip-selectable.is-on {
+  background: var(--selected);
+  color: var(--key-text);
+}
+
+.chip .x {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  margin-right: -3px;
+  opacity: 0.7;
+}
+
+.chip .x:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* the type capsule of a block: the colour at 12 %, its ink (computed in ink.ts) as text.
+   --cue-ink falls back to the colour for callers that only set a --cue */
+.tag {
+  --cue: var(--faint);
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+  color: var(--cue-ink, var(--cue));
+  background: color-mix(in srgb, var(--cue) 12%, transparent);
+  white-space: nowrap;
+  flex: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tag:hover {
+  background: color-mix(in srgb, var(--cue) 19%, transparent);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+  white-space: nowrap;
+}
+
+/* a plain marker such as a scene number: grey, not a state */
+.badge.neutral {
+  background: color-mix(in srgb, var(--kind-neutral) 12%, transparent);
+  color: var(--kind-neutral-ink);
+}
+
+/* the kind of an asset: the colour of asset cards */
+.badge.picture {
+  background: color-mix(in srgb, var(--kind-picture) 12%, transparent);
+  color: var(--kind-picture-ink);
+}
+
+.badge.ok {
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+
+.badge.warn {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--warning);
+}
+
+.badge.bad {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.badge.info {
+  background: color-mix(in srgb, var(--info) 12%, transparent);
+  color: var(--info);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+  flex: none;
+}
+
+.dot.ok {
+  background: var(--success);
+}
+
+.dot.warn {
+  background: var(--warning);
+}
+
+.dot.bad {
+  background: var(--danger);
+}
+
+.bar {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--line);
+  overflow: hidden;
+  flex: 1;
+}
+
+.bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w, 0%);
+  background: var(--key);
+  border-radius: inherit;
+  transition: width var(--duration-normal) var(--ease-standard);
+}
+
+.bar.is-over > i {
+  background: var(--danger);
+}
+
+/* ---------- popovers, menus ---------- */
+.pop {
+  position: fixed;
+  z-index: var(--z-pop);
+  min-width: 180px;
+  max-width: 320px;
+  max-height: min(420px, 60vh);
+  overflow: auto;
+  padding: 6px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pop);
+  box-shadow: var(--shadow-glass);
+  animation: pop-in var(--duration-fast) var(--ease-standard);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* opened from inside a dialog: it has to clear the dialog's backdrop */
+.pop.is-over-modal {
+  z-index: calc(var(--z-modal) + 1);
+}
+
+/* the dropdown's list: grouped options with a second line each */
+.pop.sel-pop {
+  min-width: 280px;
+  max-width: min(560px, calc(100vw - 16px));
+  /* the room to the viewport edge is sorted out in JS, between whole rows */
+  max-height: calc(100vh - 24px);
+  padding: 4px;
+}
+
+.sel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sel-group {
+  padding: 6px 8px 4px;
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+  color: var(--faint);
+}
+
+.sel-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px 4px 10px;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: 20px;
+  text-align: left;
+}
+
+.sel-opt.is-cursor {
+  background: var(--hover);
+}
+
+.sel-opt-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.sel-opt-hint {
+  font-size: var(--text-xs);
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sel-check {
+  flex: none;
+  color: var(--key);
+}
+
+.pop-anchor {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+/* the place capsule hugs its name and gives it room: on a tight row it takes a whole line and truncates,
+   instead of stretching to fill whatever is left next to the setting */
+.scene-meta > .pop-anchor:nth-child(2) {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+}
+
+.scene-meta > .pop-anchor:nth-child(2) > .meta-btn {
+  flex: 0 1 auto;
+  max-width: none;
+}
+
+.pop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 8px 8px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-body);
+  text-align: left;
+  color: var(--ink);
+}
+
+.menu-item:hover {
+  background: var(--hover);
+}
+
+.menu-item.is-on {
+  background: var(--selected);
+  color: var(--key-text);
+}
+
+.menu-item.danger {
+  color: var(--danger);
+}
+
+.menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.menu-item:disabled:hover {
+  background: none;
+}
+
+.menu-item .hint {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  color: var(--faint);
+}
+
+.menu-item .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-item small {
+  display: block;
+  font-size: var(--text-aux);
+  color: var(--faint);
+  font-weight: 400;
+  white-space: normal;
+  line-height: var(--lh-aux);
+}
+
+.menu-sep {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 6px;
+}
+
+.menu-label {
+  padding: 6px 8px 2px;
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+  color: var(--faint);
+}
+
+/* ---------- modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: var(--backdrop);
+  /* flex (not grid): an auto grid track sizes to the dialog's max-content, so a long unbreakable
+     string inside a dialog inflated the track and the dialog past the panel */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  animation: fade-in var(--duration-normal) var(--ease-standard);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal {
+  width: min(520px, 100%);
+  min-width: 0;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 24px 60px -20px rgba(16, 24, 40, 0.45), var(--surface-inset);
+  animation: modal-in var(--duration-normal) var(--ease-standard);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+.modal-lg {
+  width: min(860px, 100%);
+}
+
+.modal-xl {
+  width: min(1120px, 100%);
+}
+
+.modal-sm {
+  width: min(400px, 100%);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.modal-head h2 {
+  font-size: var(--text-head);
+  line-height: var(--lh-head);
+  flex: 1;
+}
+
+.modal-body {
+  padding: var(--space-5);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.modal-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- toast ---------- */
+.toast-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--dock-h) + var(--space-6));
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.toast {
+  max-width: min(520px, 90vw);
+  padding: 10px 18px;
+  border-radius: var(--radius-xl);
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: var(--text-body);
+  box-shadow: var(--shadow);
+  animation: toast-in var(--duration-normal) var(--ease-standard);
+  white-space: pre-line;
+}
+
+.toast.err {
+  background: var(--danger);
+  color: #fff;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- misc ---------- */
+.empty {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  color: var(--faint);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.callout {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  color: var(--key-text);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  /* paths and URLs pasted into callouts must wrap instead of pushing the dialog wider */
+  overflow-wrap: anywhere;
+}
+
+.callout.warn {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+
+.callout.danger {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--cue, var(--faint)) 14%, var(--sheet));
+  color: var(--cue-ink, var(--cue, var(--muted)));
+  font-size: var(--text-aux);
+  font-weight: 500;
+  flex: none;
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: var(--lh-label);
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--font-ui);
+}
+
+.status-select {
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  padding: 2px 18px 2px 8px;
+  font-size: var(--text-aux);
+  line-height: var(--lh-aux);
+  font-weight: 500;
+  color: var(--cue, var(--muted));
+  background-color: color-mix(in srgb, var(--cue, var(--muted)) 10%, var(--sheet));
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 11px) calc(50% - 1px),
+    calc(100% - 7px) calc(50% - 1px);
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    gap: 0;
+    padding-left: var(--space-2);
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  /* budget degrades to a compact badge: current seconds + over-limit state; the exact numbers
+     stay in the tooltip, and below 470px the whole badge steps aside (title/episode/save/gear win) */
+  .budget {
+    gap: var(--space-1);
+    padding: 0 10px;
+  }
+
+  .budget .bar,
+  .budget .budget-target {
+    display: none;
+  }
+
+  /* the dock keeps every action labelled and wraps to two rows instead of dropping labels */
+  :root {
+    --dock-h: 74px;
+  }
+
+  .dock {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0;
+    max-width: calc(100% - 16px);
+    padding: 3px 4px;
+  }
+
+  .dock-btn {
+    height: 33px;
+    padding: 0 8px;
+    font-size: var(--text-aux);
+    gap: 4px;
+  }
+
+  .dock-label {
+    display: none;
+  }
+
+  .dock-label-sm {
+    display: inline;
+  }
+
+  /* narrow panels keep the zoom controls, compact and stacked above the dock on the left;
+     height auto: inheriting the two-row dock height (74px) left a tall empty pill with the
+     four controls floating in the middle */
+  .zoom {
+    left: var(--space-3);
+    right: auto;
+    bottom: calc(var(--dock-h) + var(--space-5));
+    height: auto;
+    padding: 3px;
+  }
+
+  .zoom .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .zoom-value {
+    min-width: 40px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 470px) {
+  .budget {
+    display: none;
+  }
+}
